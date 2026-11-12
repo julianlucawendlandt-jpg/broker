@@ -1,0 +1,20 @@
+# Conda environment for the recoverability analysis engine.
+#
+#   conda env create -f environment.yml
+#
+# PyTorch is not listed: install the CUDA or CPU build that fits the machine.
+name: utrscan
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.12
+  - numpy=2.2
+  - scipy=1.16
+  - psutil
+  - viennarna=2.7
+  - pytest
+  - pytest-cov
+  - mypy
+  - pip

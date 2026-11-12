@@ -1,0 +1,31 @@
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["test"]
+# src: the `core` package under test. test: the shared `inputs` and `checks` helpers.
+pythonpath = ["src", "test"]
+# Statistical and acceptance tests are marked `slow` and deselected by default.
+# Run them with `pytest -m slow`, or everything with `pytest -m ""`.
+addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib",
+           "-m", "not slow"]
+xfail_strict = true
+markers = [
+    "slow: statistical or end-to-end test (seconds to minutes); deselected by default",
+]
+filterwarnings = ["error::RuntimeWarning"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint.isort]
+known-first-party = ["core", "inputs", "checks"]
+
+[tool.coverage.run]
+branch = true
+source = ["core"]
+
+[tool.coverage.report]
+show_missing = true
+
+[tool.mypy]
+files = ["src/core"]
+strict = true
