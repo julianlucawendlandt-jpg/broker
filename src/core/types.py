@@ -253,7 +253,7 @@ def content_hash(obj: Any) -> str:
 # --- Inputs ------------------------------------------------------------------------------------
 
 REPLICATE_KINDS = ("INDEPENDENT", "PSEUDO")
-FEATURE_KINDS = ("BINARY", "CATEGORICAL", "CONTINUOUS")
+FEATURE_KINDS = ("BINARY", "CATEGORICAL", "CONTINUOUS", "MULTI_CATEGORICAL")
 
 
 @_register
@@ -280,6 +280,9 @@ class Feature(Record):
 
     BINARY: values 0/1, one column. CATEGORICAL(levels): integer level per position, -1 for
     missing, one column per level. CONTINUOUS(k): shape L x k (or L for k = 1), k columns.
+    MULTI_CATEGORICAL(levels): shape L x m, each entry a level or -1 for none; one column per
+    level, holding the number of times the level occurs in the row (a multi-hot row, stored as
+    indices so that no L x levels array is ever built; docs/SPEC_CHANGES.md, SC-07).
     """
     kind: str
     values: tuple
@@ -297,8 +300,8 @@ class Feature(Record):
                 a = a.astype(np.int64)
             values.append(readonly(a))
         object.__setattr__(self, "values", tuple(values))
-        if self.kind == "CATEGORICAL" and self.levels is None:
-            raise ValueError("a CATEGORICAL feature needs `levels`")
+        if self.kind in ("CATEGORICAL", "MULTI_CATEGORICAL") and self.levels is None:
+            raise ValueError(f"a {self.kind} feature needs `levels`")
         if self.kind == "CONTINUOUS" and self.k is None:
             k = values[0].shape[1] if values and values[0].ndim == 2 else 1
             object.__setattr__(self, "k", int(k))
@@ -307,7 +310,9 @@ class Feature(Record):
     def n_columns(self) -> int:
         if self.kind == "BINARY":
             return 1
-        return int(self.levels if self.kind == "CATEGORICAL" else self.k)  # type: ignore[arg-type]
+        if self.kind in ("CATEGORICAL", "MULTI_CATEGORICAL"):
+            return int(self.levels)                                     # type: ignore[arg-type]
+        return int(self.k)                                              # type: ignore[arg-type]
 
     @cached_property
     def digest(self) -> str:
@@ -323,11 +328,16 @@ def _check_feature(name: str, f: Feature, lengths: Sequence[int]) -> list[str]:
         return [f"{name}: unit {k} has values of the wrong length" for k in bad]
     if not f.values:
         return []
+    if f.kind == "MULTI_CATEGORICAL":
+        if any(np.asarray(x).ndim != 2 or np.asarray(x).shape[1] < 1 for x in f.values):
+            return [f"{name}: MULTI_CATEGORICAL values must be L x m (m >= 1) per unit"]
+        if len({np.asarray(x).shape[1] for x in f.values}) > 1:
+            return [f"{name}: MULTI_CATEGORICAL rows differ in width between units"]
     v = np.concatenate([np.asarray(x).reshape(len(x), -1) for x in f.values])
     if f.kind == "BINARY" and not np.all((v == 0) | (v == 1)):
         return [f"{name}: binary values other than 0 and 1"]
-    if f.kind == "CATEGORICAL" and (v.dtype.kind not in "iu" or v.min(initial=0) < -1
-                                    or v.max(initial=-1) >= f.levels):
+    if f.kind in ("CATEGORICAL", "MULTI_CATEGORICAL") and (
+            v.dtype.kind not in "iu" or v.min(initial=0) < -1 or v.max(initial=-1) >= f.levels):
         return [f"{name}: levels outside -1..{f.levels - 1}"]
     return []
 
@@ -567,6 +577,8 @@ class AnalysisSpec(Record):
         "per_library": 0.0, "per_million_reads": 0.0, "per_channel": {}})
     metric: str = "loglik"
     seed: int = 0
+    bundles: Mapping = field(default_factory=dict)   # hypothesis -> component features (SC-08)
+    plants: Mapping = field(default_factory=dict)    # hypothesis -> {component: coefficients}
 
     def __post_init__(self) -> None:
         for name in ("hypotheses", "baseline_covariates", "bin_widths", "depth_fractions"):
@@ -574,6 +586,20 @@ class AnalysisSpec(Record):
         object.__setattr__(self, "design_space", _freeze(dict(self.design_space)))
         object.__setattr__(self, "prices", _freeze(dict(self.prices)))
         problems = []
+        bundles = {str(h): tuple(str(c) for c in comps) for h, comps in dict(self.bundles).items()}
+        for h, comps in bundles.items():
+            if not comps or len(set(comps)) != len(comps):
+                problems.append(f"bundle {h!r} needs distinct components, got {comps}")
+        plants = {}
+        for h, plant in dict(self.plants).items():
+            comps = bundles.get(h, (h,))
+            outside = sorted(c for c in plant if c not in comps)
+            if outside:
+                problems.append(f"plant of {h!r} names {outside}, not components of {comps}")
+            plants[h] = {c: tuple(float(x) for x in np.atleast_1d(np.asarray(v, dtype=float)))
+                         for c, v in plant.items()}
+        object.__setattr__(self, "bundles", _freeze(bundles))
+        object.__setattr__(self, "plants", _freeze(plants))
         if not 0 < self.alpha < 1:
             problems.append(f"alpha {self.alpha} not in (0, 1)")
         if not self.bin_widths or min(self.bin_widths) < 1:
@@ -583,6 +609,11 @@ class AnalysisSpec(Record):
             problems.append("depth_fractions must start at 1 and not increase")
         if problems:
             raise InvalidSpec("; ".join(problems))
+
+    def components(self, h: str) -> tuple[str, ...]:
+        """The features tested together as hypothesis h: bundles[h], or (h,) for a single
+        feature."""
+        return tuple(self.bundles.get(h, (h,)))
 
     @cached_property
     def content_hash(self) -> str:

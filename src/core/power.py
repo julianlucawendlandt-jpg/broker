@@ -75,22 +75,25 @@ def _eta0(base: Any, template: ReplicatedCounts) -> Mapping[str, np.ndarray]:
 def estimate(template: ReplicatedCounts, base: Any, h: str, delta: float, beta: float,
              design: Design, baseline: Any, candidate: Any, n_folds: int | None,
              bin_map: BinMap, min_total: int, n_sim: int, alpha: float,
-             seed: int) -> PowerResult:
+             seed: int, plants: Sequence[tuple[str, Any]] | None = None) -> PowerResult:
     """PowerResult {delta, design, beta, power = k / n_sim, ci, threshold, n_sim}.
-    Alternative j uses derive(seed, "alt", j) with plants [(h, delta)]."""
+    Alternative j uses derive(seed, "alt", j) with `plants` ((component, coefficients) pairs,
+    for a bundle; docs/SPEC_CHANGES.md, SC-08), default [(h, delta)]. `delta` is reported as
+    the effect size either way."""
     eta0 = _eta0(base, template)
     null = null_statistic(template, eta0, beta, design, baseline, candidate, n_folds, bin_map,
                           min_total, n_sim, seed)
-    return _power(template, eta0, h, delta, beta, design, baseline, candidate, n_folds, bin_map,
-                  min_total, n_sim, alpha, seed, null)
+    return _power(template, eta0, plants if plants is not None else [(h, delta)], delta, beta,
+                  design, baseline, candidate, n_folds, bin_map, min_total, n_sim, alpha, seed,
+                  null)
 
 
-def _power(template: ReplicatedCounts, eta0: Any, h: str, delta: float, beta: float,
-           design: Design, baseline: Any, candidate: Any, n_folds: int | None,
-           bin_map: BinMap, min_total: int, n_sim: int, alpha: float, seed: int,
-           null: Sequence[float]) -> PowerResult:
+def _power(template: ReplicatedCounts, eta0: Any, plants: Sequence[tuple[str, Any]],
+           delta: float, beta: float, design: Design, baseline: Any, candidate: Any,
+           n_folds: int | None, bin_map: BinMap, min_total: int, n_sim: int, alpha: float,
+           seed: int, null: Sequence[float]) -> PowerResult:
     thr = threshold(null, alpha)
-    k = sum(detected(simulate_transfer(template, eta0, [(h, delta)], beta, design, ("alt", j),
+    k = sum(detected(simulate_transfer(template, eta0, list(plants), beta, design, ("alt", j),
                                        n_folds, bin_map, min_total, seed, baseline, candidate),
                      thr)
             for j in range(n_sim))
@@ -105,5 +108,5 @@ def curve(template: ReplicatedCounts, base: Any, h: str, deltas: Sequence[float]
     eta0 = _eta0(base, template)
     null = null_statistic(template, eta0, beta, design, baseline, candidate, n_folds, bin_map,
                           min_total, n_sim, seed)
-    return [_power(template, eta0, h, d, beta, design, baseline, candidate, n_folds, bin_map,
-                   min_total, n_sim, alpha, seed, null) for d in deltas]
+    return [_power(template, eta0, [(h, d)], d, beta, design, baseline, candidate, n_folds,
+                   bin_map, min_total, n_sim, alpha, seed, null) for d in deltas]

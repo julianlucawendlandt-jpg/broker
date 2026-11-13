@@ -60,15 +60,40 @@ def mechanistic_reference(ds: ReplicatedCounts, h: str) -> Mapping | None:
     return None
 
 
+def plant(ds: ReplicatedCounts, spec: AnalysisSpec, h: str) -> dict | None:
+    """The effect power and the forecast plant for hypothesis h, {component: coefficients}:
+    spec.plants[h] (a component it omits gets zeros); for a single one-column feature without a
+    plant, (delta_star,); else None (T6 and T7 are then SKIPPED(NO_PLANT))."""
+    comps = spec.components(h)
+    if h in spec.plants:
+        given = spec.plants[h]
+        return {c: np.asarray(given[c], dtype=np.float64) if c in given
+                else np.zeros(ds.feature(c).n_columns) for c in comps}
+    if len(comps) == 1 and ds.feature(comps[0]).n_columns == 1:
+        return {comps[0]: np.array([float(spec.delta_star)])}
+    return None
+
+
 def check_preconditions(ds: ReplicatedCounts, spec: AnalysisSpec) -> dict:
-    """Precondition per node; raises InvalidSpec listing every missing name."""
+    """Precondition per node; raises InvalidSpec listing every missing name (a missing component
+    is named with its bundle) and every plant whose length does not match its feature."""
     features = set(ds.hypotheses) | set(ds.covariates)
-    missing = [h for h in spec.hypotheses if h not in features]
-    missing += [c for c in spec.baseline_covariates if c not in features]
+    missing = []
+    for h in spec.hypotheses:
+        comps = spec.components(h)
+        missing += [repr(c) if comps == (h,) else f"{c!r} (component of {h!r})"
+                    for c in comps if c not in features]
+    missing += [repr(c) for c in spec.baseline_covariates if c not in features]
     if spec.strata is not None and spec.strata not in ds.strata:
-        missing.append(spec.strata)
+        missing.append(repr(spec.strata))
     if missing:
-        raise InvalidSpec("the dataset lacks " + ", ".join(repr(m) for m in missing))
+        raise InvalidSpec("the dataset lacks " + ", ".join(missing))
+    wrong = [f"plant of {h!r} for {c!r} has {len(v)} values, the feature "
+             f"{ds.feature(c).n_columns} columns"
+             for h in spec.hypotheses if h in spec.plants
+             for c, v in spec.plants[h].items() if len(v) != ds.feature(c).n_columns]
+    if wrong:
+        raise InvalidSpec("; ".join(wrong))
     few = ds.n_independent < 2
     one_group = len({u.group for u in ds.units}) < 2 or (spec.n_folds is not None
                                                           and spec.n_folds < 2)
@@ -80,10 +105,13 @@ def check_preconditions(ds: ReplicatedCounts, spec: AnalysisSpec) -> dict:
                     _skip("NO_HELD_OUT_GROUP") if one_group else RUN)
         pre[node("T4", h)] = held_out
         pre[node("T5", h)] = held_out
+        no_plant = plant(ds, spec, h) is None
         pre[node("T6", h)] = (_skip("NO_DISPERSION") if few else
-                              _skip("NOT_APPLICABLE") if spec.metric != "loglik" else RUN)
+                              _skip("NOT_APPLICABLE") if spec.metric != "loglik" else
+                              _skip("NO_PLANT") if no_plant else RUN)
         pre[node("T7", h)] = (_skip("NO_DISPERSION") if few else
-                              _skip("NO_HELD_OUT_GROUP") if one_group else RUN)
+                              _skip("NO_HELD_OUT_GROUP") if one_group else
+                              _skip("NO_PLANT") if no_plant else RUN)
         pre[node("T9", h)] = RUN if mechanistic_reference(ds, h) is not None else \
             _skip("NO_MECHANISTIC_MODEL")
         pre[node("T10", h)] = RUN
@@ -117,10 +145,17 @@ class _Context:
         return self._caches.setdefault(h, models.FitCache())
 
     def models(self, h: str) -> tuple[models.GLM, models.GLM]:
+        """(baseline, candidate): the candidate adds every component of h."""
         if h not in self._models:
             cov, sd = self.spec.baseline_covariates, self.spec.prior_sd
-            self._models[h] = (models.GLM(cov, [], sd), models.GLM(cov, [h], sd))
+            self._models[h] = (models.GLM(cov, [], sd),
+                               models.GLM(cov, list(self.spec.components(h)), sd))
         return self._models[h]
+
+    def plant(self, h: str) -> dict:
+        found = plant(self.ds, self.spec, h)
+        assert found is not None, "T6 and T7 run only with a plant (NO_PLANT otherwise)"
+        return found
 
     def value(self, task: str, h: str | None = None) -> Any:
         return self.outcomes[node(task, h)].value
@@ -177,13 +212,14 @@ def _t5(c: _Context, h: str) -> Any:
     base, cand = c.models(h)
     s = c.spec
     return nulls.run(c.ds, h, base, cand, c.cache(h), c.value("T2"), c.bin_map, s.min_total,
-                     s.strata, s.n_perm, c.seed("T5", h))
+                     s.strata, s.n_perm, c.seed("T5", h), components=s.components(h))
 
 
 def _t6(c: _Context, h: str) -> Any:
     s = c.spec
     return forecast.forecast(c.ds, c.base_fit(h), h, s.delta_star, c.value("T3").beta,
-                             c.observed_design, s.metric, s.alpha)
+                             c.observed_design, s.metric, s.alpha,
+                             components=s.components(h), plant=c.plant(h))
 
 
 def _t7(c: _Context, h: str) -> Any:
@@ -193,7 +229,7 @@ def _t7(c: _Context, h: str) -> Any:
                           beta=c.value("T3").beta, design=c.observed_design, baseline=base,
                           candidate=cand, n_folds=s.n_folds, bin_map=c.bin_map,
                           min_total=s.min_total, n_sim=s.n_sim, alpha=s.alpha,
-                          seed=c.seed("T7", h))
+                          seed=c.seed("T7", h), plants=list(c.plant(h).items()))
 
 
 def _t9(c: _Context, h: str) -> Any:
@@ -213,15 +249,16 @@ def _t9(c: _Context, h: str) -> Any:
 def _t10(c: _Context, h: str) -> Any:
     tasks = ("T3", "T4", "T5", "T6", "T7", "T8", "T9")
     return verdict.decide(h, {t: c.outcomes.get(node(t, h)) for t in tasks}, c.spec,
-                          feature=c.ds.feature(h))
+                          feature=[c.ds.feature(f) for f in c.spec.components(h)])
 
 
 def _t11(c: _Context, h: str) -> Any:
     s = c.spec
-    beta, base = c.value("T3").beta, c.base_fit(h)
+    beta, base, effect = c.value("T3").beta, c.base_fit(h), c.plant(h)
 
     def evaluator(d: Design) -> float:
-        return forecast.forecast(c.ds, base, h, s.delta_star, beta, d, s.metric, s.alpha).power
+        return forecast.forecast(c.ds, base, h, s.delta_star, beta, d, s.metric, s.alpha,
+                                 components=s.components(h), plant=effect).power
 
     return design.choose(s.design_space, s.prices, c.library_reads, evaluator, s.power_target)
 

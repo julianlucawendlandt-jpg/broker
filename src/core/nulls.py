@@ -1,6 +1,7 @@
 """Layer 3: permutation p-value for the held-out gain, shuffling the hypothesis within strata."""
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -36,18 +37,29 @@ def permutation_groups(ds: ReplicatedCounts, stratum: str | None) -> Permutation
     return PermutationGroups(out, tuple(u.id for u in ds.units))
 
 
-def permute_feature(feature: Feature, groups: PermutationGroups, seed: int, j: int) -> Feature:
-    """A Feature with values shuffled within every group of every unit; generator
-    derive(seed, "perm", j, unit)."""
+def permute_features(features: Sequence[Feature], groups: PermutationGroups, seed: int,
+                     j: int) -> tuple[Feature, ...]:
+    """The features with their rows shuffled within every group of every unit, by ONE
+    permutation per (j, unit) applied to every feature, so that the components of a bundle keep
+    their joint values at every position; generator derive(seed, "perm", j, unit)."""
     ids = getattr(groups, "unit_ids", None) or tuple(range(len(groups)))
-    values = []
-    for k, (v, unit_groups) in enumerate(zip(feature.values, groups, strict=True)):
+    per_feature: list[list[np.ndarray]] = [[] for _ in features]
+    for k, unit_groups in enumerate(groups):
         gen = rng.derive(seed, "perm", j, ids[k])
-        out = np.array(v, copy=True)
-        for g in unit_groups:
-            out[g] = v[g][gen.permutation(len(g))]
-        values.append(out)
-    return Feature(kind=feature.kind, values=tuple(values), levels=feature.levels, k=feature.k)
+        orders = [g[gen.permutation(len(g))] for g in unit_groups]
+        for f, out in zip(features, per_feature, strict=True):
+            v = f.values[k]
+            w = np.array(v, copy=True)
+            for g, order in zip(unit_groups, orders, strict=True):
+                w[g] = v[order]
+            out.append(w)
+    return tuple(Feature(kind=f.kind, values=tuple(v), levels=f.levels, k=f.k)
+                 for f, v in zip(features, per_feature, strict=True))
+
+
+def permute_feature(feature: Feature, groups: PermutationGroups, seed: int, j: int) -> Feature:
+    """One feature shuffled within every group of every unit (permute_features of one)."""
+    return permute_features([feature], groups, seed, j)[0]
 
 
 def p_value(g_obs: float, g_null: np.ndarray) -> float:
@@ -58,18 +70,22 @@ def p_value(g_obs: float, g_null: np.ndarray) -> float:
 
 def run(ds: ReplicatedCounts, h: str, base: Any, cand: Any, cache: FitCache,
         assignment: FoldAssignment, bin_map: BinMap, min_total: int, stratum: str | None,
-        n_perm: int, seed: int) -> NullResult:
+        n_perm: int, seed: int, components: Sequence[str] | None = None) -> NullResult:
     """g_obs and every g_null are the headline cross-pair g_rw of transfer.run (n_boot = 0).
-    Permutation j scores cand.with_overrides({h: permuted feature}); the baseline comes from the
-    shared cache, so it is never refitted."""
+    Permutation j scores cand.with_overrides({c: permuted c}) for every component c of h
+    (default (h,)), all moved by one joint permutation; the baseline comes from the shared
+    cache, so it is never refitted."""
     def g(candidate: Any) -> float:
         return transfer.run(ds, h, base, candidate, cache, assignment, bin_map, min_total, 0,
                             seed).g_rw
 
+    names = tuple(components) if components is not None else (h,)
     g_obs = g(cand)
     groups = permutation_groups(ds, stratum)
-    feature = ds.feature(h)
-    g_null = tuple(g(cand.with_overrides({h: permute_feature(feature, groups, seed, j)}))
-                   for j in range(n_perm))
+    features = [ds.feature(c) for c in names]
+    g_null = tuple(
+        g(cand.with_overrides(dict(zip(names, permute_features(features, groups, seed, j),
+                                       strict=True))))
+        for j in range(n_perm))
     return NullResult(g_obs=g_obs, g_null=g_null, p=p_value(g_obs, np.array(g_null)),
                       stratum=stratum)

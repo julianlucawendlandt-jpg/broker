@@ -32,6 +32,9 @@ def _effect(feature: Feature, k: int, coefficient: Any) -> np.ndarray:
     if feature.kind == "CATEGORICAL":
         coef = np.asarray(coefficient, dtype=np.float64)
         return np.where(v >= 0, coef[np.clip(v, 0, None)], 0.0)
+    if feature.kind == "MULTI_CATEGORICAL":
+        coef = np.asarray(coefficient, dtype=np.float64)
+        return np.where(v >= 0, coef[np.clip(v, 0, None)], 0.0).sum(axis=1)
     x = v.reshape(len(v), -1).astype(np.float64)
     return x @ np.asarray(coefficient, dtype=np.float64).reshape(-1)
 

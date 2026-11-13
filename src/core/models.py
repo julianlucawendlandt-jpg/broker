@@ -144,7 +144,8 @@ def _lookup(ds: ReplicatedCounts, name: str, overrides: Mapping | None,
 def design_matrix(ds: ReplicatedCounts, unit_ids: Sequence[str], covariates: Sequence[str],
                   hypotheses: Sequence[str], overrides: Mapping | None = None) -> DesignMatrix:
     """One row per position of the selected units (unit order). Categorical: one column per level
-    (-1 gives none); binary: one column; continuous(k): k columns. `overrides` (name -> Feature,
+    (-1 gives none); multi-categorical: one column per level, the number of times the level
+    occurs in the row; binary: one column; continuous(k): k columns. `overrides` (name -> Feature,
     values in dataset unit order) replace the dataset's features.
 
     Cached by the identity of the features and units: a simulated dataset shares both with its
@@ -178,6 +179,11 @@ def _design_matrix(ds: ReplicatedCounts, idx: tuple, names: list,
             keep = v >= 0
             rows.append(r[keep]); cols.append(start + v[keep]); vals.append(np.ones(keep.sum()))  # noqa: E702,E501
             columns += [f"{name}[{level}]" for level in range(width)]
+        elif f.kind == "MULTI_CATEGORICAL":
+            multi = v.reshape(n_rows, -1) if n_rows else np.zeros((0, 1), np.int64)
+            rr, cc = np.nonzero(multi >= 0)
+            rows.append(rr); cols.append(start + multi[rr, cc]); vals.append(np.ones(len(rr)))  # noqa: E702,E501
+            columns += [f"{name}[{level}]" for level in range(width)]
         elif f.kind == "BINARY":
             keep = v != 0
             rows.append(r[keep]); cols.append(np.full(keep.sum(), start)); vals.append(v[keep].astype(float))  # noqa: E702,E501
@@ -193,6 +199,7 @@ def _design_matrix(ds: ReplicatedCounts, idx: tuple, names: list,
         X = sparse.csr_matrix((np.concatenate(vals), (np.concatenate(rows),
                                                       np.concatenate(cols))),
                               shape=(n_rows, start))
+        X.sum_duplicates()          # a level repeated within a MULTI_CATEGORICAL row adds up
     else:
         X = sparse.csr_matrix((n_rows, 0))
     return DesignMatrix(X=X, seg=seg, pos=pos, blocks=FrozenMap(blocks), columns=tuple(columns))
@@ -223,17 +230,28 @@ def loglik_binned(logq: np.ndarray, y: np.ndarray, seg: np.ndarray, bin_of: np.n
             np.bincount(seg, weights=y, minlength=n_units))
 
 
+PAIR_LIMIT = 20_000_000   # above this many same-row pairs of non-zeros, Gram via sparse products
+
+
 class _RowPattern:
     """Non-zeros of a fixed sparse X and all pairs of non-zeros sharing a row, so that
-    sum_i w_i x_i x_i' and per-group sums of w_i x_i become single bincounts."""
+    sum_i w_i x_i x_i' and per-group sums of w_i x_i become single bincounts.
+
+    The pairs grow with the square of the non-zeros per row (a MULTI_CATEGORICAL feature puts m
+    in every row). Above PAIR_LIMIT pairs they are not built and `weighted_gram` uses the sparse
+    product X' diag(w) X instead: the same matrix, memory linear in the non-zeros."""
 
     def __init__(self, X: sparse.csr_matrix):
         X = sparse.csr_matrix(X)
         X.sort_indices()
+        self.X = X
         self.K = X.shape[1]
         per_row = np.diff(X.indptr)
         self.row = np.repeat(np.arange(X.shape[0]), per_row)
         self.col, self.val = X.indices.astype(np.int64), X.data.astype(np.float64)
+        self.sparse_gram = int(np.sum(per_row.astype(np.int64) ** 2)) > PAIR_LIMIT
+        if self.sparse_gram:
+            return
         a_parts, b_parts = [], []
         for m in np.unique(per_row[per_row > 0]):
             starts = X.indptr[:-1][per_row == m]
@@ -248,6 +266,9 @@ class _RowPattern:
 
     def weighted_gram(self, w_row: np.ndarray) -> np.ndarray:
         """sum_i w_i x_i x_i'."""
+        if self.sparse_gram:
+            weighted = sparse.csr_matrix(self.X.multiply(np.asarray(w_row)[:, None]))
+            return np.asarray((self.X.T @ weighted).toarray(), dtype=np.float64)
         return np.bincount(self.pair_flat, weights=w_row[self.pair_row] * self.pair_val,
                            minlength=self.K * self.K).reshape(self.K, self.K)
 

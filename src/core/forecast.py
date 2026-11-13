@@ -8,7 +8,7 @@ N_tr = N (K - 1) / K.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -65,27 +65,55 @@ def _baseline_covariates(base: Any) -> tuple[str, ...]:
     return tuple(getattr(model, "covariates", ()))
 
 
-def dataset_information(template: ReplicatedCounts, base: Any, hypothesis: str,
-                        depths: Mapping[str, float]) -> tuple[float, float]:
-    """(I_tot, ibar = I_tot / sum N): information for the hypothesis coefficient with the
-    baseline columns profiled out of the information summed over units (the baseline
-    coefficients are shared by all units, see docs/SPEC_CHANGES.md)."""
+def information_matrix(template: ReplicatedCounts, base: Any, components: Sequence[str],
+                       depths: Mapping[str, float]) -> tuple[np.ndarray, float]:
+    """(I_h, sum N): the information matrix of the components' coefficients (stacked in
+    component order) with the baseline columns profiled out of the information summed over
+    units (the baseline coefficients are shared by all units, see docs/SPEC_CHANGES.md).
+    Collinear baseline columns are handled by the pseudo-inverse in the Schur complement."""
     ids = [u.id for u in template.units]
     probs = base.position_probs(template, ids)
     p = np.concatenate([probs[u] for u in ids])
     Z = models.design_matrix(template, ids, _baseline_covariates(base), [])
-    H = models.design_matrix(template, ids, [], [hypothesis])
+    H = models.design_matrix(template, ids, [], list(components))
     X = sparse.hstack([Z.X, H.X], format="csr")
     n_u = np.array([depths[u] for u in ids], dtype=np.float64)
     info = models.fisher_information(X, p, Z.seg, np.arange(len(p)), n_u)
-    i_h = _schur(info, Z.X.shape[1])
+    return _schur(info, Z.X.shape[1]), float(n_u.sum())
+
+
+def dataset_information(template: ReplicatedCounts, base: Any, hypothesis: str,
+                        depths: Mapping[str, float]) -> tuple[float, float]:
+    """(I_tot, ibar = I_tot / sum N): the trace of information_matrix for one feature."""
+    i_h, n_total = information_matrix(template, base, (hypothesis,), depths)
     total = float(np.trace(i_h)) if i_h.size else 0.0
-    return total, total / float(n_u.sum())
+    return total, total / n_total
 
 
 def signal_from_info(delta: float, ibar: float) -> float:
     """Expected gain per read from the effect: s = delta^2 ibar / 2."""
     return 0.5 * delta * delta * ibar
+
+
+def signal_from_plant(b: np.ndarray, i_h: np.ndarray, n_total: float) -> float:
+    """Expected gain per read from the effect vector b: s = b' I_h b / (2 sum N). One
+    coefficient delta gives signal_from_info(delta, I / sum N)."""
+    b = np.asarray(b, dtype=np.float64)
+    return 0.5 * float(b @ i_h @ b) / n_total
+
+
+def stacked_plant(template: ReplicatedCounts, components: Sequence[str],
+                  plant: Mapping[str, Any]) -> np.ndarray:
+    """The plant as one vector in component order; a component the plant omits is 0. Raises
+    ValueError if a vector's length is not the component's number of columns."""
+    parts = []
+    for c in components:
+        width = template.feature(c).n_columns
+        v = np.zeros(width) if c not in plant else np.asarray(plant[c], dtype=np.float64)
+        if v.shape != (width,):
+            raise ValueError(f"plant for {c!r} has {v.size} values, the feature {width} columns")
+        parts.append(v)
+    return np.concatenate(parts) if parts else np.zeros(0)
 
 
 def gain_distribution(s: float, F: float, d: int, N: float,
@@ -123,18 +151,30 @@ def design_depths(template: ReplicatedCounts, design: Design) -> dict[str, float
 
 
 def forecast(template: ReplicatedCounts, base: Any, hypothesis: str, delta: float, beta: float,
-             design: Design, metric: str, alpha: float) -> Forecast:
+             design: Design, metric: str, alpha: float, components: Sequence[str] | None = None,
+             plant: Mapping[str, Any] | None = None) -> Forecast:
     """Forecast {power, s, F, n_eff_max = 1 + beta, status}; NOT_APPLICABLE (power None) if the
-    metric is not a log-likelihood. K is the number of groups (the default number of folds)."""
+    metric is not a log-likelihood. K is the number of groups (the default number of folds).
+
+    The hypothesis tests `components` (default (hypothesis,)), d = their total columns. The
+    effect is `plant` ({component: coefficients}, s = b' I_h b / (2 sum N)); without a plant,
+    one column gets coefficient `delta`, and several columns fall back to s = delta^2 tr(I_h) /
+    (2 sum N)."""
     ceiling = 1.0 + beta
     if metric != "loglik":
         return Forecast(power=None, s=None, F=None, n_eff_max=ceiling, status="NOT_APPLICABLE")
+    names = tuple(components) if components is not None else (hypothesis,)
+    d = sum(template.feature(c).n_columns for c in names)
+    if plant is None and d == 1:
+        plant = {names[0]: (delta,)}
     depths = design_depths(template, design)
-    _, ibar = dataset_information(template, base, hypothesis, depths)
-    s = signal_from_info(delta, ibar)
+    i_h, n_total = information_matrix(template, base, names, depths)
+    if plant is None:
+        s = signal_from_info(delta, (float(np.trace(i_h)) if i_h.size else 0.0) / n_total)
+    else:
+        s = signal_from_plant(stacked_plant(template, names, plant), i_h, n_total)
     n = np.array(list(depths.values()))
     F = float(np.sum(n * np.array([phi(x, beta) for x in n])) / n.sum())
-    d = template.feature(hypothesis).n_columns
     K = len({u.group for u in template.units})
     _, pw = power_from(gain_distribution(s, F, d, float(n.sum()), K), alpha)
     return Forecast(power=pw, s=s, F=F, n_eff_max=ceiling, status="OK")

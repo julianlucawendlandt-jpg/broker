@@ -11,7 +11,7 @@ Pure function of its arguments: no fitting, no randomness. Rules, first match wi
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -44,9 +44,12 @@ def power_at_star(power: TaskOutcome | None,
     return None, "NONE"
 
 
-def _shortest_run(feature: Feature) -> int | None:
-    """The shortest interior run of constant feature value over all units (None if no unit has
-    an interior run)."""
+def _shortest_run(feature: Feature | Sequence[Feature]) -> int | None:
+    """The shortest interior run of constant feature value over all units and, for a bundle, all
+    its component features (None if there is no interior run)."""
+    if not isinstance(feature, Feature):
+        runs = [r for r in (_shortest_run(f) for f in feature) if r is not None]
+        return min(runs) if runs else None
     best = None
     for v in feature.values:
         v = np.asarray(v).reshape(len(v), -1)
@@ -59,7 +62,7 @@ def _shortest_run(feature: Feature) -> int | None:
 
 def modifiers(transfer: TaskOutcome | None, dispersion: TaskOutcome | None,
               resolution: TaskOutcome | None, h: str, power_source: str,
-              feature: Feature | None = None,
+              feature: Feature | Sequence[Feature] | None = None,
               identifiability: TaskOutcome | None = None) -> frozenset:
     """TRANSFER_INCONSISTENT: some cross pair g_rw <= 0 (transfer_consistent FALSE).
     TRANSFER_IMPRECISE: the cross-pair interval's lower bound is <= 0 (or undefined).
@@ -80,7 +83,9 @@ def modifiers(transfer: TaskOutcome | None, dispersion: TaskOutcome | None,
         run = _shortest_run(feature)
         if run is not None and (w_eff is None or run < w_eff):
             out.add("RESOLUTION_LIMITED")
-    if _ran(identifiability) and             identifiability.value.contrast_status.get(h) == "WEAKLY_IDENTIFIED":  # type: ignore[union-attr]
+    status = (identifiability.value.contrast_status              # type: ignore[union-attr]
+              if _ran(identifiability) else {})
+    if status.get(h) == "WEAKLY_IDENTIFIED":
         out.add("WEAKLY_IDENTIFIED")
     if power_source == "FORECAST":
         out.add("POWER_FROM_FORECAST")
@@ -90,10 +95,11 @@ def modifiers(transfer: TaskOutcome | None, dispersion: TaskOutcome | None,
 
 
 def decide(h: str, outcomes: Mapping[str, TaskOutcome], spec: AnalysisSpec,
-           feature: Feature | None = None) -> Verdict:
+           feature: Feature | Sequence[Feature] | None = None) -> Verdict:
     """Verdict {label, reason, modifiers, evidence: g_rw, ci_rw, p, power, beta} for hypothesis
     h from the outcomes of T3-T9 (keyed by task) and alpha, power_target from the spec.
-    `feature` (h's values) is needed only for RESOLUTION_LIMITED."""
+    `feature` (h's values; for a bundle, its component features) is needed only for
+    RESOLUTION_LIMITED."""
     get = outcomes.get
     t3, t4, t5 = get("T3"), get("T4"), get("T5")
     power, source = power_at_star(get("T7"), get("T6"))

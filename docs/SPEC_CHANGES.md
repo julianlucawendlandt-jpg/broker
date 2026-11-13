@@ -12,10 +12,12 @@ Each entry gives:
 - why it changed;
 - the tests and code it affects.
 
-Entries are in three groups:
+Entries are in four groups:
 
 - **A. Corrections.** The spec was wrong or contradicted itself, and the text changes.
 - **B. Additions.** The spec was silent or ambiguous, and a rule is added.
+- **A2. Core change requests.** Generalisations requested by *Data module: test
+  specification for TDD* (Nov 13, 2026), CR-1 and CR-2 (SC-07, SC-08).
 - **C. Test-suite changes.** The tests changed but the spec did not.
 
 The last section lists the interface details the tests pin.
@@ -248,6 +250,101 @@ earlier version claimed:
     empirical RECOVERABLE rate.
 - **Affects:** `transfer.consistency` / `run`, `verdict.modifiers` / `decide`;
   `test_transfer.py` TR-09, `test_verdict.py` cases j–k, `test_acceptance.py` AC-03, AC-08.
+
+---
+
+## A2. Core change requests from the data module spec
+
+### SC-07 MULTI\_CATEGORICAL features (data spec CR-1)
+
+- **Section:** Layer 0 `core.types` (`Feature`, `_check_feature`); Layer 2
+  `models.design_matrix`, `simulate._effect`. Requested by *Data module: test specification
+  for TDD* (Nov 13, 2026), CR-1.
+- **Was:** "kind ∈ {BINARY, CATEGORICAL, CONTINUOUS}".
+- **Now:**
+  - New kind MULTI\_CATEGORICAL(levels). Per unit an integer array of shape (L, m), each entry
+    a level in 0..levels−1 or −1 for none. `n_columns` = levels.
+  - `design_matrix` puts a 1 for every non-negative entry of a row; a level repeated in one
+    row adds up (2 in that column).
+  - `_check_feature` requires a 2-D array with m ≥ 1 per unit, the same m in every unit
+    (added), integer values, and the range −1..levels−1. Every violation is listed.
+  - `simulate._effect` sums the coefficient over a row's active levels.
+  - `permute_feature` is unchanged; it already moves whole rows.
+  - **Added: sparse Gram above a size limit.** The GLM's weighted information X′ diag(w) X is
+    built from precomputed pairs of non-zero columns per row. Their number grows with the
+    square of the non-zeros per row: the sliding-window feature alone has 21 per row, so 20,000
+    leaders of 300 nt would need over 10⁹ pairs. Above `models.PAIR_LIMIT` = 20,000,000 pairs,
+    the Gram matrix is computed as a sparse product instead. The result is the same matrix
+    (CR1-05).
+- **Why:** The sliding-window feature has 84 levels with 21 active per position. As a dense
+  CONTINUOUS feature it would take about 4 GB for 20,000 leaders. Stored as indices it takes
+  L × 21 integers.
+- **Tests:** `test_cr1_multi_categorical.py`. CR1-01 to CR1-04 as in the data spec, plus:
+  - CR1-03 checks "no L × levels array" by building a feature with 10¹² levels;
+  - CR1-03b (added): out-of-range values and a 1-D array are both listed;
+  - CR1-05 (added): the sparse Gram equals the pair Gram;
+  - CR1-06 (added): the planted effect sums over a row's active levels.
+- **Affects:** `types.FEATURE_KINDS`, `Feature`, `_check_feature`; `models._design_matrix`,
+  `models._RowPattern`, `models.PAIR_LIMIT`; `simulate._effect`.
+
+### SC-08 Hypothesis bundles and plants (data spec CR-2)
+
+- **Section:** Layer 0 `AnalysisSpec`; Layers 3–6 `nulls`, `forecast`, `power`, `verdict`,
+  `planner`. Requested by the data spec, CR-2.
+- **Was:** A hypothesis is one feature. The candidate is `GLM(cov, [h])`. Power and the
+  forecast plant the scalar `delta_star` on that feature.
+- **Now (as requested):**
+  - `AnalysisSpec.bundles`: name → tuple of distinct component features (default empty).
+  - `AnalysisSpec.plants`: name → {component: coefficient vector} (default empty). A plant
+    naming a feature outside the hypothesis's components raises InvalidSpec when the spec is
+    built. Vectors are stored as tuples of floats.
+  - The planner's candidate is `GLM(cov, components(h))`. `check_preconditions` raises
+    InvalidSpec naming every missing component together with its bundle.
+  - `nulls.permute_features(features, groups, seed, j)` applies one permutation per (j, unit)
+    to every component. `nulls.run(..., components=)` overrides all components jointly.
+    `permute_feature` is `permute_features` of one feature, and its draws are unchanged.
+  - `forecast`: d = the sum of the components' `n_columns`. s = bᵀ Iₕ b / (2 ΣN), with b the
+    stacked plant and Iₕ the Schur-complement matrix (`forecast.information_matrix`). For one
+    column with plant δ this is exactly s = ½ δ² ī.
+  - `power.estimate(..., plants=)` simulates the given (component, vector) pairs. The default
+    is [(h, delta)].
+  - `verdict`: RESOLUTION\_LIMITED uses the shortest run over all components.
+- **Now (differs from the request):**
+  - **`components` is a method.** It is `spec.components(h)`, not a function
+    `components(spec, h)`.
+  - **Plants for any hypothesis.** The request keys plants by bundle name. Here `plants` may
+    name any hypothesis, bundled or not. This lets a multi-column single feature have a plant.
+  - **Which plant is used (`planner.plant`):**
+    1. `spec.plants[h]` if given; a component it omits gets zeros.
+    2. Otherwise, a single one-column feature gets (delta\_star,).
+    3. Otherwise there is no plant, and T6 and T7 are SKIPPED(NO\_PLANT). This includes a
+       single multi-column feature without a plant.
+
+    Before this change, such a feature reached T7 with a scalar δ for a vector of levels. The
+    simulation failed, and the forecast summed the information over levels (δ² tr Iₕ). Neither
+    is a defined effect.
+  - **Plant lengths are checked.** `check_preconditions` raises InvalidSpec if a plant
+    vector's length differs from its feature's `n_columns`.
+  - **The trace fallback stays.** `forecast` called directly with several columns and no plant
+    still uses δ² tr(Iₕ). The planner never reaches this path.
+- **Test amendments:**
+  - **CR2-02.** The request uses TinyRibo built by the data module. The core must not depend
+    on the data module, so the core test uses a neutral fixture with the same block layout
+    (10, 4, 4, 3 levels). The TinyRibo version of the check is in the data tests.
+  - **CR2-06.** The request names the bundle P = ("pause",). Every task's seed is
+    derive(spec.seed, task, hypothesis name), so a bundle named P draws other random numbers
+    than pause. Bootstrap intervals, permutations and simulations then differ, and the test
+    could not pass. The bundle is therefore named "pause" = ("pause",). The test also checks,
+    for the bundle named P, everything that draws no random numbers: the T6 forecast, the T4
+    per-pair gains and the T5 g\_obs. It runs in about 30 s and is marked slow.
+  - **CR2-01 (added):** a plant of the wrong length.
+  - **CR2-05 (added):** a single multi-column feature without a plant is NO\_PLANT, and with
+    a plant T6 and T7 run.
+- **Tests:** `test_cr2_bundles.py`, CR2-01 to CR2-06.
+- **Affects:** `types.AnalysisSpec`; `nulls.permute_features`, `nulls.run`;
+  `forecast.information_matrix`, `signal_from_plant`, `stacked_plant`, `forecast`;
+  `power.estimate`; `verdict._shortest_run`, `modifiers`, `decide`; `planner.plant`,
+  `check_preconditions`, `_Context.models`, `_t5`, `_t6`, `_t7`, `_t10`, `_t11`.
 
 ---
 

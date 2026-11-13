@@ -1,7 +1,8 @@
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["test"]
-# src: the `core` package under test. test: the shared `inputs` and `checks` helpers.
+# src: the `core` and `data` packages under test.
+# test: the shared `inputs`, `checks` and `data_inputs` helpers.
 pythonpath = ["src", "test"]
 # Statistical and acceptance tests are marked `slow` and deselected by default.
 # Run them with `pytest -m slow`, or everything with `pytest -m ""`.
@@ -17,11 +18,11 @@ filterwarnings = ["error::RuntimeWarning"]
 line-length = 100
 
 [tool.ruff.lint.isort]
-known-first-party = ["core", "inputs", "checks"]
+known-first-party = ["core", "data", "inputs", "checks", "data_inputs"]
 
 [tool.coverage.run]
 branch = true
-source = ["core"]
+source = ["core", "data"]
 
 [tool.coverage.report]
 show_missing = true
