@@ -3,7 +3,8 @@
 This log records every change made to *Data module: test specification for TDD* (Nov 13, 2026)
 while the data module (`src/data/`) and its tests were built. The core change requests CR-1 and
 CR-2 are logged in the core change log, `docs/SPEC_CHANGES.md` (SC-07, SC-08). Their test
-amendments are summarised here in DS-15.
+amendments are summarised here in DS-15. DS-17 records what the API spec changed in the data
+module.
 
 Each entry gives:
 
@@ -26,7 +27,7 @@ Entries are in three groups:
   - `test/test_data_adapters.py`: AB, RB;
   - `test/test_data_assemble.py`: AS, and CF / DA-05 parametrised over every registered
     adapter;
-  - `test/test_data_specs_export.py`: SP, EX;
+  - `test/test_data_specs_export.py`: SP, EX (with EX-08 of the API spec, DS-17);
   - `test/test_data_store_pipeline.py`: ST, PI;
   - `test/test_data_acceptance.py`: DA-01 to DA-04, and the TinyRibo version of CR2-02;
   - `test/test_data_boundary.py`: the core/data boundary and the layering.
@@ -242,6 +243,39 @@ Entries are in three groups:
   - a replicate without an id;
   - a file entry without a path.
 - Checksums are compared in lower case.
+
+### DS-17 Changes requested by the API spec (DC-10) and made for it
+
+*Analysis service API: specification for TDD* (Nov 13, 2026) requests DC-10 and reuses the
+export and catalog code. Its own log is `docs/API_SPEC_CHANGES.md`.
+
+- **DC-10, as requested.**
+  - **Was:** `write_run_record(out_dir, manifest, build, specs, results, build_hit=None)`
+    built the record and wrote it.
+  - **Now:** `export.run_record(manifest, build, specs, results, build_hit=None) -> dict`
+    returns the record. `write_run_record` writes `run_record(...)` exactly as before (sorted
+    keys, indent 2, final "\\n"), so `run.json` is byte-for-byte unchanged.
+- **Additions to `export`, so that the pipeline and the service share one implementation:**
+  - `run_tables(results, dataset_id, qc_report)`: every table of one run, cells as text. It
+    holds the rows of each (spec\_id, ResultSet) in that order, then the two QC tables
+    formatted with `fmt`. `pipeline.run` now calls it instead of assembling the tables
+    itself; its output is unchanged.
+  - `tsv_text(name, rows)`: the text of one TSV file. `write` now writes `tsv_text(...)`, and
+    its checks (unknown table, wrong row length) moved there unchanged. The service's TSV
+    download returns the same text, so it is byte-identical to the file (API RN-05).
+  - `jsonable` is public; it was `_jsonable`.
+  - `spec_record(spec)`: every field of a spec as JSON values, the form `run.json` uses. The
+    service's spec preview shows the same form.
+- **The `available` argument of `catalog` may be any container.**
+  - **Was:** `ribo.catalog` tested `set(...) <= available`, so `available` had to be a set.
+  - **Now:** every component, extra baseline feature and stratum must be `in available`. The
+    service passes a container that holds every name, to list the whole catalog of any
+    adapter without knowing it. The result for a set is unchanged.
+- **Tests:** EX-08 (`test_data_specs_export.py`) checks that the written `run.json` loads as
+  `run_record(...)` for the same arguments, including a non-finite provenance value.
+- **Affects:** `export.run_tables`, `tsv_text`, `write`, `jsonable`, `spec_record`,
+  `run_record`, `write_run_record`; `pipeline.run`; `adapters.base.Adapter.catalog`
+  (docstring); `adapters.ribo.catalog`.
 
 ---
 

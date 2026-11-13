@@ -120,3 +120,27 @@ def test_pl05_runs_are_deterministic_and_seeded():
     assert nul_a.g_obs == nul_c.g_obs
     assert list(nul_a.g_null) != list(nul_c.g_null)
     assert a.outcomes[_node("T7")].value != c.outcomes[_node("T7")].value
+
+
+@pytest.mark.slow
+def test_pl06_on_event_reports_every_outcome_in_plan_order():
+    ds, spec = _small()
+    plan = planner.build_plan(ds, spec, planner.check_preconditions(ds, spec))
+    seen = []
+    rs = planner.run(ds, spec, on_event=seen.append)
+    assert len(seen) == 11
+    assert [(o.task, o.hypothesis) for o in seen] == list(plan.nodes)
+    for o in seen:
+        assert o == rs.outcomes[(o.task, o.hypothesis)]
+
+
+@pytest.mark.slow
+def test_pl07_on_event_never_changes_results():
+    ds, spec = _small()
+
+    def raising(outcome):
+        raise RuntimeError("observer broke")
+
+    plain = planner.run(ds, spec)
+    assert planner.run(ds, spec, on_event=lambda o: None) == plain
+    assert planner.run(ds, spec, on_event=raising) == plain

@@ -21,7 +21,7 @@ from core.types import AnalysisSpec, ResultSet
 
 from . import __version__ as DATA_VERSION
 from . import qc as qc_module
-from .contracts import BuildResult, ContractViolation, Manifest
+from .contracts import BuildResult, ContractViolation, Manifest, QCReport
 from .specs import spec_id
 
 KEY = ("dataset", "spec_id")
@@ -163,23 +163,42 @@ def tables(rs: ResultSet, dataset_id: str, spec_id: str) -> dict[str, list[tuple
     return {name: build(rs, dataset_id, spec_id) for name, build in BUILDERS.items()}
 
 
+def run_tables(results: Sequence[tuple[str, ResultSet]], dataset_id: str,
+               qc_report: QCReport) -> dict[str, list[tuple[str, ...]]]:
+    """Every table of one run, cells as text: the rows of every (spec_id, ResultSet) in that
+    order, then the QC tables. This is what `pipeline.run` writes and the service serves."""
+    out: dict[str, list[tuple[str, ...]]] = {name: [] for name in SCHEMAS}
+    for sid, rs in results:
+        for name, rows in tables(rs, dataset_id, sid).items():
+            out[name] += rows
+    for name, rows in qc_module.tables(qc_report, dataset_id).items():
+        out[name] = [tuple(fmt(x) for x in r) for r in rows]
+    return out
+
+
+def tsv_text(name: str, rows: Sequence[Sequence]) -> str:
+    """The TSV text of one table: header row, tab-separated cells, "\\n" line ends.
+    ContractViolation for an unknown table or a row whose length differs from the header."""
+    if name not in HEADERS:
+        raise ContractViolation([f"no schema for table {name!r}"])
+    header = HEADERS[name]
+    lines = ["\t".join(header)]
+    for r in rows:
+        if len(r) != len(header):
+            raise ContractViolation([f"{name}: row of {len(r)} cells, {len(header)} columns"])
+        lines.append("\t".join(fmt(x) for x in r))
+    return "\n".join(lines) + "\n"
+
+
 def write(tables: Mapping[str, Sequence[Sequence]], out_dir: str) -> list[str]:
-    """One `<name>.tsv` per table: UTF-8, tab-separated, header row, "\\n" line ends."""
+    """One `<name>.tsv` per table (`tsv_text`), UTF-8."""
     os.makedirs(out_dir, exist_ok=True)
     paths = []
     for name, rows in tables.items():
-        if name not in HEADERS:
-            raise ContractViolation([f"no schema for table {name!r}"])
-        header = HEADERS[name]
-        lines = ["\t".join(header)]
-        for r in rows:
-            if len(r) != len(header):
-                raise ContractViolation([f"{name}: row of {len(r)} cells, {len(header)} "
-                                         "columns"])
-            lines.append("\t".join(fmt(x) for x in r))
+        text = tsv_text(name, rows)
         path = os.path.join(out_dir, f"{name}.tsv")
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write("\n".join(lines) + "\n")
+            fh.write(text)
         paths.append(path)
     return paths
 
@@ -199,15 +218,15 @@ def read(out_dir: str) -> dict[str, tuple[tuple[str, ...], list[tuple[str, ...]]
     return out
 
 
-def _jsonable(value: Any) -> Any:
+def jsonable(value: Any) -> Any:
     """Plain JSON values: mappings with string keys, lists, finite floats; non-finite floats as
-    their repr ("inf", "nan")."""
+    their repr ("inf", "-inf", "nan")."""
     if isinstance(value, Mapping):
-        return {str(k): _jsonable(v) for k, v in value.items()}
+        return {str(k): jsonable(v) for k, v in value.items()}
     if isinstance(value, frozenset | set):
-        return sorted(_jsonable(v) for v in value)
+        return sorted(jsonable(v) for v in value)
     if isinstance(value, list | tuple | np.ndarray):
-        return [_jsonable(v) for v in value]
+        return [jsonable(v) for v in value]
     if isinstance(value, bool | np.bool_):
         return bool(value)
     if isinstance(value, int | np.integer):
@@ -218,13 +237,17 @@ def _jsonable(value: Any) -> Any:
     return value
 
 
-def write_run_record(out_dir: str, manifest: Manifest, build: BuildResult,
-                     specs: Sequence[AnalysisSpec], results: Sequence[ResultSet],
-                     build_hit: bool | None = None) -> str:
-    """`run.json`: versions, adapter, manifest fingerprint, dataset content hash, whether the
-    build came from the cache, every spec by spec_id (its fields) and every ResultSet's
+def spec_record(spec: AnalysisSpec) -> dict[str, Any]:
+    """Every field of a spec as JSON values (the form run.json uses)."""
+    return {f.name: jsonable(getattr(spec, f.name)) for f in dataclasses.fields(spec)}
+
+
+def run_record(manifest: Manifest, build: BuildResult, specs: Sequence[AnalysisSpec],
+               results: Sequence[ResultSet], build_hit: bool | None = None) -> dict[str, Any]:
+    """The run record: versions, adapter, manifest fingerprint, dataset content hash, whether
+    the build came from the cache, every spec by spec_id (its fields) and every ResultSet's
     provenance by spec_id."""
-    record = {
+    return {
         "dataset_id": manifest.dataset_id,
         "data_version": DATA_VERSION,
         "core_version": core.__version__,
@@ -232,11 +255,17 @@ def write_run_record(out_dir: str, manifest: Manifest, build: BuildResult,
         "manifest_fingerprint": manifest.fingerprint,
         "dataset_hash": build.dataset.content_hash,
         "build_hit": build_hit,
-        "specs": {spec_id(s): {f.name: _jsonable(getattr(s, f.name))
-                               for f in dataclasses.fields(s)} for s in specs},
-        "results": {spec_id(s): _jsonable(r.provenance)
+        "specs": {spec_id(s): spec_record(s) for s in specs},
+        "results": {spec_id(s): jsonable(r.provenance)
                     for s, r in zip(specs, results, strict=True)},
     }
+
+
+def write_run_record(out_dir: str, manifest: Manifest, build: BuildResult,
+                     specs: Sequence[AnalysisSpec], results: Sequence[ResultSet],
+                     build_hit: bool | None = None) -> str:
+    """Write `run_record(...)` as `run.json` (sorted keys, indented); return its path."""
+    record = run_record(manifest, build, specs, results, build_hit)
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "run.json")
     with open(path, "w", encoding="utf-8", newline="\n") as fh:

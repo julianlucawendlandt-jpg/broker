@@ -1,0 +1,34 @@
+"""Layer 0: the service's settings (the options of `python -m service`)."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+EXECUTORS = ("process", "inline")
+
+
+@dataclass(frozen=True)
+class ServiceConfig:
+    host: str = "127.0.0.1"
+    port: int = 8765
+    max_concurrent_runs: int = 1          # each run is CPU-heavy
+    executor: str = "process"             # "inline" runs jobs in a thread (tests)
+    allow_local_paths: bool = True        # POST /datasets with a path on this machine
+    cors_origins: tuple[str, ...] = ("http://localhost:5173",)   # the Vite dev server
+    max_upload_mb: float = 500.0          # total size of one upload
+    workspace: str | None = None          # None: a new temporary folder, removed at shutdown
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "cors_origins", tuple(self.cors_origins))
+        problems = []
+        if self.executor not in EXECUTORS:
+            problems.append(f"executor {self.executor!r} not in {EXECUTORS}")
+        if self.max_concurrent_runs < 1:
+            problems.append("max_concurrent_runs must be >= 1")
+        if not self.max_upload_mb > 0:
+            problems.append("max_upload_mb must be > 0")
+        if problems:
+            raise ValueError("; ".join(problems))
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return int(self.max_upload_mb * 2 ** 20)

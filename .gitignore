@@ -14,3 +14,5 @@ results/**/.done/
 /results
 *.tgz
 .pytest_cache/
+.venv/
+!uv.lock

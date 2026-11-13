@@ -17,7 +17,8 @@ Entries are in four groups:
 - **A. Corrections.** The spec was wrong or contradicted itself, and the text changes.
 - **B. Additions.** The spec was silent or ambiguous, and a rule is added.
 - **A2. Core change requests.** Generalisations requested by *Data module: test
-  specification for TDD* (Nov 13, 2026), CR-1 and CR-2 (SC-07, SC-08).
+  specification for TDD* (Nov 13, 2026), CR-1 and CR-2 (SC-07, SC-08), and by *Analysis
+  service API: specification for TDD* (Nov 13, 2026), CR-3 (SC-09).
 - **C. Test-suite changes.** The tests changed but the spec did not.
 
 The last section lists the interface details the tests pin.
@@ -253,7 +254,7 @@ earlier version claimed:
 
 ---
 
-## A2. Core change requests from the data module spec
+## A2. Core change requests from the data module and API specs
 
 ### SC-07 MULTI\_CATEGORICAL features (data spec CR-1)
 
@@ -345,6 +346,26 @@ earlier version claimed:
   `forecast.information_matrix`, `signal_from_plant`, `stacked_plant`, `forecast`;
   `power.estimate`; `verdict._shortest_run`, `modifiers`, `decide`; `planner.plant`,
   `check_preconditions`, `_Context.models`, `_t5`, `_t6`, `_t7`, `_t10`, `_t11`.
+
+### SC-09 Planner progress callback (API spec CR-3)
+
+- **Section:** Layer 6 `planner`. Requested by *Analysis service API: specification for TDD*
+  (Nov 13, 2026), CR-3.
+- **Was:** `planner.run(ds, spec)` and `planner.execute(plan, ds, spec)`.
+- **Now (as requested):** `planner.run(ds, spec, on_event=None)` and
+  `planner.execute(plan, ds, spec, on_event=None)`. After each node's TaskOutcome is recorded,
+  `on_event(outcome)` is called. An exception raised by the callback is caught and ignored, and
+  never changes an outcome.
+- **Details (the request is silent):**
+  - The callback is called once per node, in plan order, with the very TaskOutcome stored in
+    the ResultSet. This includes SKIPPED and FAILED nodes.
+  - `run` passes the callback through to `execute`. `assemble` and `check_preconditions` are
+    unchanged, so a precondition error (InvalidSpec) is raised before any callback.
+- **Test amendments:** PL-06 and PL-07 run the planner on the PL-01 dataset, PL-07 three
+  times, about 80 s together. Like PL-04 and PL-05, which also run the planner, they are
+  marked slow.
+- **Tests:** `test_planner.py`, PL-06 and PL-07.
+- **Affects:** `planner.execute`, `planner.run`.
 
 ---
 

@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from core import planner
 from core.types import InvalidDataset, InvalidSpec
 
-from . import export, manifest, qc, specs, store
+from . import export, manifest, specs, store
 from .adapters import base
 from .contracts import DataError, RunReport
 
@@ -31,14 +31,10 @@ def run(manifest_path: str, out_dir: str, cache_dir: str | None = None,
     result, hit = store.cached_build(m, cache_dir)
     adapter = base.get(m.adapter)
     built = specs.build(result.dataset, result.catalog, adapter.analysis_defaults, m.analysis)
-    tables: dict[str, list] = {name: [] for name in export.SCHEMAS}
-    results = []
-    for spec in built:
-        rs = planner.run(result.dataset, spec)
-        results.append(rs)
-        for name, rows in export.tables(rs, m.dataset_id, specs.spec_id(spec)).items():
-            tables[name] += rows
-    tables.update(qc.tables(result.qc, m.dataset_id))
+    results = [planner.run(result.dataset, spec) for spec in built]
+    tables = export.run_tables([(specs.spec_id(s), rs) for s, rs in zip(built, results,
+                                                                       strict=True)],
+                               m.dataset_id, result.qc)
     paths = {os.path.basename(p)[:-4]: p for p in export.write(tables, out_dir)}
     paths["run"] = export.write_run_record(out_dir, m, result, built, results, build_hit=hit)
     return RunReport(dataset_id=m.dataset_id, build_hit=hit,

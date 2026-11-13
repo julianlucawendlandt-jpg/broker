@@ -496,11 +496,11 @@ CATALOG: tuple[tuple[str, tuple, str, tuple, Any, str], ...] = (
 
 
 def catalog(params: Mapping[str, Any], available: Any) -> list[HypothesisDef]:
-    """The catalog entries whose components, extra baseline and stratum are all available."""
-    have = set(available)
+    """The catalog entries whose components, extra baseline and stratum are all `in`
+    available (any container)."""
     out = []
     for name, comps, stratum, extra, plant, text in CATALOG:
-        if not set(comps) <= have or not set(extra) <= have or stratum not in have:
+        if not all(c in available for c in (*comps, *extra, stratum)):
             continue
         fn = _pattern_plant(name, comps) if plant == "pattern" else _zeros_plus(comps, plant)
         out.append(HypothesisDef(name=name, components=comps, stratum=stratum,

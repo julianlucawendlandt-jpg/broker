@@ -32,7 +32,9 @@ class Adapter(Protocol):
         """Covariates, hypotheses and strata for exactly these records (never from counts)."""
 
     def catalog(self, params: Mapping[str, Any], available: Any) -> list[HypothesisDef]:
-        """The hypotheses whose components, extra baseline and stratum are all available."""
+        """The hypotheses whose components, extra baseline and stratum are all available.
+        `available` is any container supporting `in` (a set of names; the service passes one
+        that contains every name, to list everything the adapter can offer)."""
 
     def mechanistic(self, raw: Any, records: Sequence[UnitRecord]) -> Mapping[str, Any]:
         """`ReplicatedCounts.mechanistic` (empty unless the adapter declares a model)."""

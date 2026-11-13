@@ -7,7 +7,7 @@ T5 nulls, T6 forecast, T7 power, T9 identifiability, T10 verdict, T11 design. No
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -39,6 +39,7 @@ def _skip(reason: str) -> Precondition:
     return Precondition("SKIP", reason)
 
 
+# TODO: Why is this plan class randomly declared in planner.py?
 @dataclass(frozen=True, eq=False)
 class Plan:
     nodes: tuple                # (task, hypothesis), in execution (topological) order
@@ -267,12 +268,16 @@ TASKS = {"T1": _t1, "T2": _t2, "T3": _t3, "T4": _t4, "T5": _t5, "T6": _t6, "T7":
          "T8": _t8, "T9": _t9, "T10": _t10, "T11": _t11}
 
 
-def execute(plan: Plan, ds: ReplicatedCounts, spec: AnalysisSpec) -> dict:
+def execute(plan: Plan, ds: ReplicatedCounts, spec: AnalysisSpec,
+            on_event: Callable[[TaskOutcome], Any] | None = None) -> dict:
     """{node: TaskOutcome}, in the plan's order. Each task gets seed derive(spec.seed, task, h).
     A task that raises is FAILED with the exception text; its dependants are
     SKIPPED(UPSTREAM_FAILED), which takes precedence over an inherited skip reason and over
     T11's own condition; a dependant of a SKIPPED task is SKIPPED with the same reason. T10
-    always runs and reads the skips. T11 is SKIPPED(RECOVERABLE) when T10 says RECOVERABLE."""
+    always runs and reads the skips. T11 is SKIPPED(RECOVERABLE) when T10 says RECOVERABLE.
+
+    `on_event(outcome)` is called after each node's outcome is recorded (progress reporting,
+    CR-3); an exception it raises is ignored and never changes an outcome."""
     outcomes: dict = {}
     ctx = _Context(ds, spec, outcomes)
     deps = {n: [a for a, b in plan.edges if b == n] for n in plan.nodes}
@@ -282,6 +287,11 @@ def execute(plan: Plan, ds: ReplicatedCounts, spec: AnalysisSpec) -> dict:
         def done(status: str, value: Any = None, reason: str | None = None) -> None:
             outcomes[n] = TaskOutcome(task=task, hypothesis=h, status=status, value=value,  # noqa: B023,E501
                                       reason=reason)
+            if on_event is not None:
+                try:
+                    on_event(outcomes[n])  # noqa: B023
+                except Exception:   # noqa: BLE001 - a progress observer never changes results
+                    pass
 
         pre = plan.pre[n]
         upstream = [outcomes[d] for d in deps[n]]
@@ -314,8 +324,9 @@ def assemble(outcomes: Mapping, ds: ReplicatedCounts, spec: AnalysisSpec) -> Res
                      outcomes=FrozenMap(outcomes))
 
 # TODO: fix variable names
-def run(ds: ReplicatedCounts, spec: AnalysisSpec) -> ResultSet:
+def run(ds: ReplicatedCounts, spec: AnalysisSpec,
+        on_event: Callable[[TaskOutcome], Any] | None = None) -> ResultSet:
     pre = check_preconditions(ds, spec)
     plan = build_plan(ds, spec, pre)
-    return assemble(execute(plan, ds, spec), ds, spec)
+    return assemble(execute(plan, ds, spec, on_event), ds, spec)
 

@@ -1,0 +1,98 @@
+"""Service: the contract (CT-01, CT-02). CT-03 is in test_data_boundary.py."""
+from __future__ import annotations
+
+import os
+
+import pytest
+
+from service import models as m
+from service.app import API_PREFIX, create_app
+from service.openapi import schema_text
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONTRACT = os.path.join(ROOT, "frontend", "openapi.json")
+
+# Section 6 of the API spec: (method, path) -> (success status, response schema or media type).
+ENDPOINTS = {
+    ("get", "/health"): ("200", "Health"),
+    ("get", "/adapters"): ("200", "[AdapterInfo]"),
+    ("get", "/adapters/{name}"): ("200", "AdapterInfo"),
+    ("post", "/datasets"): ("201", "Dataset"),
+    ("post", "/datasets/upload"): ("201", "Dataset"),
+    ("get", "/datasets"): ("200", "[Dataset]"),
+    ("get", "/datasets/{dataset_id}"): ("200", "Dataset"),
+    ("delete", "/datasets/{dataset_id}"): ("204", None),
+    ("post", "/datasets/{dataset_id}/preview"): ("200", "SpecPreview"),
+    ("post", "/runs"): ("202", "Run"),
+    ("get", "/runs"): ("200", "[Run]"),
+    ("get", "/runs/{run_id}"): ("200", "Run"),
+    ("get", "/runs/{run_id}/events"): ("200", "text/event-stream"),
+    ("post", "/runs/{run_id}/cancel"): ("200", "Run"),
+    ("get", "/runs/{run_id}/verdicts"): ("200", "[Verdict]"),
+    ("get", "/runs/{run_id}/tables"): ("200", "[TableInfo]"),
+    ("get", "/runs/{run_id}/tables/{name}"): ("200", "TablePage"),
+    ("get", "/runs/{run_id}/tables/{name}.tsv"): ("200", "text/tab-separated-values"),
+    ("get", "/runs/{run_id}/record"): ("200", "object"),
+}
+REQUEST_BODIES = {("post", "/datasets"): "RegisterDataset",
+                  ("post", "/datasets/{dataset_id}/preview"): "AnalysisSettings",
+                  ("post", "/runs"): "CreateRun"}
+
+
+@pytest.fixture(scope="module")
+def schema():
+    return create_app().openapi()
+
+
+def _ref(name):
+    return {"$ref": f"#/components/schemas/{name}"}
+
+
+def _response_schema(response, expected):
+    """The response's schema in ENDPOINTS' notation."""
+    content = response.get("content", {})
+    if expected is None:
+        return None if not content else content
+    if "/" in expected:
+        return expected if expected in content else sorted(content)
+    s = content["application/json"]["schema"]
+    if s.get("type") == "array":
+        return f"[{s['items']['$ref'].rsplit('/', 1)[1]}]"
+    if "$ref" in s:
+        return s["$ref"].rsplit("/", 1)[1]
+    return s.get("type")
+
+
+def test_ct01_committed_contract_is_current():
+    with open(CONTRACT, encoding="utf-8") as fh:
+        committed = fh.read()
+    assert committed == schema_text(), ("frontend/openapi.json is stale: run "
+                                        "`python -m service.openapi -o frontend/openapi.json`")
+
+
+def test_ct02_every_endpoint_with_its_response_model(schema):
+    found = {(method, path.removeprefix(API_PREFIX))
+             for path, ops in schema["paths"].items() for method in ops}
+    assert found == set(ENDPOINTS)
+    for (method, path), (status, expected) in ENDPOINTS.items():
+        op = schema["paths"][API_PREFIX + path][method]
+        assert status in op["responses"], (method, path)
+        assert _response_schema(op["responses"][status], expected) == expected, (method, path)
+        for code, response in op["responses"].items():
+            if code[0] in "45":
+                assert response["content"]["application/json"]["schema"] == _ref("Problem")
+    for (method, path), model in REQUEST_BODIES.items():
+        body = schema["paths"][API_PREFIX + path][method]["requestBody"]
+        assert body["content"]["application/json"]["schema"] == _ref(model)
+    upload = schema["paths"][API_PREFIX + "/datasets/upload"]["post"]["requestBody"]
+    assert "multipart/form-data" in upload["content"]
+
+
+def test_ct02_event_schemas(schema):
+    schemas = schema["components"]["schemas"]
+    for name, cls in m.EVENTS.items():
+        assert cls.__name__ in schemas, name
+        assert set(schemas[cls.__name__]["properties"]) == set(cls.model_fields)
+    assert set(m.EVENTS) == {"run.status", "task.finished", "spec.finished", "run.error"}
+    assert [m.EVENTS[n].__name__ for n in sorted(m.EVENTS)] == [
+        "EventRunError", "EventRunStatus", "EventSpecFinished", "EventTaskFinished"]

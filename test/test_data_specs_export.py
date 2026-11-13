@@ -195,3 +195,17 @@ def test_ex07_write_and_read(tmp_path):
         assert read_rows == rows
     assert back["dispersion"][1] == [("d", "s", "50.0", "30.0", "inf", "FALSE", "4")]
     assert (tmp_path / "tasks.tsv").read_bytes().count(b"\r") == 0
+
+
+def test_ex08_run_record_is_what_write_run_record_writes(tiny, tmp_path):
+    import json
+
+    m, b = tiny
+    built = _specs(m, b)
+    results = [ResultSet(provenance={"dataset": b.dataset.content_hash, "beta": math.inf},
+                         outcomes={})]
+    path = export.write_run_record(str(tmp_path), m, b, built, results, build_hit=False)
+    with open(path, encoding="utf-8") as fh:
+        written = json.load(fh)
+    assert written == export.run_record(m, b, built, results, build_hit=False)
+    assert written["results"][specs.spec_id(built[0])]["beta"] == "inf"

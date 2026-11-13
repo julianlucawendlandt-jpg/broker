@@ -1,8 +1,12 @@
-"""The boundary between the core and the data module, and the data module's layering.
+"""The boundaries between the core, the data module and the service, and their layering.
 
 Added (docs/DATA_SPEC_CHANGES.md, DS-01): the core never imports the data module; each data
 module imports only from layers below it, and from the core only `core.types` and `core.rng`
-(plus `core.planner` in the pipeline, and `core.__version__` in export)."""
+(plus `core.planner` in the pipeline, and `core.__version__` in export).
+
+API spec CT-03 (docs/API_SPEC_CHANGES.md): the core and the data module import neither the
+service nor its web libraries; each service module imports only from layers below it, and from
+the core and the data module only public names."""
 from __future__ import annotations
 
 import ast
@@ -17,6 +21,10 @@ CORE_ALLOWED = {"core.types", "core.rng"}
 CORE_EXTRA = {"pipeline": {"core.planner"}, "export": {"core"}}
 # manifest.load reads the adapter registry inside the function (DS-02), never at import time.
 LAZY_UPWARD = {("manifest", "adapters")}
+
+SERVICE_LAYER = {"models": 0, "config": 0, "errors": 0, "convert": 1, "registry": 1,
+                 "runner": 2, "jobs": 2, "app": 3, "openapi": 4, "__main__": 4}
+WEB = ("service", "fastapi", "pydantic", "starlette", "uvicorn", "multipart", "httpx")
 
 
 def _imports(path: str, package: str) -> list[tuple[str, bool]]:
@@ -33,7 +41,7 @@ def _imports(path: str, package: str) -> list[tuple[str, bool]]:
                 base = base[:len(base) - node.level + 1]
                 mod = ".".join(base + ([node.module] if node.module else []))
                 names = [mod] if node.module else [f"{mod}.{a.name}" for a in node.names]
-            elif node.module in ("core", "data"):      # from core import planner
+            elif node.module in ("core", "data", "service"):      # from core import planner
                 names = [f"{node.module}.{a.name}" for a in node.names]
             else:
                 names = [node.module or ""]
@@ -78,4 +86,52 @@ def test_data_layers_import_downward():
                 if LAYER[target] > LAYER[short] and not (
                         (short, target.split(".")[0]) in LAZY_UPWARD and not top):
                     bad.append((short, name))
+    assert bad == []
+
+
+def test_ct03_core_and_data_never_import_the_service_or_web_libraries():
+    bad = [(rel, name) for pkg in ("core", "data") for path, rel, package in _modules(pkg)
+           for name, _ in _imports(path, package)
+           if name.split(".")[0] in WEB]
+    assert bad == []
+
+
+def test_service_layers_import_downward():
+    bad = []
+    for path, rel, package in _modules("service"):
+        short = rel.removeprefix("service.")
+        if short == "__init__":
+            continue
+        for name, _ in _imports(path, package):
+            if not name.startswith("service."):
+                continue
+            target = name.removeprefix("service.").split(".")[0]
+            if target in SERVICE_LAYER and SERVICE_LAYER[target] > SERVICE_LAYER[short]:
+                bad.append((short, name))
+    assert sorted(SERVICE_LAYER) == sorted(
+        rel.removeprefix("service.") for _, rel, _ in _modules("service")
+        if rel != "service.__init__")
+    assert bad == []
+
+
+def test_service_uses_only_public_core_and_data_names():
+    """No `_name` is imported from, or read as an attribute of, a core or data module."""
+    bad = []
+    for path, rel, _ in _modules("service"):
+        tree = ast.parse(open(path, encoding="utf-8").read())
+        bound = set()           # local names of imported core and data modules
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] in (
+                    "core", "data"):
+                bad += [(rel, f"{node.module}.{a.name}") for a in node.names
+                        if a.name.startswith("_") and a.name != "__version__"]
+                bound |= {a.asname or a.name for a in node.names}
+            elif isinstance(node, ast.Import):
+                bound |= {(a.asname or a.name).split(".")[0] for a in node.names
+                          if a.name.split(".")[0] in ("core", "data")}
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
+                    and node.value.id in bound and node.attr.startswith("_")
+                    and node.attr != "__version__"):
+                bad.append((rel, f"{node.value.id}.{node.attr}"))
     assert bad == []
