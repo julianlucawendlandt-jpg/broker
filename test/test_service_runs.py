@@ -94,6 +94,18 @@ def test_rn02_event_stream(tiny_run):
     assert c.get(url, headers={"Last-Event-ID": str(len(events))}).text == ""
 
 
+def test_rn02_resume_with_after(tiny_run):
+    c, created, _, _, _ = tiny_run
+    url = f"{API}/runs/{created['id']}/events"
+    events = sh.parse_sse(c.get(url).text)
+    assert sh.parse_sse(c.get(url, params={"after": 5}).text) == events[5:]
+    both = c.get(url, params={"after": 3}, headers={"Last-Event-ID": "7"})
+    assert sh.parse_sse(both.text) == events[7:]
+    both = c.get(url, params={"after": 7}, headers={"Last-Event-ID": "3"})
+    assert sh.parse_sse(both.text) == events[7:]
+    _problem(c.get(url, params={"after": -1}), 422, "REQUEST_INVALID")
+
+
 def test_rn03_table_pages(tiny_run):
     c, created, _, expected, _ = tiny_run
     url = f"{API}/runs/{created['id']}/tables"
@@ -141,13 +153,14 @@ def test_rn06_verdicts(tiny_run):
 
 
 def test_rn06_non_finite_evidence():
-    v = Verdict(label="UNDERPOWERED", reason=None, modifiers=frozenset({"B", "A"}),
+    v = Verdict(label="UNDERPOWERED", reason=None,
+                modifiers=frozenset({"TRANSFER_IMPRECISE", "POWER_UNKNOWN"}),
                 evidence={"g_rw": -math.inf, "ci_rw": (math.nan, 0.5), "p": 0.5, "power": None,
                           "power_source": "NONE", "beta": math.inf})
     out = convert.verdict("s", TaskOutcome("T10", "AUG", "RAN", v)).model_dump(mode="json")
     assert out["evidence"] == {"g_rw": "-Infinity", "ci_rw": ["NaN", 0.5], "p": 0.5,
                                "power": None, "power_source": "NONE", "beta": "Infinity"}
-    assert out["modifiers"] == ["A", "B"]
+    assert out["modifiers"] == ["POWER_UNKNOWN", "TRANSFER_IMPRECISE"]
 
 
 def test_rn07_failure(tmp_path, monkeypatch):
@@ -224,6 +237,21 @@ def test_rn11_delete_dataset_with_runs(gated):
     for run in (running, queued):
         _problem(c.get(f"{API}/runs/{run['id']}"), 404, "NOT_FOUND")
     assert c.get(f"{API}/runs").json() == []
+
+
+def test_dataset_counts_its_runs(gated):
+    c, dataset_id, gate = gated
+    url = f"{API}/datasets/{dataset_id}"
+    assert (c.get(url).json()["n_runs"], c.get(url).json()["latest_run"]) == (0, None)
+    first = _start(c, dataset_id)
+    sh.wait(c, first["id"], until=("RUNNING",))
+    assert c.get(url).json()["latest_run"] == {"id": first["id"], "status": "RUNNING"}
+    second = _start(c, dataset_id)
+    for d in (c.get(url).json(), *c.get(f"{API}/datasets").json()):
+        assert (d["n_runs"], d["latest_run"]) == (2, {"id": second["id"], "status": "QUEUED"})
+    gate.set()
+    sh.wait(c, second["id"])
+    assert c.get(url).json()["latest_run"] == {"id": second["id"], "status": "SUCCEEDED"}
 
 
 def test_create_run_errors(tmp_path):

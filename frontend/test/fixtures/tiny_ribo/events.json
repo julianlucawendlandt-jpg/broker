@@ -1,0 +1,228 @@
+[
+  {
+    "id": 1,
+    "type": "run.status",
+    "data": {
+      "status": "QUEUED"
+    }
+  },
+  {
+    "id": 2,
+    "type": "run.status",
+    "data": {
+      "status": "RUNNING"
+    }
+  },
+  {
+    "id": 3,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T1",
+      "hypothesis": null,
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 4,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T2",
+      "hypothesis": null,
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 5,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T3",
+      "hypothesis": null,
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 6,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T8",
+      "hypothesis": null,
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 7,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T4",
+      "hypothesis": "AUG",
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 8,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T4",
+      "hypothesis": "SW",
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 9,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T5",
+      "hypothesis": "AUG",
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 10,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T5",
+      "hypothesis": "SW",
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 11,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T6",
+      "hypothesis": "AUG",
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 12,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T6",
+      "hypothesis": "SW",
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 13,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T7",
+      "hypothesis": "AUG",
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 14,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T7",
+      "hypothesis": "SW",
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 15,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T9",
+      "hypothesis": "AUG",
+      "status": "SKIPPED",
+      "reason": "NO_MECHANISTIC_MODEL"
+    }
+  },
+  {
+    "id": 16,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T9",
+      "hypothesis": "SW",
+      "status": "SKIPPED",
+      "reason": "NO_MECHANISTIC_MODEL"
+    }
+  },
+  {
+    "id": 17,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T10",
+      "hypothesis": "AUG",
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 18,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T10",
+      "hypothesis": "SW",
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 19,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T11",
+      "hypothesis": "AUG",
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 20,
+    "type": "task.finished",
+    "data": {
+      "spec_id": "2e20f54240d5",
+      "task": "T11",
+      "hypothesis": "SW",
+      "status": "RAN",
+      "reason": null
+    }
+  },
+  {
+    "id": 21,
+    "type": "spec.finished",
+    "data": {
+      "spec_id": "2e20f54240d5"
+    }
+  },
+  {
+    "id": 22,
+    "type": "run.status",
+    "data": {
+      "status": "SUCCEEDED"
+    }
+  }
+]

@@ -1,0 +1,177 @@
+[
+  {
+    "name": "tasks",
+    "columns": [
+      "dataset",
+      "spec_id",
+      "task",
+      "hypothesis",
+      "status",
+      "reason"
+    ],
+    "n_rows": 18
+  },
+  {
+    "name": "verdicts",
+    "columns": [
+      "dataset",
+      "spec_id",
+      "hypothesis",
+      "label",
+      "reason",
+      "modifiers",
+      "g_rw",
+      "ci_rw_lo",
+      "ci_rw_hi",
+      "p",
+      "power",
+      "power_source",
+      "beta"
+    ],
+    "n_rows": 2
+  },
+  {
+    "name": "transfer",
+    "columns": [
+      "dataset",
+      "spec_id",
+      "hypothesis",
+      "train",
+      "test",
+      "cross",
+      "g_rw",
+      "g_eu",
+      "ci_rw_lo",
+      "ci_rw_hi",
+      "n_units"
+    ],
+    "n_rows": 10
+  },
+  {
+    "name": "nulls",
+    "columns": [
+      "dataset",
+      "spec_id",
+      "hypothesis",
+      "stratum",
+      "g_obs",
+      "null_mean",
+      "null_sd",
+      "n_perm",
+      "p"
+    ],
+    "n_rows": 2
+  },
+  {
+    "name": "dispersion",
+    "columns": [
+      "dataset",
+      "spec_id",
+      "beta",
+      "ci_lo",
+      "ci_hi",
+      "multinomial_compatible",
+      "pairs_used"
+    ],
+    "n_rows": 1
+  },
+  {
+    "name": "resolution",
+    "columns": [
+      "dataset",
+      "spec_id",
+      "fraction",
+      "w",
+      "r",
+      "ci_lo",
+      "ci_hi",
+      "effective_width"
+    ],
+    "n_rows": 1
+  },
+  {
+    "name": "forecast",
+    "columns": [
+      "dataset",
+      "spec_id",
+      "hypothesis",
+      "status",
+      "power",
+      "s",
+      "F",
+      "n_eff_max"
+    ],
+    "n_rows": 2
+  },
+  {
+    "name": "power",
+    "columns": [
+      "dataset",
+      "spec_id",
+      "hypothesis",
+      "delta",
+      "R",
+      "N",
+      "m",
+      "beta",
+      "power",
+      "ci_lo",
+      "ci_hi",
+      "threshold",
+      "n_sim"
+    ],
+    "n_rows": 2
+  },
+  {
+    "name": "identifiability",
+    "columns": [
+      "dataset",
+      "spec_id",
+      "hypothesis",
+      "status",
+      "contrast_se",
+      "contrast_status",
+      "ranking"
+    ],
+    "n_rows": 0
+  },
+  {
+    "name": "design",
+    "columns": [
+      "dataset",
+      "spec_id",
+      "hypothesis",
+      "status",
+      "R",
+      "m",
+      "cost",
+      "power"
+    ],
+    "n_rows": 2
+  },
+  {
+    "name": "qc_units",
+    "columns": [
+      "dataset",
+      "unit_id",
+      "reason"
+    ],
+    "n_rows": 4
+  },
+  {
+    "name": "qc_reads",
+    "columns": [
+      "dataset",
+      "replicate",
+      "channel",
+      "total",
+      "assigned",
+      "out_of_window",
+      "unknown_unit",
+      "dropped_unit",
+      "median_reads",
+      "mean_reads"
+    ],
+    "n_rows": 2
+  }
+]

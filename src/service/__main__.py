@@ -39,7 +39,7 @@ def parse_args(argv: Sequence[str] | None = None) -> ServiceConfig:
 
 def main(argv: Sequence[str] | None = None) -> int:
     config = parse_args(argv)
-    uvicorn.run(create_app(config), host=config.host, port=config.port)
+    uvicorn.run(create_app(config), host=config.host, port=config.port) # TODO: Investigate why orphaned process (tested on windows) blocks port 8765
     return 0
 
 

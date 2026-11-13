@@ -16,12 +16,15 @@ Each entry gives:
 - why it changed;
 - the code and tests it affects.
 
-Entries are in three groups:
+Entries are in four groups:
 
 - **A. Corrections.** The spec was wrong, contradicted itself, or could not be tested as
   written.
 - **B. Additions.** The spec was silent or ambiguous, and a rule is added.
 - **C. Test suite.**
+- **D. API 0.2.** The backend additions requested by *Frontend (TypeScript) specification for
+  TDD* (Nov 13, 2026), section 10, and the contract-file rule of its section 11 (R-7). The
+  service reports `api_version` 0.2.0.
 
 ## Status (Nov 13, 2026)
 
@@ -346,3 +349,93 @@ Entries are in three groups:
   compares equal.
 - CT-02 checks each endpoint's success status and response model, the request bodies, the
   multipart upload, and that every 4xx/5xx response is a Problem.
+
+---
+
+## D. API 0.2
+
+The frontend spec (section 10, "Backend additions this spec needs") asks for three additions.
+None of them changes an existing response field or status; a 0.1 client keeps working.
+
+### AC-40 `?after=` on the event stream
+
+- **Section:** 5.4, 6 (`GET /runs/{id}/events`).
+- **Was:** "Send `Last-Event-ID` to resume."
+- **Now:**
+  - The endpoint also takes the query parameter `after` (integer >= 0): events with an id
+    greater than `after` are sent.
+  - If both `after` and `Last-Event-ID` are given, the larger counts. A browser `EventSource`
+    opened with `?after=N` keeps that URL when it reconnects, and adds the header with the
+    last id it received, which is the more recent.
+  - `after` < 0 or not an integer is 422 REQUEST\_INVALID.
+- **Why:** a new browser `EventSource` cannot set headers, so a page that reloads mid-run
+  could not resume.
+- **Code:** `app.run_events`; `DESCRIPTION` of the OpenAPI schema.
+- **Tests:** `test_rn02_resume_with_after`.
+
+### AC-41 Label, modifier and skip-reason codes are enums
+
+- **Section:** 5.5 (`Verdict`).
+- **Was:** `label` an inline enum; `reason: str | None`; `modifiers: list[str]`.
+- **Now:**
+  - Three named schemas, so the generated TypeScript client has one type each:
+    - `VerdictLabel`: RECOVERABLE, UNDERPOWERED, ABSENT\_AT\_ADEQUATE\_POWER,
+      NON\_IDENTIFIABLE, NOT\_EVALUATED;
+    - `Modifier`: TRANSFER\_INCONSISTENT, TRANSFER\_IMPRECISE, MULTINOMIAL\_COMPATIBLE,
+      RESOLUTION\_LIMITED, WEAKLY\_IDENTIFIED, POWER\_FROM\_FORECAST, POWER\_UNKNOWN;
+    - `SkipReason`: NO\_CROSS\_PAIR, NO\_HELD\_OUT\_GROUP, NO\_DISPERSION, NOT\_APPLICABLE,
+      NO\_PLANT, NO\_MECHANISTIC\_MODEL, UPSTREAM\_FAILED, RECOVERABLE.
+  - `Verdict.label: VerdictLabel`, `Verdict.reason: SkipReason | null` (set only for
+    NOT\_EVALUATED), `Verdict.modifiers: Modifier[]`.
+  - `EventTaskFinished.reason` stays a string: for a FAILED task it is the error message
+    ("Type: message"), not a code. For a SKIPPED task it is a `SkipReason`; the schema's
+    description says so.
+  - The core has no constants for these codes; it writes them as string literals. The service
+    declares the enums (`models.VerdictLabel`, `Modifier`, `SkipReason`, PEP 695 aliases, which
+    pydantic emits as named schemas). A test reads the core's source and fails when a code is
+    added or removed there.
+- **Why:** frontend test VD-03 checks that every code has a plain-language text, reading the
+  codes from the OpenAPI enums.
+- **Code:** `models`.
+- **Tests:** `test_code_enums_are_the_cores`, `test_code_enums_are_named_schemas`;
+  `test_rn06_non_finite_evidence` now uses real modifier codes (it used "A" and "B").
+
+### AC-42 `n_runs` and `latest_run` on Dataset
+
+- **Section:** 5.2 (`Dataset`).
+- **Was:** no run information on a dataset.
+- **Now:**
+  - `Dataset.n_runs: int`: the number of the dataset's runs.
+  - `Dataset.latest_run: RunRef | null`: `{id, status}` of the most recently created of
+    them; null when there is none.
+  - Both are computed when the response is made (`Registry._dataset_view`), so they are
+    current in `GET /datasets` and `GET /datasets/{id}`. A new dataset has 0 and null.
+- **Why:** the frontend's dataset list shows each dataset's run count and latest status
+  without one request per row. The spec offered `latest_run` "or a `?dataset=` count";
+  `latest_run` is chosen, and `n_runs` is added because the list shows the count too.
+- **Code:** `models.RunRef`, `models.Dataset`, `convert.dataset`, `registry`.
+- **Tests:** `test_ds01_register_tiny_ribo`, `test_dataset_counts_its_runs`.
+
+### AC-43 Version
+
+- `service.__version__` (and so `Health.api_version` and the OpenAPI `info.version`) is
+  0.2.0.
+- `frontend/openapi.json` is regenerated.
+
+### AC-44 The contract-file command (frontend spec R-7)
+
+- **Section:** 9 of this spec; frontend spec 11.2, R-7.
+- **Was (frontend spec R-7):** "`python -m service.openapi` prints the schema to stdout;
+  `--out PATH` writes it. Output: `json.dumps(schema, indent=2, sort_keys=True,
+  ensure_ascii=False)` plus one trailing newline, so two runs on the same code give identical
+  bytes. No Python module contains the string `frontend`; the path is given only by the
+  Makefile and CI."
+- **Now:**
+  - `--out PATH` writes the file. `--output` and `-o` (AC-19) remain as aliases.
+  - The dump uses `ensure_ascii=False`, as R-7 asks; it was ASCII-escaped before. Today's schema
+    is pure ASCII, so `frontend/openapi.json` is byte-for-byte unchanged.
+  - The docstrings of `service.openapi` and `service.models` no longer name the frontend.
+- **Why:** the frontend spec's repository rules; RI-06 and RI-07 check them.
+- **Code:** `src/service/openapi.py`, `src/service/models.py` (comments only).
+- **Tests:** `test/test_repo_layout.py` RI-06, RI-07; `test/test_service_contract.py` (the
+  committed file still equals `schema_text()`).

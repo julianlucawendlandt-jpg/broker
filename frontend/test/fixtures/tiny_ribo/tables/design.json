@@ -1,0 +1,38 @@
+{
+  "name": "design",
+  "columns": [
+    "dataset",
+    "spec_id",
+    "hypothesis",
+    "status",
+    "R",
+    "m",
+    "cost",
+    "power"
+  ],
+  "rows": [
+    [
+      "tiny_ribo",
+      "2e20f54240d5",
+      "AUG",
+      "INFEASIBLE",
+      "2",
+      "4.0",
+      "0.0",
+      "0.05110897681062777"
+    ],
+    [
+      "tiny_ribo",
+      "2e20f54240d5",
+      "SW",
+      "INFEASIBLE",
+      "2",
+      "4.0",
+      "0.0",
+      "0.053682588188116075"
+    ]
+  ],
+  "offset": 0,
+  "limit": 5000,
+  "total": 2
+}

@@ -1,0 +1,34 @@
+[dataset]
+id = "tiny_ribo"
+adapter = "rna"
+
+[params]
+min_leader = 4
+pos_max = 5
+stratum_width = 2
+exclude_groups = ["chrM"]
+structure = "file"
+
+[annotation]
+table = "annotation.tsv"
+sequences = "transcripts.fa"
+structure = "structure.tsv"
+
+[[replicates]]
+id = "R1"
+kind = "INDEPENDENT"
+files = [{ path = "r1.tsv" }]
+
+[[replicates]]
+id = "R2"
+kind = "INDEPENDENT"
+files = [{ path = "r2_lane1.tsv" }, { path = "r2_lane2.tsv" }]
+
+[analysis]
+hypotheses = ["AUG", "SW"]
+n_perm = 3
+n_sim = 2
+n_boot = 5
+bin_widths = [1]
+depth_fractions = [1.0]
+min_total = 1

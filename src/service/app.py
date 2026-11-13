@@ -48,8 +48,10 @@ Local API of the recoverability analysis (core and data module). No authenticati
 
 `GET /runs/{run_id}/events` is a server-sent event stream. Event names and the schemas of their
 `data`: `run.status` (EventRunStatus), `task.finished` (EventTaskFinished), `spec.finished`
-(EventSpecFinished), `run.error` (EventRunError). Ids are 1, 2, ... within a run; send
-`Last-Event-ID` to resume.
+(EventSpecFinished), `run.error` (EventRunError). Ids are 1, 2, ... within a run. To resume,
+send the last id seen as the `Last-Event-ID` header (a reconnecting browser does) or as the
+`after` query parameter (a new browser `EventSource` cannot set headers); with both, the larger
+counts.
 """
 SSE_RESPONSE = {"description": "Server-sent events, ending after the terminal run.status",
                 "content": {"text/event-stream": {"schema": {"type": "string"}}}}
@@ -358,9 +360,11 @@ def _router(config: ServiceConfig, registry: Registry, jobs: JobManager,
     @router.get("/runs/{run_id}/events", response_class=StreamingResponse,
                 responses={200: SSE_RESPONSE, **_errors(404, 422)})
     def run_events(run_id: str,
-                   last_event_id: Annotated[int | None, Header()] = None) -> StreamingResponse:
+                   last_event_id: Annotated[int | None, Header()] = None,
+                   after: Annotated[int | None, Query(ge=0)] = None) -> StreamingResponse:
         log = registry.get_run(run_id).events
-        return StreamingResponse(sse(log, last_event_id or 0), media_type="text/event-stream",
+        last_id = max(last_event_id or 0, after or 0)
+        return StreamingResponse(sse(log, last_id), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-cache",
                                           "X-Accel-Buffering": "no"})
 

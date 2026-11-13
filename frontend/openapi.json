@@ -280,6 +280,16 @@
             "title": "Id",
             "type": "string"
           },
+          "latest_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "manifest_analysis": {
             "additionalProperties": true,
             "title": "Manifest Analysis",
@@ -291,6 +301,10 @@
           },
           "n_groups": {
             "title": "N Groups",
+            "type": "integer"
+          },
+          "n_runs": {
+            "title": "N Runs",
             "type": "integer"
           },
           "n_units": {
@@ -331,7 +345,9 @@
           "hypotheses",
           "manifest_analysis",
           "qc",
-          "created_at"
+          "created_at",
+          "n_runs",
+          "latest_run"
         ],
         "title": "Dataset",
         "type": "object"
@@ -486,7 +502,7 @@
       },
       "EventTaskFinished": {
         "additionalProperties": false,
-        "description": "`task.finished`: after each planner node.",
+        "description": "`task.finished`: after each planner node. `reason` is null if RAN, a SkipReason if\nSKIPPED, and the error (\"Type: message\") if FAILED.",
         "properties": {
           "hypothesis": {
             "anyOf": [
@@ -759,6 +775,18 @@
         ],
         "title": "HypothesisInfo",
         "type": "object"
+      },
+      "Modifier": {
+        "enum": [
+          "TRANSFER_INCONSISTENT",
+          "TRANSFER_IMPRECISE",
+          "MULTINOMIAL_COMPATIBLE",
+          "RESOLUTION_LIMITED",
+          "WEAKLY_IDENTIFIED",
+          "POWER_FROM_FORECAST",
+          "POWER_UNKNOWN"
+        ],
+        "type": "string"
       },
       "ParamInfo": {
         "additionalProperties": false,
@@ -1163,6 +1191,32 @@
         "title": "Run",
         "type": "object"
       },
+      "RunRef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "SUCCEEDED",
+              "FAILED",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "RunRef",
+        "type": "object"
+      },
       "SettingInfo": {
         "additionalProperties": false,
         "properties": {
@@ -1194,6 +1248,19 @@
         ],
         "title": "SettingInfo",
         "type": "object"
+      },
+      "SkipReason": {
+        "enum": [
+          "NO_CROSS_PAIR",
+          "NO_HELD_OUT_GROUP",
+          "NO_DISPERSION",
+          "NOT_APPLICABLE",
+          "NO_PLANT",
+          "NO_MECHANISTIC_MODEL",
+          "UPSTREAM_FAILED",
+          "RECOVERABLE"
+        ],
+        "type": "string"
       },
       "SpecInfo": {
         "additionalProperties": false,
@@ -1379,19 +1446,11 @@
             "type": "string"
           },
           "label": {
-            "enum": [
-              "RECOVERABLE",
-              "UNDERPOWERED",
-              "ABSENT_AT_ADEQUATE_POWER",
-              "NON_IDENTIFIABLE",
-              "NOT_EVALUATED"
-            ],
-            "title": "Label",
-            "type": "string"
+            "$ref": "#/components/schemas/VerdictLabel"
           },
           "modifiers": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Modifier"
             },
             "title": "Modifiers",
             "type": "array"
@@ -1399,13 +1458,12 @@
           "reason": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/SkipReason"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Reason"
+            ]
           },
           "spec_id": {
             "title": "Spec Id",
@@ -1422,13 +1480,23 @@
         ],
         "title": "Verdict",
         "type": "object"
+      },
+      "VerdictLabel": {
+        "enum": [
+          "RECOVERABLE",
+          "UNDERPOWERED",
+          "ABSENT_AT_ADEQUATE_POWER",
+          "NON_IDENTIFIABLE",
+          "NOT_EVALUATED"
+        ],
+        "type": "string"
       }
     }
   },
   "info": {
-    "description": "Local API of the recoverability analysis (core and data module). No authentication; binds to\n127.0.0.1 by default.\n\n`GET /runs/{run_id}/events` is a server-sent event stream. Event names and the schemas of their\n`data`: `run.status` (EventRunStatus), `task.finished` (EventTaskFinished), `spec.finished`\n(EventSpecFinished), `run.error` (EventRunError). Ids are 1, 2, ... within a run; send\n`Last-Event-ID` to resume.\n",
+    "description": "Local API of the recoverability analysis (core and data module). No authentication; binds to\n127.0.0.1 by default.\n\n`GET /runs/{run_id}/events` is a server-sent event stream. Event names and the schemas of their\n`data`: `run.status` (EventRunStatus), `task.finished` (EventTaskFinished), `spec.finished`\n(EventSpecFinished), `run.error` (EventRunError). Ids are 1, 2, ... within a run. To resume,\nsend the last id seen as the `Last-Event-ID` header (a reconnecting browser does) or as the\n`after` query parameter (a new browser `EventSource` cannot set headers); with both, the larger\ncounts.\n",
     "title": "Analysis service",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2140,6 +2208,23 @@
             "schema": {
               "title": "Run Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
             }
           },
           {

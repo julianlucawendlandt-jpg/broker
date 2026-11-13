@@ -156,7 +156,8 @@ def dataset(id: str, source: str, manifest_path: str, manifest: Manifest, build:
         channels=list(ds.channels),
         hypotheses=[hypothesis_info(h) for h in build.catalog],
         manifest_analysis=export.jsonable(manifest.analysis),
-        qc=qc_info(build, manifest.dataset_id), created_at=created_at)
+        qc=qc_info(build, manifest.dataset_id), created_at=created_at,
+        n_runs=0, latest_run=None)          # the registry fills both in on every read
 
 
 def effective_settings(manifest: Manifest, settings: m.AnalysisSettings) -> dict[str, Any]:

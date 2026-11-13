@@ -1,5 +1,5 @@
 """Layer 0: the request and response models of the API. They are the contract: the OpenAPI
-schema, and with it the frontend's TypeScript client, is generated from them.
+schema, and with it every generated client, comes from them.
 
 Field names are those of the core and data types. Every model forbids extra fields. Real-valued
 results are `Real`: a finite number, or "Infinity" / "-Infinity" / "NaN" (JSON has neither
@@ -21,6 +21,16 @@ ErrorCode = Literal[
     "MANIFEST_INVALID", "READER_ERROR", "CONTRACT_VIOLATION", "UNKNOWN_ADAPTER",
     "INVALID_DATASET", "INVALID_SPEC", "REQUEST_INVALID", "UPLOAD_INVALID", "UPLOAD_TOO_LARGE",
     "NOT_FOUND", "RUN_NOT_FINISHED", "CONFLICT", "LOCAL_PATHS_DISABLED", "INTERNAL"]
+
+# The core's codes (core.verdict, core.planner), as named schemas: a generated client gets one
+# type per enum. test_service_contract checks them against the core's source.
+type VerdictLabel = Literal["RECOVERABLE", "UNDERPOWERED", "ABSENT_AT_ADEQUATE_POWER",
+                            "NON_IDENTIFIABLE", "NOT_EVALUATED"]
+type Modifier = Literal["TRANSFER_INCONSISTENT", "TRANSFER_IMPRECISE", "MULTINOMIAL_COMPATIBLE",
+                        "RESOLUTION_LIMITED", "WEAKLY_IDENTIFIED", "POWER_FROM_FORECAST",
+                        "POWER_UNKNOWN"]
+type SkipReason = Literal["NO_CROSS_PAIR", "NO_HELD_OUT_GROUP", "NO_DISPERSION", "NOT_APPLICABLE",
+                          "NO_PLANT", "NO_MECHANISTIC_MODEL", "UPSTREAM_FAILED", "RECOVERABLE"]
 
 
 class Model(BaseModel):
@@ -134,6 +144,11 @@ class AdapterRef(Model):
     version: str
 
 
+class RunRef(Model):
+    id: str
+    status: RunStatus
+
+
 class Dataset(Model):
     id: str
     dataset_id: str
@@ -150,6 +165,8 @@ class Dataset(Model):
     manifest_analysis: dict[str, Json]   # the manifest's [analysis] table, as written
     qc: QCInfo
     created_at: str
+    n_runs: int                          # the dataset's runs, at the time of the response
+    latest_run: RunRef | None            # the most recently created of them
 
 
 # --- Settings and spec preview -----------------------------------------------------------------
@@ -247,7 +264,8 @@ class EventRunStatus(Model):
 
 
 class EventTaskFinished(Model):
-    """`task.finished`: after each planner node."""
+    """`task.finished`: after each planner node. `reason` is null if RAN, a SkipReason if
+    SKIPPED, and the error ("Type: message") if FAILED."""
     spec_id: str
     task: str
     hypothesis: str | None
@@ -284,10 +302,9 @@ class Evidence(Model):
 class Verdict(Model):
     spec_id: str
     hypothesis: str
-    label: Literal["RECOVERABLE", "UNDERPOWERED", "ABSENT_AT_ADEQUATE_POWER", "NON_IDENTIFIABLE",
-                   "NOT_EVALUATED"]
-    reason: str | None
-    modifiers: list[str]                 # sorted
+    label: VerdictLabel
+    reason: SkipReason | None            # set only for NOT_EVALUATED
+    modifiers: list[Modifier]            # sorted
     evidence: Evidence
 
 

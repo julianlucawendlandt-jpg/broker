@@ -1,0 +1,53 @@
+{
+  "name": "verdicts",
+  "columns": [
+    "dataset",
+    "spec_id",
+    "hypothesis",
+    "label",
+    "reason",
+    "modifiers",
+    "g_rw",
+    "ci_rw_lo",
+    "ci_rw_hi",
+    "p",
+    "power",
+    "power_source",
+    "beta"
+  ],
+  "rows": [
+    [
+      "tiny_ribo",
+      "2e20f54240d5",
+      "AUG",
+      "UNDERPOWERED",
+      "",
+      "RESOLUTION_LIMITED",
+      "0.0311295199646248",
+      "0.004137247207074091",
+      "0.052723338170665365",
+      "0.5",
+      "0.0",
+      "SIMULATION",
+      "48.79999999999986"
+    ],
+    [
+      "tiny_ribo",
+      "2e20f54240d5",
+      "SW",
+      "UNDERPOWERED",
+      "",
+      "RESOLUTION_LIMITED;TRANSFER_INCONSISTENT",
+      "0.14816923486075634",
+      "0.0010160493497582967",
+      "0.14816923486075634",
+      "0.25",
+      "0.0",
+      "SIMULATION",
+      "48.79999999999986"
+    ]
+  ],
+  "offset": 0,
+  "limit": 5000,
+  "total": 2
+}

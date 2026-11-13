@@ -1,0 +1,43 @@
+[
+  {
+    "spec_id": "2e20f54240d5",
+    "hypothesis": "AUG",
+    "label": "UNDERPOWERED",
+    "reason": null,
+    "modifiers": [
+      "RESOLUTION_LIMITED"
+    ],
+    "evidence": {
+      "g_rw": 0.0311295199646248,
+      "ci_rw": [
+        0.004137247207074091,
+        0.052723338170665365
+      ],
+      "p": 0.5,
+      "power": 0,
+      "power_source": "SIMULATION",
+      "beta": 48.79999999999986
+    }
+  },
+  {
+    "spec_id": "2e20f54240d5",
+    "hypothesis": "SW",
+    "label": "UNDERPOWERED",
+    "reason": null,
+    "modifiers": [
+      "RESOLUTION_LIMITED",
+      "TRANSFER_INCONSISTENT"
+    ],
+    "evidence": {
+      "g_rw": 0.14816923486075634,
+      "ci_rw": [
+        0.0010160493497582967,
+        0.14816923486075634
+      ],
+      "p": 0.25,
+      "power": 0,
+      "power_source": "SIMULATION",
+      "beta": 48.79999999999986
+    }
+  }
+]

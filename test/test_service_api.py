@@ -96,6 +96,7 @@ def test_ds01_register_tiny_ribo(api, tiny):
                                {"id": "R2", "kind": "INDEPENDENT", "parent": None}]
     assert len(d["hypotheses"]) == 9
     assert d["manifest_analysis"]["hypotheses"] == ["AUG", "SW"]
+    assert (d["n_runs"], d["latest_run"]) == (0, None)
     qc = d["qc"]
     assert (qc["units_annotated"], qc["units_kept"]) == (6, 2)
     assert [(x["unit_id"], x["reason"]) for x in qc["drops"]] == [

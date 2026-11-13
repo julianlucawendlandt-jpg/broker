@@ -1,0 +1,28 @@
+{
+  "name": "resolution",
+  "columns": [
+    "dataset",
+    "spec_id",
+    "fraction",
+    "w",
+    "r",
+    "ci_lo",
+    "ci_hi",
+    "effective_width"
+  ],
+  "rows": [
+    [
+      "tiny_ribo",
+      "2e20f54240d5",
+      "1.0",
+      "1",
+      "-0.1375079038468672",
+      "-0.4862686275336595",
+      "0.2176897505215814",
+      ""
+    ]
+  ],
+  "offset": 0,
+  "limit": 5000,
+  "total": 1
+}

@@ -16,3 +16,11 @@ results/**/.done/
 .pytest_cache/
 .venv/
 !uv.lock
+.claude/
+frontend/node_modules/
+**playwright-report/
+frontend/dist/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+frontend/.vite/

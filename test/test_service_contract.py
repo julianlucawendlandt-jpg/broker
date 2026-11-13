@@ -1,10 +1,14 @@
 """Service: the contract (CT-01, CT-02). CT-03 is in test_data_boundary.py."""
 from __future__ import annotations
 
+import inspect
 import os
+import re
+import typing
 
 import pytest
 
+from core import planner, verdict
 from service import models as m
 from service.app import API_PREFIX, create_app
 from service.openapi import schema_text
@@ -96,3 +100,28 @@ def test_ct02_event_schemas(schema):
     assert set(m.EVENTS) == {"run.status", "task.finished", "spec.finished", "run.error"}
     assert [m.EVENTS[n].__name__ for n in sorted(m.EVENTS)] == [
         "EventRunError", "EventRunStatus", "EventSpecFinished", "EventTaskFinished"]
+
+
+def _enum(alias):
+    return list(typing.get_args(alias.__value__))
+
+
+def test_code_enums_are_the_cores():
+    """The codes the core writes: the labels `verdict.decide` returns, the modifiers
+    `verdict.modifiers` adds, the reasons `planner` skips with (precondition or execution)."""
+    decide, mods = inspect.getsource(verdict.decide), inspect.getsource(verdict.modifiers)
+    plan = inspect.getsource(planner)
+    assert set(_enum(m.VerdictLabel)) == set(re.findall(r'verdict\("([A-Z_]+)"', decide))
+    assert set(_enum(m.Modifier)) == set(re.findall(r'out\.add\("([A-Z_]+)"\)', mods))
+    assert set(_enum(m.SkipReason)) == (set(re.findall(r'_skip\("([A-Z_]+)"\)', plan))
+                                        | set(re.findall(r'reason="([A-Z_]+)"', plan)))
+
+
+def test_code_enums_are_named_schemas(schema):
+    schemas = schema["components"]["schemas"]
+    for alias in (m.VerdictLabel, m.Modifier, m.SkipReason):
+        assert schemas[alias.__name__] == {"enum": _enum(alias), "type": "string"}
+    verdict_ = schemas["Verdict"]["properties"]
+    assert verdict_["label"] == _ref("VerdictLabel")
+    assert verdict_["modifiers"]["items"] == _ref("Modifier")
+    assert verdict_["reason"]["anyOf"] == [_ref("SkipReason"), {"type": "null"}]

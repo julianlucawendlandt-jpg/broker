@@ -101,10 +101,17 @@ class Registry:
 
     # --- Datasets ------------------------------------------------------------------------------
 
+    def _dataset_view(self, entry: DatasetEntry) -> m.Dataset:
+        """A copy of the dataset's DTO with its current `n_runs` and `latest_run`."""
+        runs = [r.dto for r in self._runs.values() if r.dto.dataset == entry.dto.id]
+        latest = None if not runs else m.RunRef(id=runs[-1].id, status=runs[-1].status)
+        return entry.dto.model_copy(update={"n_runs": len(runs), "latest_run": latest},
+                                    deep=True)
+
     def add_dataset(self, entry: DatasetEntry) -> m.Dataset:
         with self.lock:
             self._datasets[entry.dto.id] = entry
-            return entry.dto.model_copy(deep=True)
+            return self._dataset_view(entry)
 
     def get_dataset(self, id: str) -> DatasetEntry:
         with self.lock:
@@ -115,12 +122,12 @@ class Registry:
 
     def dataset_dto(self, id: str) -> m.Dataset:
         with self.lock:
-            return self.get_dataset(id).dto.model_copy(deep=True)
+            return self._dataset_view(self.get_dataset(id))
 
     def list_datasets(self) -> list[m.Dataset]:
         """In creation order."""
         with self.lock:
-            return [e.dto.model_copy(deep=True) for e in self._datasets.values()]
+            return [self._dataset_view(e) for e in self._datasets.values()]
 
     def remove_dataset(self, id: str) -> DatasetEntry:
         """Remove a dataset and its runs; Conflict if one of them is QUEUED or RUNNING."""

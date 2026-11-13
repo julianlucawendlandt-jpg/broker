@@ -1,0 +1,89 @@
+// MSW handlers that serve API spec section 6 from a FakeAnalysisService, so HttpAnalysisService
+// is tested against the same in-memory backend as the screens (CL-03).
+import { http, HttpResponse, type HttpResponseResolver, type JsonBodyType } from 'msw';
+
+import { toApiError, type AnalysisSettings, type TableName } from '../../src/api/service';
+import type { FakeAnalysisService } from '../fake-service';
+
+export const ORIGIN = 'http://service.test';
+export const BASE = `${ORIGIN}/api/v1`;
+
+/** The response for a port call: its DTO, or the Problem of the ApiError it rejected with. */
+async function respond(work: () => Promise<unknown>, status = 200): Promise<Response> {
+  try {
+    const body = await work();
+    // The fake returns DTOs (JSON values); getRunRecord's is typed unknown by the port.
+    return status === 204
+      ? new HttpResponse(null, { status })
+      : HttpResponse.json(body as JsonBodyType, { status });
+  } catch (error) {
+    const e = toApiError(error);
+    const problem = {
+      type: 'about:blank',
+      title: e.title,
+      status: e.status,
+      code: e.code,
+      detail: e.detail ?? '',
+      problems: e.problems,
+    };
+    return HttpResponse.json(problem, { status: e.status });
+  }
+}
+
+async function json<T>(request: Request): Promise<T> {
+  return (await request.json()) as T;
+}
+
+const param = (value: string | readonly string[] | undefined): string => String(value);
+
+export function handlers(fake: FakeAnalysisService) {
+  const get = (path: string, resolver: HttpResponseResolver) =>
+    http.get(`${BASE}${path}`, resolver);
+  const post = (path: string, resolver: HttpResponseResolver) =>
+    http.post(`${BASE}${path}`, resolver);
+  return [
+    get('/health', () => respond(() => fake.health())),
+    get('/adapters', () => respond(() => fake.listAdapters())),
+    post('/datasets', async ({ request }) => {
+      const body = await json<{ manifest_path: string }>(request);
+      return respond(() => fake.registerDataset(body.manifest_path), 201);
+    }),
+    post('/datasets/upload', async ({ request }) => {
+      const form = await request.formData();
+      const files = form
+        .getAll('files')
+        .filter((f): f is File => f instanceof File)
+        .map((file) => ({ path: file.name, file }));
+      return respond(() => fake.uploadDataset(files), 201);
+    }),
+    get('/datasets', () => respond(() => fake.listDatasets())),
+    get('/datasets/:id', ({ params }) => respond(() => fake.getDataset(param(params.id)))),
+    http.delete(`${BASE}/datasets/:id`, ({ params }) =>
+      respond(() => fake.deleteDataset(param(params.id)), 204),
+    ),
+    post('/datasets/:id/preview', async ({ params, request }) => {
+      const settings = await json<AnalysisSettings>(request);
+      return respond(() => fake.previewSpecs(param(params.id), settings));
+    }),
+    post('/runs', async ({ request }) => {
+      const body = await json<{ dataset: string; settings?: AnalysisSettings }>(request);
+      return respond(() => fake.createRun(body.dataset, body.settings), 202);
+    }),
+    get('/runs', ({ request }) => {
+      const dataset = new URL(request.url).searchParams.get('dataset') ?? undefined;
+      return respond(() => fake.listRuns(dataset));
+    }),
+    get('/runs/:id', ({ params }) => respond(() => fake.getRun(param(params.id)))),
+    post('/runs/:id/cancel', ({ params }) => respond(() => fake.cancelRun(param(params.id)))),
+    get('/runs/:id/verdicts', ({ params }) => respond(() => fake.getVerdicts(param(params.id)))),
+    get('/runs/:id/tables', ({ params }) => respond(() => fake.listTables(param(params.id)))),
+    get('/runs/:id/tables/:name', ({ params, request }) => {
+      const query = new URL(request.url).searchParams;
+      const name = param(params.name) as TableName;
+      const offset = Number(query.get('offset') ?? 0);
+      const limit = Number(query.get('limit') ?? 500);
+      return respond(() => fake.getTablePage(param(params.id), name, offset, limit));
+    }),
+    get('/runs/:id/record', ({ params }) => respond(() => fake.getRunRecord(param(params.id)))),
+  ];
+}

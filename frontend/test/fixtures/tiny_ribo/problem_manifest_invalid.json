@@ -1,0 +1,10 @@
+{
+  "type": "about:blank",
+  "title": "Invalid manifest",
+  "status": 422,
+  "code": "MANIFEST_INVALID",
+  "detail": "unknown adapter 'rna' (known: ribo)",
+  "problems": [
+    "unknown adapter 'rna' (known: ribo)"
+  ]
+}

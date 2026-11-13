@@ -1,0 +1,114 @@
+{
+  "specs": [
+    {
+      "spec_id": "26b1864ea436",
+      "hypotheses": [
+        "AUG"
+      ],
+      "bundles": {
+        "AUG": [
+          "start",
+          "m3",
+          "p4",
+          "kozak"
+        ]
+      },
+      "baseline_covariates": [
+        "dist_aug",
+        "dist_5p"
+      ],
+      "strata": "dist",
+      "n_folds": 2,
+      "n_tasks": 11,
+      "spec": {
+        "hypotheses": [
+          "AUG"
+        ],
+        "baseline_covariates": [
+          "dist_aug",
+          "dist_5p"
+        ],
+        "strata": "dist",
+        "delta_star": 0.5,
+        "alpha": 0.05,
+        "power_target": 0.8,
+        "n_folds": 2,
+        "bin_widths": [
+          1
+        ],
+        "depth_fractions": [
+          1
+        ],
+        "agreement_threshold": 0.5,
+        "min_total": 1,
+        "prior_sd": 1,
+        "se_max": 1,
+        "n_perm": 3,
+        "n_boot": 5,
+        "n_sim": 2,
+        "design_space": {
+          "replicates": [
+            2,
+            3,
+            4
+          ],
+          "depth_multipliers": [
+            1,
+            2,
+            4
+          ],
+          "channels": []
+        },
+        "prices": {
+          "per_library": 0,
+          "per_million_reads": 0,
+          "per_channel": {}
+        },
+        "metric": "loglik",
+        "seed": 0,
+        "bundles": {
+          "AUG": [
+            "start",
+            "m3",
+            "p4",
+            "kozak"
+          ]
+        },
+        "plants": {
+          "AUG": {
+            "start": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "m3": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "p4": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "kozak": [
+              0.5,
+              0,
+              -0.5
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "n_tasks": 11
+}

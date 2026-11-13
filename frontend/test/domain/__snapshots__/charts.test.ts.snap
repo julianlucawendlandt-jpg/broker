@@ -1,0 +1,788 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`charts > CH-01 nullComparison is valid Vega-Lite and matches its snapshot > nullComparison 1`] = `
+{
+  "note": null,
+  "spec": {
+    "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+    "data": {
+      "values": [
+        {
+          "dataset": "tiny_ribo",
+          "g_obs": 0.0311295199646248,
+          "hypothesis": "AUG",
+          "n_perm": 3,
+          "null_mean": 0.030290230610087548,
+          "null_sd": 0.0007531957595570277,
+          "p": 0.5,
+          "spec_id": "2e20f54240d5",
+          "stratum": "dist",
+        },
+      ],
+    },
+    "layer": [
+      {
+        "encoding": {
+          "tooltip": [
+            {
+              "field": "stratum",
+            },
+            {
+              "field": "g_obs",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "null_mean",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "null_sd",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "n_perm",
+              "type": "quantitative",
+            },
+            {
+              "field": "p",
+              "format": ".2g",
+              "type": "quantitative",
+            },
+          ],
+          "x": {
+            "field": "null_lo",
+            "title": "g",
+            "type": "quantitative",
+          },
+          "x2": {
+            "field": "null_hi",
+          },
+          "y": {
+            "field": "stratum",
+            "sort": null,
+            "title": "stratum",
+            "type": "nominal",
+          },
+        },
+        "mark": {
+          "opacity": 0.35,
+          "strokeWidth": 6,
+          "type": "rule",
+        },
+        "transform": [
+          {
+            "filter": "isValid(datum.null_mean) && isValid(datum.null_sd)",
+          },
+        ],
+      },
+      {
+        "encoding": {
+          "tooltip": [
+            {
+              "field": "stratum",
+            },
+            {
+              "field": "g_obs",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "null_mean",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "null_sd",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "n_perm",
+              "type": "quantitative",
+            },
+            {
+              "field": "p",
+              "format": ".2g",
+              "type": "quantitative",
+            },
+          ],
+          "x": {
+            "field": "null_mean",
+            "type": "quantitative",
+          },
+          "y": {
+            "field": "stratum",
+            "sort": null,
+            "title": "stratum",
+            "type": "nominal",
+          },
+        },
+        "mark": {
+          "type": "tick",
+        },
+        "transform": [
+          {
+            "filter": "isValid(datum.null_mean)",
+          },
+        ],
+      },
+      {
+        "encoding": {
+          "tooltip": [
+            {
+              "field": "stratum",
+            },
+            {
+              "field": "g_obs",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "null_mean",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "null_sd",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "n_perm",
+              "type": "quantitative",
+            },
+            {
+              "field": "p",
+              "format": ".2g",
+              "type": "quantitative",
+            },
+          ],
+          "x": {
+            "field": "g_obs",
+            "type": "quantitative",
+          },
+          "y": {
+            "field": "stratum",
+            "sort": null,
+            "title": "stratum",
+            "type": "nominal",
+          },
+        },
+        "mark": {
+          "filled": true,
+          "size": 90,
+          "type": "point",
+        },
+      },
+    ],
+    "title": "Observed gain of AUG against its permutation null",
+    "transform": [
+      {
+        "as": "null_lo",
+        "calculate": "datum.null_mean - datum.null_sd",
+      },
+      {
+        "as": "null_hi",
+        "calculate": "datum.null_mean + datum.null_sd",
+      },
+    ],
+  },
+}
+`;
+
+exports[`charts > CH-01 powerCurve is valid Vega-Lite and matches its snapshot > powerCurve 1`] = `
+{
+  "note": null,
+  "spec": {
+    "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+    "data": {
+      "values": [
+        {
+          "N": null,
+          "R": 2,
+          "beta": 48.79999999999986,
+          "ci_hi": 0.6576197724933469,
+          "ci_lo": 0,
+          "dataset": "tiny_ribo",
+          "delta": 0.5,
+          "hypothesis": "AUG",
+          "m": 1,
+          "n_sim": 2,
+          "power": 0,
+          "spec_id": "2e20f54240d5",
+          "threshold": 0.09249076381123116,
+        },
+      ],
+    },
+    "layer": [
+      {
+        "encoding": {
+          "color": {
+            "field": "m",
+            "title": "depth m",
+            "type": "nominal",
+          },
+          "x": {
+            "field": "R",
+            "title": "replicates R",
+            "type": "quantitative",
+          },
+          "y": {
+            "field": "ci_lo",
+            "type": "quantitative",
+          },
+          "y2": {
+            "field": "ci_hi",
+          },
+        },
+        "mark": {
+          "opacity": 0.2,
+          "type": "area",
+        },
+      },
+      {
+        "encoding": {
+          "color": {
+            "field": "m",
+            "title": "depth m",
+            "type": "nominal",
+          },
+          "tooltip": [
+            {
+              "field": "R",
+              "type": "quantitative",
+            },
+            {
+              "field": "m",
+              "type": "quantitative",
+            },
+            {
+              "field": "N",
+              "type": "quantitative",
+            },
+            {
+              "field": "power",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "ci_lo",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "ci_hi",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "threshold",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "n_sim",
+              "type": "quantitative",
+            },
+          ],
+          "x": {
+            "field": "R",
+            "title": "replicates R",
+            "type": "quantitative",
+          },
+          "y": {
+            "field": "power",
+            "scale": {
+              "domain": [
+                0,
+                1,
+              ],
+            },
+            "title": "power",
+            "type": "quantitative",
+          },
+        },
+        "mark": {
+          "point": true,
+          "type": "line",
+        },
+      },
+      {
+        "data": {
+          "values": [
+            {
+              "target": 0.8,
+            },
+          ],
+        },
+        "encoding": {
+          "y": {
+            "field": "target",
+            "type": "quantitative",
+          },
+        },
+        "mark": {
+          "strokeDash": [
+            6,
+            4,
+          ],
+          "type": "rule",
+        },
+      },
+    ],
+    "title": "Power of AUG by design",
+  },
+}
+`;
+
+exports[`charts > CH-01 readAccounting is valid Vega-Lite and matches its snapshot > readAccounting 1`] = `
+{
+  "note": null,
+  "spec": {
+    "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+    "data": {
+      "values": [
+        {
+          "bucket": "assigned",
+          "reads": 10,
+          "row": "R1 · main",
+          "share": 0.45454545454545453,
+        },
+        {
+          "bucket": "out_of_window",
+          "reads": 5,
+          "row": "R1 · main",
+          "share": 0.22727272727272727,
+        },
+        {
+          "bucket": "unknown_unit",
+          "reads": 0,
+          "row": "R1 · main",
+          "share": 0,
+        },
+        {
+          "bucket": "dropped_unit",
+          "reads": 7,
+          "row": "R1 · main",
+          "share": 0.3181818181818182,
+        },
+        {
+          "bucket": "assigned",
+          "reads": 8,
+          "row": "R2 · main",
+          "share": 0.47058823529411764,
+        },
+        {
+          "bucket": "out_of_window",
+          "reads": 0,
+          "row": "R2 · main",
+          "share": 0,
+        },
+        {
+          "bucket": "unknown_unit",
+          "reads": 9,
+          "row": "R2 · main",
+          "share": 0.5294117647058824,
+        },
+        {
+          "bucket": "dropped_unit",
+          "reads": 0,
+          "row": "R2 · main",
+          "share": 0,
+        },
+      ],
+    },
+    "encoding": {
+      "color": {
+        "field": "bucket",
+        "sort": [
+          "assigned",
+          "out_of_window",
+          "unknown_unit",
+          "dropped_unit",
+        ],
+        "title": "bucket",
+        "type": "nominal",
+      },
+      "tooltip": [
+        {
+          "field": "row",
+          "title": "replicate · channel",
+        },
+        {
+          "field": "bucket",
+        },
+        {
+          "field": "reads",
+          "type": "quantitative",
+        },
+        {
+          "field": "share",
+          "format": ".1%",
+          "type": "quantitative",
+        },
+      ],
+      "x": {
+        "field": "reads",
+        "stack": "zero",
+        "title": "reads",
+        "type": "quantitative",
+      },
+      "y": {
+        "field": "row",
+        "sort": null,
+        "title": "replicate · channel",
+        "type": "nominal",
+      },
+    },
+    "mark": {
+      "type": "bar",
+    },
+    "title": "Read accounting per replicate and channel",
+  },
+}
+`;
+
+exports[`charts > CH-01 resolutionCurve is valid Vega-Lite and matches its snapshot > resolutionCurve 1`] = `
+{
+  "note": null,
+  "spec": {
+    "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+    "data": {
+      "values": [
+        {
+          "ci_hi": 0.2176897505215814,
+          "ci_lo": -0.4862686275336595,
+          "dataset": "tiny_ribo",
+          "effective_width": null,
+          "fraction": 1,
+          "r": -0.1375079038468672,
+          "spec_id": "2e20f54240d5",
+          "w": 1,
+        },
+      ],
+    },
+    "layer": [
+      {
+        "encoding": {
+          "color": {
+            "field": "fraction",
+            "title": "depth fraction",
+            "type": "nominal",
+          },
+          "x": {
+            "field": "w",
+            "title": "bin width w",
+            "type": "quantitative",
+          },
+          "y": {
+            "field": "ci_lo",
+            "type": "quantitative",
+          },
+          "y2": {
+            "field": "ci_hi",
+          },
+        },
+        "mark": {
+          "opacity": 0.2,
+          "type": "area",
+        },
+      },
+      {
+        "encoding": {
+          "color": {
+            "field": "fraction",
+            "title": "depth fraction",
+            "type": "nominal",
+          },
+          "tooltip": [
+            {
+              "field": "fraction",
+              "type": "quantitative",
+            },
+            {
+              "field": "w",
+              "type": "quantitative",
+            },
+            {
+              "field": "r",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "ci_lo",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "ci_hi",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "effective_width",
+              "type": "quantitative",
+            },
+          ],
+          "x": {
+            "field": "w",
+            "title": "bin width w",
+            "type": "quantitative",
+          },
+          "y": {
+            "field": "r",
+            "title": "agreement r",
+            "type": "quantitative",
+          },
+        },
+        "mark": {
+          "point": true,
+          "type": "line",
+        },
+      },
+      {
+        "encoding": {
+          "color": {
+            "field": "fraction",
+            "title": "depth fraction",
+            "type": "nominal",
+          },
+          "x": {
+            "field": "effective_width",
+            "type": "quantitative",
+          },
+        },
+        "mark": {
+          "strokeDash": [
+            4,
+            4,
+          ],
+          "type": "rule",
+        },
+        "transform": [
+          {
+            "filter": "isValid(datum.effective_width)",
+          },
+          {
+            "aggregate": [
+              {
+                "as": "effective_width",
+                "field": "effective_width",
+                "op": "min",
+              },
+            ],
+            "groupby": [
+              "fraction",
+            ],
+          },
+        ],
+      },
+    ],
+    "title": "Resolution: agreement by bin width",
+  },
+}
+`;
+
+exports[`charts > CH-01 transferForest is valid Vega-Lite and matches its snapshot > transferForest 1`] = `
+{
+  "note": null,
+  "spec": {
+    "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+    "data": {
+      "values": [
+        {
+          "ci_rw_hi": null,
+          "ci_rw_lo": null,
+          "cross": false,
+          "dataset": "tiny_ribo",
+          "g_eu": 0.007569240826864018,
+          "g_rw": 0.009753854310142529,
+          "headline": false,
+          "hypothesis": "AUG",
+          "n_units": 2,
+          "pair": "R1 → R1",
+          "spec_id": "2e20f54240d5",
+          "test": "R1",
+          "train": "R1",
+        },
+        {
+          "ci_rw_hi": null,
+          "ci_rw_lo": null,
+          "cross": true,
+          "dataset": "tiny_ribo",
+          "g_eu": 0.01929087805482199,
+          "g_rw": 0.01929087805482199,
+          "headline": false,
+          "hypothesis": "AUG",
+          "n_units": 2,
+          "pair": "R1 → R2",
+          "spec_id": "2e20f54240d5",
+          "test": "R2",
+          "train": "R1",
+        },
+        {
+          "ci_rw_hi": null,
+          "ci_rw_lo": null,
+          "cross": true,
+          "dataset": "tiny_ribo",
+          "g_eu": 0.026241626130901308,
+          "g_rw": 0.040600433492467045,
+          "headline": false,
+          "hypothesis": "AUG",
+          "n_units": 2,
+          "pair": "R2 → R1",
+          "spec_id": "2e20f54240d5",
+          "test": "R1",
+          "train": "R2",
+        },
+        {
+          "ci_rw_hi": null,
+          "ci_rw_lo": null,
+          "cross": false,
+          "dataset": "tiny_ribo",
+          "g_eu": 0.0030711869932722458,
+          "g_rw": 0.0030711869932722458,
+          "headline": false,
+          "hypothesis": "AUG",
+          "n_units": 2,
+          "pair": "R2 → R2",
+          "spec_id": "2e20f54240d5",
+          "test": "R2",
+          "train": "R2",
+        },
+        {
+          "ci_rw_hi": 0.052723338170665365,
+          "ci_rw_lo": 0.004137247207074091,
+          "cross": true,
+          "dataset": "tiny_ribo",
+          "g_eu": 0.02276625209286165,
+          "g_rw": 0.0311295199646248,
+          "headline": true,
+          "hypothesis": "AUG",
+          "n_units": 2,
+          "pair": "CROSS (pooled)",
+          "spec_id": "2e20f54240d5",
+          "test": "CROSS",
+          "train": "CROSS",
+        },
+      ],
+    },
+    "layer": [
+      {
+        "data": {
+          "values": [
+            {},
+          ],
+        },
+        "encoding": {
+          "x": {
+            "datum": 0,
+          },
+        },
+        "mark": {
+          "strokeDash": [
+            4,
+            4,
+          ],
+          "type": "rule",
+        },
+      },
+      {
+        "encoding": {
+          "x": {
+            "field": "ci_rw_lo",
+            "title": "g_rw",
+            "type": "quantitative",
+          },
+          "x2": {
+            "field": "ci_rw_hi",
+          },
+          "y": {
+            "field": "pair",
+            "sort": null,
+            "title": "train → test",
+            "type": "nominal",
+          },
+        },
+        "mark": {
+          "strokeWidth": 2,
+          "type": "rule",
+        },
+        "transform": [
+          {
+            "filter": "isValid(datum.ci_rw_lo) && isValid(datum.ci_rw_hi)",
+          },
+        ],
+      },
+      {
+        "encoding": {
+          "size": {
+            "field": "headline",
+            "legend": null,
+            "scale": {
+              "domain": [
+                false,
+                true,
+              ],
+              "range": [
+                40,
+                160,
+              ],
+            },
+            "type": "nominal",
+          },
+          "tooltip": [
+            {
+              "field": "pair",
+              "title": "pair",
+            },
+            {
+              "field": "g_rw",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "g_eu",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "ci_rw_lo",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "ci_rw_hi",
+              "format": ".3g",
+              "type": "quantitative",
+            },
+            {
+              "field": "n_units",
+              "type": "quantitative",
+            },
+          ],
+          "x": {
+            "field": "g_rw",
+            "title": "g_rw",
+            "type": "quantitative",
+          },
+          "y": {
+            "field": "pair",
+            "sort": null,
+            "title": "train → test",
+            "type": "nominal",
+          },
+        },
+        "mark": {
+          "filled": true,
+          "type": "point",
+        },
+      },
+    ],
+    "title": "Transfer of AUG: g_rw per pair",
+  },
+}
+`;

@@ -12,4 +12,4 @@ Modules are layered; each imports only from layers below it:
     3 app
     4 openapi, __main__
 """
-__version__ = "0.1.0"
+__version__ = "0.2.0"

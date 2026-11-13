@@ -1,0 +1,33 @@
+{
+  "name": "qc_units",
+  "columns": [
+    "dataset",
+    "unit_id",
+    "reason"
+  ],
+  "rows": [
+    [
+      "tiny_ribo",
+      "t3",
+      "SHORT_LEADER"
+    ],
+    [
+      "tiny_ribo",
+      "t4",
+      "EXCLUDED_GROUP"
+    ],
+    [
+      "tiny_ribo",
+      "t5",
+      "BAD_START"
+    ],
+    [
+      "tiny_ribo",
+      "t6",
+      "NO_READS"
+    ]
+  ],
+  "offset": 0,
+  "limit": 5000,
+  "total": 4
+}

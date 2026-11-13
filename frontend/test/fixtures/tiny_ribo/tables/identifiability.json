@@ -1,0 +1,16 @@
+{
+  "name": "identifiability",
+  "columns": [
+    "dataset",
+    "spec_id",
+    "hypothesis",
+    "status",
+    "contrast_se",
+    "contrast_status",
+    "ranking"
+  ],
+  "rows": [],
+  "offset": 0,
+  "limit": 5000,
+  "total": 0
+}

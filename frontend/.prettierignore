@@ -1,0 +1,9 @@
+# Generated, never formatted (R-14): the contract and the client generated from it.
+openapi.json
+src/api/generated/
+test/fixtures/
+dist/
+coverage/
+playwright-report/
+test-results/
+package-lock.json

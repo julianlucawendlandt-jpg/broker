@@ -1,0 +1,191 @@
+{
+  "id": "ds_000000000001",
+  "dataset_id": "tiny_ribo",
+  "adapter": {
+    "name": "ribo",
+    "version": "1.0.0"
+  },
+  "source": "PATH",
+  "manifest_path": "/data/tiny_ribo/manifest.toml",
+  "fingerprint": "42c0daf296ca73c0e6fcf216aeb22778",
+  "dataset_hash": "c988fe40a00c34a723326014414652b6",
+  "n_units": 2,
+  "n_groups": 2,
+  "replicates": [
+    {
+      "id": "R1",
+      "kind": "INDEPENDENT",
+      "parent": null
+    },
+    {
+      "id": "R2",
+      "kind": "INDEPENDENT",
+      "parent": null
+    }
+  ],
+  "channels": [
+    "main"
+  ],
+  "hypotheses": [
+    {
+      "name": "S1",
+      "components": [
+        "nt1"
+      ],
+      "stratum": "dist",
+      "extra_baseline": [],
+      "description": "single nucleotide at the position"
+    },
+    {
+      "name": "S3",
+      "components": [
+        "k3"
+      ],
+      "stratum": "dist",
+      "extra_baseline": [],
+      "description": "3-mer centred on the position"
+    },
+    {
+      "name": "S5",
+      "components": [
+        "k5"
+      ],
+      "stratum": "dist",
+      "extra_baseline": [],
+      "description": "5-mer centred on the position"
+    },
+    {
+      "name": "SW",
+      "components": [
+        "sw"
+      ],
+      "stratum": "dist",
+      "extra_baseline": [],
+      "description": "sliding sequence window"
+    },
+    {
+      "name": "AUG",
+      "components": [
+        "start",
+        "m3",
+        "p4",
+        "kozak"
+      ],
+      "stratum": "dist",
+      "extra_baseline": [],
+      "description": "start codon context"
+    },
+    {
+      "name": "UORF",
+      "components": [
+        "nuaug",
+        "in_uorf",
+        "uorf_geom"
+      ],
+      "stratum": "dist",
+      "extra_baseline": [
+        "start",
+        "m3",
+        "p4",
+        "kozak"
+      ],
+      "description": "upstream ORFs beyond their start codons"
+    },
+    {
+      "name": "ST",
+      "components": [
+        "paired",
+        "dG"
+      ],
+      "stratum": "dist_gc",
+      "extra_baseline": [],
+      "description": "RNA structure"
+    },
+    {
+      "name": "ST_paired",
+      "components": [
+        "paired"
+      ],
+      "stratum": "dist_gc",
+      "extra_baseline": [],
+      "description": "base pairing"
+    },
+    {
+      "name": "ST_dG",
+      "components": [
+        "dG"
+      ],
+      "stratum": "dist_gc",
+      "extra_baseline": [],
+      "description": "local folding energy"
+    }
+  ],
+  "manifest_analysis": {
+    "hypotheses": [
+      "AUG",
+      "SW"
+    ],
+    "n_perm": 3,
+    "n_sim": 2,
+    "n_boot": 5,
+    "bin_widths": [
+      1
+    ],
+    "depth_fractions": [
+      1
+    ],
+    "min_total": 1
+  },
+  "qc": {
+    "units_annotated": 6,
+    "units_kept": 2,
+    "drops": [
+      {
+        "unit_id": "t3",
+        "reason": "SHORT_LEADER"
+      },
+      {
+        "unit_id": "t4",
+        "reason": "EXCLUDED_GROUP"
+      },
+      {
+        "unit_id": "t5",
+        "reason": "BAD_START"
+      },
+      {
+        "unit_id": "t6",
+        "reason": "NO_READS"
+      }
+    ],
+    "reads": [
+      {
+        "replicate": "R1",
+        "channel": "main",
+        "total": 22,
+        "assigned": 10,
+        "out_of_window": 5,
+        "unknown_unit": 0,
+        "dropped_unit": 7,
+        "median_reads": 5,
+        "mean_reads": 5
+      },
+      {
+        "replicate": "R2",
+        "channel": "main",
+        "total": 17,
+        "assigned": 8,
+        "out_of_window": 0,
+        "unknown_unit": 9,
+        "dropped_unit": 0,
+        "median_reads": 4,
+        "mean_reads": 4
+      }
+    ]
+  },
+  "created_at": "2026-01-01T00:00:00.000000Z",
+  "n_runs": 1,
+  "latest_run": {
+    "id": "run_000000000001",
+    "status": "SUCCEEDED"
+  }
+}

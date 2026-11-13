@@ -1,0 +1,35 @@
+{
+  "id": "run_000000000001",
+  "dataset": "ds_000000000001",
+  "status": "SUCCEEDED",
+  "settings": {
+    "hypotheses": [
+      "AUG",
+      "SW"
+    ],
+    "n_perm": 3,
+    "n_sim": 2,
+    "n_boot": 5,
+    "bin_widths": [
+      1
+    ],
+    "depth_fractions": [
+      1
+    ],
+    "min_total": 1
+  },
+  "spec_ids": [
+    "2e20f54240d5"
+  ],
+  "progress": {
+    "specs_total": 1,
+    "specs_done": 1,
+    "tasks_total": 18,
+    "tasks_done": 18,
+    "current": null
+  },
+  "created_at": "2026-01-01T00:00:01.000000Z",
+  "started_at": "2026-01-01T00:00:02.000000Z",
+  "finished_at": "2026-01-01T00:00:03.000000Z",
+  "error": null
+}

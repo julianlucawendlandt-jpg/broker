@@ -1,0 +1,289 @@
+[
+  {
+    "name": "ribo",
+    "version": "1.0.0",
+    "params": [
+      {
+        "name": "min_leader",
+        "type": "int",
+        "default": 20
+      },
+      {
+        "name": "pos_max",
+        "type": "int",
+        "default": 300
+      },
+      {
+        "name": "cds_extension",
+        "type": "int",
+        "default": 0
+      },
+      {
+        "name": "exclude_groups",
+        "type": "list",
+        "default": [
+          "chrM",
+          "chrY",
+          "Mito"
+        ]
+      },
+      {
+        "name": "main_start_codons",
+        "type": "list",
+        "default": [
+          "ATG"
+        ]
+      },
+      {
+        "name": "stratum_width",
+        "type": "int",
+        "default": 10
+      },
+      {
+        "name": "structure",
+        "type": "str",
+        "default": "none"
+      },
+      {
+        "name": "sw_half",
+        "type": "int",
+        "default": 10
+      },
+      {
+        "name": "gc_half",
+        "type": "int",
+        "default": 20
+      },
+      {
+        "name": "fold_window",
+        "type": "int",
+        "default": 40
+      }
+    ],
+    "catalog": [
+      {
+        "name": "S1",
+        "components": [
+          "nt1"
+        ],
+        "stratum": "dist",
+        "extra_baseline": [],
+        "description": "single nucleotide at the position"
+      },
+      {
+        "name": "S3",
+        "components": [
+          "k3"
+        ],
+        "stratum": "dist",
+        "extra_baseline": [],
+        "description": "3-mer centred on the position"
+      },
+      {
+        "name": "S5",
+        "components": [
+          "k5"
+        ],
+        "stratum": "dist",
+        "extra_baseline": [],
+        "description": "5-mer centred on the position"
+      },
+      {
+        "name": "SW",
+        "components": [
+          "sw"
+        ],
+        "stratum": "dist",
+        "extra_baseline": [],
+        "description": "sliding sequence window"
+      },
+      {
+        "name": "AUG",
+        "components": [
+          "start",
+          "m3",
+          "p4",
+          "kozak"
+        ],
+        "stratum": "dist",
+        "extra_baseline": [],
+        "description": "start codon context"
+      },
+      {
+        "name": "UORF",
+        "components": [
+          "nuaug",
+          "in_uorf",
+          "uorf_geom"
+        ],
+        "stratum": "dist",
+        "extra_baseline": [
+          "start",
+          "m3",
+          "p4",
+          "kozak"
+        ],
+        "description": "upstream ORFs beyond their start codons"
+      },
+      {
+        "name": "ST",
+        "components": [
+          "paired",
+          "dG"
+        ],
+        "stratum": "dist_gc",
+        "extra_baseline": [],
+        "description": "RNA structure"
+      },
+      {
+        "name": "ST_paired",
+        "components": [
+          "paired"
+        ],
+        "stratum": "dist_gc",
+        "extra_baseline": [],
+        "description": "base pairing"
+      },
+      {
+        "name": "ST_dG",
+        "components": [
+          "dG"
+        ],
+        "stratum": "dist_gc",
+        "extra_baseline": [],
+        "description": "local folding energy"
+      }
+    ],
+    "settings": [
+      {
+        "name": "hypotheses",
+        "type": "list",
+        "default": []
+      },
+      {
+        "name": "baseline_covariates",
+        "type": "list",
+        "default": [
+          "dist_aug",
+          "dist_5p"
+        ]
+      },
+      {
+        "name": "strata",
+        "type": "str|null",
+        "default": "dist"
+      },
+      {
+        "name": "delta_star",
+        "type": "float",
+        "default": 0.5
+      },
+      {
+        "name": "alpha",
+        "type": "float",
+        "default": 0.05
+      },
+      {
+        "name": "power_target",
+        "type": "float",
+        "default": 0.8
+      },
+      {
+        "name": "n_folds",
+        "type": "int|null",
+        "default": 5
+      },
+      {
+        "name": "bin_widths",
+        "type": "list",
+        "default": [
+          1,
+          5,
+          10,
+          20
+        ]
+      },
+      {
+        "name": "depth_fractions",
+        "type": "list",
+        "default": [
+          1,
+          0.5,
+          0.25,
+          0.1
+        ]
+      },
+      {
+        "name": "agreement_threshold",
+        "type": "float",
+        "default": 0.5
+      },
+      {
+        "name": "min_total",
+        "type": "int",
+        "default": 10
+      },
+      {
+        "name": "prior_sd",
+        "type": "float",
+        "default": 1
+      },
+      {
+        "name": "se_max",
+        "type": "float",
+        "default": 1
+      },
+      {
+        "name": "n_perm",
+        "type": "int",
+        "default": 99
+      },
+      {
+        "name": "n_boot",
+        "type": "int",
+        "default": 200
+      },
+      {
+        "name": "n_sim",
+        "type": "int",
+        "default": 100
+      },
+      {
+        "name": "design_space",
+        "type": "object",
+        "default": {
+          "replicates": [
+            2,
+            3,
+            4
+          ],
+          "depth_multipliers": [
+            1,
+            2,
+            4
+          ],
+          "channels": []
+        }
+      },
+      {
+        "name": "prices",
+        "type": "object",
+        "default": {
+          "per_library": 0,
+          "per_million_reads": 0,
+          "per_channel": {}
+        }
+      },
+      {
+        "name": "metric",
+        "type": "str",
+        "default": "loglik"
+      },
+      {
+        "name": "seed",
+        "type": "int",
+        "default": 0
+      }
+    ]
+  }
+]

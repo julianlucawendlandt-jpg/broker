@@ -1,0 +1,2 @@
+# The Node project is never part of an image's build context (frontend spec R-10).
+frontend/

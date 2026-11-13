@@ -1,0 +1,26 @@
+{
+  "name": "dispersion",
+  "columns": [
+    "dataset",
+    "spec_id",
+    "beta",
+    "ci_lo",
+    "ci_hi",
+    "multinomial_compatible",
+    "pairs_used"
+  ],
+  "rows": [
+    [
+      "tiny_ribo",
+      "2e20f54240d5",
+      "48.79999999999986",
+      "14.0",
+      "48.79999999999986",
+      "FALSE",
+      "2"
+    ]
+  ],
+  "offset": 0,
+  "limit": 5000,
+  "total": 1
+}
