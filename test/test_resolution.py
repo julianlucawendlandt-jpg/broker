@@ -43,7 +43,7 @@ def test_rs03_agreement_width_two_is_undefined():
 @pytest.mark.parametrize("w", [1, 2, 4, 8])
 def test_rs04_a_copied_replicate_agrees_perfectly(w):
     # The spec states this on Tiny, but Tiny's R1 residuals vanish for w >= 2 (RS-03), so r is
-    # NaN there. Synthetic has non-zero residuals at every width (see test/README.md).
+    # NaN there. Synthetic has non-zero residuals at every width (see docs/SPEC_CHANGES.md).
     ds, _ = inputs.synthetic(N=100, U=30, R=2, seed=4)
     copy = inputs.with_replicate(ds, "R2", inputs.counts_of(ds, "R1"))
     assert math.isclose(_r(copy, w, _uniform_fit(copy, inputs.L_SYN)), 1.0, rel_tol=1e-12)

@@ -4,6 +4,7 @@ import os
 import numpy as np
 
 from src.analysis.recoverability import config as C
+from src.core.folds import greedy_partition
 
 FOLD_FILES = {"human": "human_chromosome_folds.json",
               "yeast": "yeast_chromosome_folds.json"}
@@ -11,13 +12,7 @@ EXCLUDE = {"chrM", "Mito", "chrY"}
 
 
 def assign(depth_by_chrom, n_folds):
-    folds = [[] for _ in range(n_folds)]
-    load = np.zeros(n_folds)
-    for chrom, d in sorted(depth_by_chrom.items(), key=lambda kv: (-kv[1], kv[0])):
-        f = int(np.argmin(load))
-        folds[f].append(chrom)
-        load[f] += d
-    return folds, load
+    return greedy_partition(depth_by_chrom, n_folds)
 
 
 def freeze(species, depth_by_chrom, source, overwrite=False):

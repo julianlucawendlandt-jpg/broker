@@ -49,6 +49,12 @@ def test_t03_objects_are_immutable():
         ds.units[0].length = 5
     with pytest.raises((ValueError, TypeError)):   # count arrays are read-only
         ds.counts[("R1", "main")][0][0] = 99
+    with pytest.raises(TypeError):                  # ...and so are the mappings holding them
+        ds.counts[("R1", "main")] = ds.counts[("R2", "main")]
+    with pytest.raises(TypeError):
+        ds.hypotheses["h2"] = ds.hypotheses["h1"]
+    with pytest.raises((AttributeError, TypeError)):  # per-unit sequences are tuples
+        ds.counts[("R1", "main")][0] = ds.counts[("R1", "main")][1]
 
 
 def test_t04_round_trip_and_canonical_hash():

@@ -14,14 +14,15 @@ def _bm(ds, w=1):
     return binning.bin_map(ds.units, w)
 
 
-@pytest.mark.parametrize(("unit", "D", "E0"), [(0, 0.75, 0.75), (1, 49 / 54, 0.875)])
-def test_d01_pair_statistic_of_tiny(unit, D, E0):
+# The moment statistic replaced the spec's (D, E0, K0) (docs/SPEC_CHANGES.md, SC-05).
+@pytest.mark.parametrize(("unit", "S", "Q", "n2"), [(0, 1 / 8, 5 / 16, 8), (1, 1 / 4, 1 / 4, 6)])
+def test_d01_pair_statistic_of_tiny(unit, S, Q, n2):
     ds = inputs.tiny()
     r1, r2 = inputs.counts_of(ds, "R1"), inputs.counts_of(ds, "R2")
     s = dispersion.pair_statistic(r1[unit], r2[unit])
-    assert math.isclose(s.D, D, rel_tol=1e-12)
-    assert math.isclose(s.E0, E0, rel_tol=1e-12)
-    assert s.K0 == 4
+    assert math.isclose(s.S, S, rel_tol=1e-12)
+    assert math.isclose(s.Q, Q, rel_tol=1e-12)
+    assert (s.n1, s.n2) == (8, n2)
 
 
 def test_d02_collect_pairs():
@@ -55,15 +56,23 @@ def test_d04_pseudo_and_too_few_replicates():
 
 
 @pytest.mark.slow
-def test_d05_interval_covers_beta_and_flags_multinomial_data():
+def test_d05_ci_covers_beta_and_flags_multinomial_data():
     covered = compatible = 0
     for seed in range(50):
         ds, _ = inputs.synthetic(delta=0.0, N=200, U=2000, R=2, beta=50.0, seed=seed)
-        lo, hi = dispersion.estimate(ds, _bm(ds), 1, n_boot=200, seed=seed).ci
-        covered += lo <= 50.0 <= hi
+        est = dispersion.estimate(ds, _bm(ds), 1, n_boot=200, seed=seed)
+        covered += est.ci[0] <= 50.0 <= est.ci[1]
         ds, _ = inputs.synthetic(delta=0.0, N=200, U=2000, R=2, beta=math.inf, seed=seed)
-        compatible += dispersion.estimate(ds, _bm(ds), 1, n_boot=200, seed=seed) \
-            .multinomial_compatible
-    assert covered >= 40, f"ci contained 50 in {covered} of 50 seeds"
+        compatible += dispersion.estimate(ds, _bm(ds), 1, n_boot=200, seed=seed)             .multinomial_compatible
+    assert covered >= 40, f"ci contains 50 in {covered} of 50 seeds"
     assert compatible >= 40, f"multinomial_compatible in {compatible} of 50 seeds"
 
+
+def test_d06_model_ratio_and_closed_form():
+    ds, _ = inputs.synthetic(delta=0.0, N=50, U=200, R=2, beta=20.0, seed=3)
+    pairs = dispersion.collect_pairs(ds, _bm(ds), 1)
+    assert dispersion.model_ratio(math.inf, pairs) == 1.0
+    assert dispersion.model_ratio(10.0, pairs) > dispersion.model_ratio(100.0, pairs) > 1.0
+    beta = dispersion.solve_beta(pairs)
+    assert math.isclose(dispersion.model_ratio(beta, pairs), dispersion.observed_ratio(pairs),
+                        rel_tol=1e-10)

@@ -3,6 +3,7 @@ import scipy.linalg
 import scipy.sparse as sp
 
 from src.analysis.recoverability.features import CAT_LEVELS, CONT_DIMS
+from src.core import numerics, transfer
 
 POS_MAX = 300
 
@@ -102,11 +103,7 @@ class Problem(object):
         return beta
 
 
-def _seg_logsumexp(x, seg, T):
-    m = np.full(T, -np.inf)
-    np.maximum.at(m, seg, x)
-    m[~np.isfinite(m)] = 0.0
-    return m + np.log(np.bincount(seg, weights=np.exp(x - m[seg]), minlength=T))
+_seg_logsumexp = numerics.segment_logsumexp
 
 
 def nucleotide_logp(prob, beta):
@@ -249,6 +246,4 @@ def _fit_scipy(prob, ybin, prior_sd=1.0, init=None, max_iter=200, tol=1e-8, refr
 
 def delta_ll(ll_a, n_a, ll_b, n_b):
     assert np.allclose(n_a, n_b)
-    d = ll_b - ll_a
-    keep = n_a > 0
-    return float(d[keep].sum() / n_a[keep].sum()), float((d[keep] / n_a[keep]).mean())
+    return transfer.gain_rates(np.asarray(ll_b) - np.asarray(ll_a), n_a)

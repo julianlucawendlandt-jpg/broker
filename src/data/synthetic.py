@@ -2,6 +2,7 @@ import numpy as np
 import torch
 
 from data.features import featurize
+from src.core import dispersion
 from src.model.chain import run_chain
 
 BASE_STEP_LOGIT = 6.5
@@ -152,62 +153,25 @@ def draw_counts(eta, depth, rng, concentration=None):
     return rng.multinomial(depth, p).astype(np.int64)
 
 
+def _pair_counts(pairs, min_reads):
+    return [dispersion.PairCounts(str(k), "a", "b", np.asarray(a, float), np.asarray(b, float))
+            for k, (a, b) in enumerate(pairs)
+            if np.sum(a) >= min_reads and np.sum(b) >= min_reads]
+
+
 def estimate_concentration(pairs, min_reads=20):
-    stats = []
-    for y1, y2 in pairs:
-        y1, y2 = np.asarray(y1, float), np.asarray(y2, float)
-        n1, n2 = y1.sum(), y2.sum()
-        if n1 < min_reads or n2 < min_reads:
-            continue
-        p = (y1 + y2) / (n1 + n2)
-        nz = p > 0
-        x = float((((y1 / n1 - y2 / n2) ** 2)[nz] / p[nz]).sum())
-        stats.append((x, int(nz.sum()), n1, n2))
-    if not stats:
+    """(concentration, observed ratio) by core.dispersion's moment estimator."""
+    pairs = _pair_counts(pairs, min_reads)
+    if not pairs:
         return float("inf"), float("nan")
-    obs = sum(s[0] for s in stats)
-    mult = sum((k - 1) * (1 / n1 + 1 / n2) for _x, k, n1, n2 in stats)
-    ratio = obs / mult
-
-    def expected(alpha):
-        return sum((k - 1) * ((n1 + alpha) / (1 + alpha) / n1 + (n2 + alpha) / (1 + alpha) / n2)
-                   for _x, k, n1, n2 in stats)
-
-    if obs <= mult:
-        return float("inf"), ratio
-    lo, hi = 1e-3, 1e9
-    for _ in range(200):
-        mid = np.sqrt(lo * hi)
-        if expected(mid) > obs:
-            lo = mid
-        else:
-            hi = mid
-    return float(np.sqrt(lo * hi)), ratio
+    return dispersion.solve_beta(pairs), dispersion.observed_ratio(pairs)
 
 
-def calibrate_concentration(pairs, rng, min_reads=20, pseudo=0.5, n_iter=25):
-    pairs = [(np.asarray(a, float), np.asarray(b, float)) for a, b in pairs
-             if np.sum(a) >= min_reads and np.sum(b) >= min_reads]
-    _, obs = estimate_concentration(pairs, min_reads)
-    if not pairs or not np.isfinite(obs):
-        return float("inf"), obs, float("nan")
-    etas = [np.log(a + b + pseudo) for a, b in pairs]
-
-    def sim_ratio(alpha, seed):
-        r = np.random.default_rng(seed)
-        sim = [(draw_counts(e, a.sum(), r, alpha), draw_counts(e, b.sum(), r, alpha))
-               for e, (a, b) in zip(etas, pairs)]
-        return estimate_concentration(sim, min_reads)[1]
-
-    base = sim_ratio(None, 0)
-    if obs <= base:
-        return float("inf"), obs, base
-    lo, hi = 1e-2, 1e6
-    for i in range(n_iter):
-        mid = np.sqrt(lo * hi)
-        if sim_ratio(mid, i) > obs:
-            lo = mid
-        else:
-            hi = mid
-    a = float(np.sqrt(lo * hi))
-    return a, obs, sim_ratio(a, 999)
+def calibrate_concentration(pairs, rng=None, min_reads=20):
+    """(concentration, observed ratio, model ratio at that concentration). `rng` is unused: the
+    estimator is closed-form (kept for the caller's signature)."""
+    pairs = _pair_counts(pairs, min_reads)
+    if not pairs:
+        return float("inf"), float("nan"), float("nan")
+    alpha = dispersion.solve_beta(pairs)
+    return alpha, dispersion.observed_ratio(pairs), dispersion.model_ratio(alpha, pairs)

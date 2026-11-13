@@ -231,7 +231,7 @@ def ensure_alpha(key):
     print("[synth] Dirichlet-multinomial alpha {:.2f} (dispersion ratio {:.2f}, "
           "simulated {:.2f})".format(alpha, obs, sim), flush=True)
     C.update_manifest("synthetic_dm_alpha_" + key,
-                      {"alpha": alpha, "observed_ratio": obs, "simulated_ratio": sim,
+                      {"alpha": alpha, "observed_ratio": obs, "model_ratio": sim,
                        "resolution": "1 nt, leader through main AUG"})
 
 

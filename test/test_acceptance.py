@@ -1,4 +1,4 @@
-"""Acceptance tests AC-01 to AC-07: end to end through planner.run on data from the
+"""Acceptance tests AC-01 to AC-08: end to end through planner.run on data from the
 independent test generator. Default spec: alpha 0.05, power_target 0.8, delta_star 0.5,
 stratum zone, n_perm 99, n_sim 100 (inputs.spec)."""
 from __future__ import annotations
@@ -34,9 +34,28 @@ def test_ac02_absent_effect_at_adequate_power():
 
 
 def test_ac03_small_shallow_design_is_underpowered():
-    labels = [_label(planner.run(inputs.synthetic(delta=0.5, N=5, U=20, R=2, seed=s)[0],
+    # True delta 0.1, not 0.5: at 0.5 this design detects the effect ~44 % of the time, and
+    # those seeds are rightly RECOVERABLE (docs/SPEC_CHANGES.md, SC-04 and SC-06).
+    labels = [_label(planner.run(inputs.synthetic(delta=0.1, N=5, U=20, R=2, seed=s)[0],
                                  inputs.spec(seed=s))) for s in range(100)]
     assert labels.count("UNDERPOWERED") >= 85, labels
+
+
+@pytest.mark.parametrize("delta", [0.5, 0.25])
+def test_ac08_simulated_power_predicts_the_recoverable_rate(delta):
+    # Added (docs/SPEC_CHANGES.md, SC-06). With delta_star = the true delta, T7's power is the
+    # probability that this design's data come out RECOVERABLE; over 100 seeds the empirical
+    # RECOVERABLE rate must match the mean T7 power within 3 binomial standard errors.
+    n = 100
+    recoverable, powers = 0, []
+    for s in range(n):
+        rs = planner.run(inputs.synthetic(delta=delta, N=5, U=20, R=2, seed=s)[0],
+                         inputs.spec(seed=s, delta_star=delta))
+        recoverable += _label(rs) == "RECOVERABLE"
+        powers.append(rs.outcomes[("T7", H)].value.power)
+    mean_power = float(np.mean(powers))
+    tolerance = 3 * math.sqrt(max(mean_power * (1 - mean_power), 0.05 * 0.95) / n)
+    assert abs(recoverable / n - mean_power) <= tolerance, (recoverable / n, mean_power)
 
 
 def _beta_spy(monkeypatch, module, name, seen):
@@ -68,19 +87,21 @@ def test_ac04_one_beta_flows_from_dispersion_to_forecast_power_and_verdict(monke
 def _two_rate_dataset():
     """TwoRate occupancy counts only (q = (1/2, 1/2), depth 100, two replicates).
 
-    Assumed mechanistic reference (the spec leaves its form open, test/README.md): a mapping
-    with the model, its parameter names, the observed channels and the candidate channels.
-    The hypothesis "b" maps to the parameter of the same name.
+    Two units in different groups: with one group there is no held-out fold, T4 cannot run
+    and rule 1 would label the hypothesis NOT_EVALUATED before rule 2 is reached.
+    Assumed mechanistic reference (the spec leaves its form open, docs/SPEC_CHANGES.md):
+    a mapping with the model, its parameter names, the observed channels and the candidate
+    channels. The hypothesis "b" maps to the parameter of the same name.
     """
     gen = np.random.default_rng(5)
-    reps = ("R1", "R2")
+    reps, units = ("R1", "R2"), ("u1", "u2")
     return t.ReplicatedCounts(
         replicates=[t.Replicate(id=r, kind="INDEPENDENT", parent=None) for r in reps],
-        units=[t.Unit(id="u1", group="g1", length=2, anchor=0)],
+        units=[t.Unit(id=u, group=f"g{k + 1}", length=2, anchor=0) for k, u in enumerate(units)],
         channels=["main"],
-        counts={(r, "main"): [gen.multinomial(100, [0.5, 0.5])] for r in reps},
+        counts={(r, "main"): [gen.multinomial(100, [0.5, 0.5]) for _ in units] for r in reps},
         covariates={}, strata={},
-        hypotheses={"b": t.Feature(kind="BINARY", values=[[0, 1]])},
+        hypotheses={"b": t.Feature(kind="BINARY", values=[[0, 1] for _ in units])},
         mechanistic={"two_rate": {"model": inputs.two_rate(), "parameters": ("a", "b"),
                                   "channels": [], "candidates": [inputs.channel(c) for c in
                                                                  ("C_a", "C_ab", "C_0")]}},

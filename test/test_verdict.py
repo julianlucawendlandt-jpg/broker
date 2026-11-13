@@ -2,7 +2,7 @@
 
 Outcomes are constructed by hand: a dict task -> TaskOutcome for T3-T9 of hypothesis h.
 T8 (resolution) is SKIPPED throughout so RESOLUTION_LIMITED never applies. A hypothesis maps
-to an IdentifiabilityResult entry by name (contrast_se[h]); see test/README.md.
+to an IdentifiabilityResult entry by name (contrast_se[h]); see docs/SPEC_CHANGES.md.
 """
 from __future__ import annotations
 
@@ -27,15 +27,17 @@ def _skipped(task, reason):
     return t.TaskOutcome(task=task, hypothesis=H, status="SKIPPED", value=None, reason=reason)
 
 
-def _outcomes(*, ran=True, structural=NA, p=None, consistent=NA, power=None, forecast=None):
+def _outcomes(*, ran=True, structural=NA, p=None, consistent=NA, power=None, forecast=None,
+              ci_lo=0.001, weak=False):
     out = {
-        "T3": _ran("T3", t.Dispersion(beta=math.inf, ci=(50.0, math.inf),
+        # A finite interval, so neither the flag nor the interval reads as multinomial.
+        "T3": _ran("T3", t.Dispersion(beta=50.0, ci=(30.0, 80.0),
                                       multinomial_compatible=False, pairs_used=2)),
         "T8": _skipped("T8", "NOT_REQUESTED"),
     }
     if ran:
         out["T4"] = _ran("T4", t.TransferResult(
-            hypothesis=H, per_pair=[], g_rw=0.01, g_eu=0.01, ci_rw=(0.001, 0.02),
+            hypothesis=H, per_pair=[], g_rw=0.01, g_eu=0.01, ci_rw=(ci_lo, 0.02),
             ci_eu=(0.001, 0.02), transfer_consistent=consistent, n_units=100))
         out["T5"] = _ran("T5", t.NullResult(g_obs=0.01, g_null=[], p=p, stratum="zone"))
     else:
@@ -51,11 +53,12 @@ def _outcomes(*, ran=True, structural=NA, p=None, consistent=NA, power=None, for
     if structural == NA:
         out["T9"] = _skipped("T9", "NO_MECHANISTIC_MODEL")
     else:
-        se = math.inf if structural == "TRUE" else 0.1
+        se = math.inf if structural == "TRUE" else (5.0 if weak else 0.1)
+        status = ("NON_IDENTIFIABLE" if structural == "TRUE" else
+                  "WEAKLY_IDENTIFIED" if weak else "IDENTIFIED")
         out["T9"] = _ran("T9", t.IdentifiabilityResult(
-            status="NON_IDENTIFIABLE" if structural == "TRUE" else "IDENTIFIED",
-            eigenvalues=(0.0, 50.0), null_directions=(), se={}, contrast_se={H: se},
-            ranking=()))
+            status=status, eigenvalues=(0.0, 50.0), null_directions=(), se={},
+            contrast_se={H: se}, ranking=(), contrast_status={H: status}))
     return out
 
 
@@ -76,6 +79,14 @@ CASES = {
     "g": ({"p": 0.40}, "UNDERPOWERED", {"POWER_UNKNOWN"}),
     "h": ({"p": 0.05, "consistent": "TRUE", "power": 0.10}, "RECOVERABLE", set()),
     "i": ({"p": 0.40, "power": 0.80}, "ABSENT_AT_ADEQUATE_POWER", set()),
+    # Added (docs/SPEC_CHANGES.md, SC-06): undefined consistency is not inconsistency, and an
+    # interval reaching 0 is flagged without changing the label.
+    "j": ({"p": 0.01, "consistent": "NA", "power": 0.95}, "UNDERPOWERED", set()),
+    "k": ({"p": 0.01, "consistent": "TRUE", "power": 0.40, "ci_lo": -0.002}, "RECOVERABLE",
+          {"TRANSFER_IMPRECISE"}),
+    # Added (SC-03): a finite but large contrast SE is reported, not decisive.
+    "l": ({"structural": "FALSE", "weak": True, "p": 0.40, "power": 0.50}, "UNDERPOWERED",
+          {"WEAKLY_IDENTIFIED"}),
 }
 
 

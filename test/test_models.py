@@ -73,6 +73,30 @@ def test_mo05_newton_solves_a_quadratic_in_one_step():
     assert info["converged"]
 
 
+def test_mo05b_newton_reports_failures():
+    # Added (docs/SPEC_CHANGES.md, SC-28): a failed solve is reported, never called converged.
+    def nan_objective(beta):
+        return math.nan, np.array([1.0]), np.array([[1.0]])
+
+    def wrong_curvature(beta):         # the "information" points uphill
+        return 0.5 * float(beta[0] ** 2), np.array([beta[0]]), np.array([[-1.0]])
+
+    def kinked(beta):                  # |b| with a quadratic model: steps overshoot forever
+        return abs(float(beta[0])) + 1.0, np.array([np.sign(beta[0])]), np.array([[1e-12]])
+
+    for objective, reason in ((nan_objective, "non-finite objective"),
+                              (wrong_curvature, "not a descent direction (information not "
+                                                "positive definite)"),
+                              (kinked, "line search failed")):
+        _, info = models.newton_solve(objective, np.array([1.0]))
+        assert not info["converged"]
+        assert info["reason"] == reason
+    _, info = models.newton_solve(     # curvature overstated 10x: steps cover 1/10 of the way
+        lambda b: (0.5 * float((b[0] - 100) ** 2), np.array([b[0] - 100]), np.array([[10.0]])),
+        np.array([0.0]), max_iter=3)
+    assert not info["converged"] and info["reason"] == "max_iter reached"
+
+
 @pytest.mark.parametrize("scale", [1, 3])
 def test_mo06_glm_recovers_the_pooled_share(scale):
     fields = inputs.tiny_fields(("R1", "R2"))

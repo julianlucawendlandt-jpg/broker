@@ -11,7 +11,7 @@ import numpy as np
 from core import rng
 
 # R-03 reference value. The spec fixes BLAKE2b over "a canonical encoding" without defining
-# the encoding; this value pins the choice made here (see test/README.md):
+# the encoding; this value pins the choice made here (see docs/SPEC_CHANGES.md):
 #   blake2b(json.dumps(list(keys), separators=(",", ":"), ensure_ascii=False).encode("utf-8"),
 #           digest_size=8) read as a little-endian unsigned integer.
 STABLE_HASH_A1 = 6122212360037925922

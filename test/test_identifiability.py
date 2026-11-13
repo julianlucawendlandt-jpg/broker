@@ -1,4 +1,4 @@
-"""Layer 4: core.identifiability (ID-01 to ID-07). TwoRate at a = b = 0, N = 100."""
+"""Layer 4: core.identifiability (ID-01 to ID-08). TwoRate at a = b = 0, N = 100."""
 from __future__ import annotations
 
 import math
@@ -68,13 +68,31 @@ def test_id06_practical_identifiability(depth, se):
     info = _info(theta=np.array([8.0, 0.0]), depth=depth)
     got = idn.contrast_se(info, np.array([1.0, -1.0]))
     assert float(f"{got:.3g}") == se
-    # The spec calls the contrast WEAKLY_IDENTIFIED at N = 100 with se_max 1, but `classify`
-    # labels the whole model, which keeps its null direction (a + b) at any depth. The intended
-    # check is made on the model reparameterised by d = a - b alone (see test/README.md).
-    contrast_only = models.Mechanistic(fn=lambda th: np.array([0.0, th[0]]),
-                                       theta0=np.zeros(1), prior_sd=1e6)
-    status = idn.analyse(contrast_only, np.array([8.0]), depth, [], [], {}, 1.0).status
-    assert status == ("WEAKLY_IDENTIFIED" if depth == 100 else "IDENTIFIED")
+    # The spec's statement, checked on TwoRate itself through the per-contrast status (SC-03):
+    # the model keeps its null direction a + b, but the contrast a - b is only weakly identified.
+    result = _analyse(theta=np.array([8.0, 0.0]), depth=depth,
+                      contrasts={"a-b": np.array([1.0, -1.0]), "a+b": np.array([1.0, 1.0])})
+    assert result.status == "NON_IDENTIFIABLE"
+    assert result.contrast_status["a-b"] == ("WEAKLY_IDENTIFIED" if depth == 100
+                                             else "IDENTIFIED")
+    assert result.contrast_status["a+b"] == "NON_IDENTIFIABLE"
+
+
+def test_id08_rank_decisions_do_not_depend_on_parameter_units():
+    # Added (SC-11). Rescaling a parameter rescales its row and column of I; the null space
+    # (in the matching coordinates) and the contrast SEs must not change, however far apart
+    # the scales are.
+    info = np.array([[2.0, 0.5], [0.5, 1.0]])
+    for k in (1e-6, 1.0, 1e6):
+        scale = np.diag([1.0, k])
+        scaled = scale @ info @ scale              # parameter 2 measured in units of 1/k
+        assert idn.spectrum(scaled).null_directions == ()
+        c = np.array([0.0, 1.0])
+        assert math.isclose(idn.contrast_se(scaled, c), idn.contrast_se(info, c) / k,
+                            rel_tol=1e-9)
+    singular = np.array([[1.0, 1e6], [1e6, 1e12]])  # rank 1 with very different scales
+    (v,) = idn.spectrum(singular).null_directions
+    np.testing.assert_allclose(singular @ v, 0.0, atol=1e-6 * np.linalg.norm(singular))
 
 
 @pytest.mark.parametrize("seed", [0, 1, 2])

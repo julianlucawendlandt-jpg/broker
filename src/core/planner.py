@@ -1,0 +1,284 @@
+"""Layer 6: the only entry point. Decide which tasks can run, run them in dependency order and
+pack every outcome (including skips and failures) into one ResultSet.
+
+Tasks: T1 bin maps, T2 folds, T3 dispersion, T8 resolution (once); per hypothesis T4 transfer,
+T5 nulls, T6 forecast, T7 power, T9 identifiability, T10 verdict, T11 design. Nodes are keyed
+(task, hypothesis), hypothesis None for the global tasks.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+from . import (__version__, binning, design, dispersion, folds, forecast, identifiability, models,
+               nulls, power, resolution, rng, transfer, verdict)
+from .types import (AnalysisSpec, Design, FrozenMap, InvalidSpec, ReplicatedCounts, ResultSet,
+                    TaskOutcome)
+
+GLOBAL = ("T1", "T2", "T3", "T8")
+PER_HYPOTHESIS = ("T4", "T5", "T6", "T7", "T9", "T10", "T11")
+DEPENDS = {"T1": (), "T2": (), "T3": ("T1",), "T8": ("T1",), "T4": ("T1", "T2"),
+           "T5": ("T4",), "T6": ("T3",), "T7": ("T1", "T2", "T3"), "T9": (),
+           "T10": ("T4", "T5", "T6", "T7", "T8", "T9"), "T11": ("T3", "T6", "T10")}
+ORDER = ("T1", "T2", "T3", "T8", "T4", "T5", "T6", "T7", "T9", "T10", "T11")
+
+
+@dataclass(frozen=True)
+class Precondition:
+    action: str                 # RUN or SKIP
+    reason: str | None = None
+
+
+RUN = Precondition("RUN")
+
+
+def _skip(reason: str) -> Precondition:
+    return Precondition("SKIP", reason)
+
+
+@dataclass(frozen=True, eq=False)
+class Plan:
+    nodes: tuple                # (task, hypothesis), in execution (topological) order
+    edges: tuple                # (dependency, dependant) pairs
+    pre: Mapping                # node -> Precondition
+
+
+def node(task: str, h: str | None) -> tuple[str, str | None]:
+    return (task, None if task in GLOBAL else h)
+
+
+def mechanistic_reference(ds: ReplicatedCounts, h: str) -> Mapping | None:
+    """The mechanistic reference whose parameters include h: a mapping {"model", "parameters",
+    "channels", "candidates"} (see docs/SPEC_CHANGES.md)."""
+    for name in sorted(ds.mechanistic):
+        ref = ds.mechanistic[name]
+        if isinstance(ref, Mapping) and h in tuple(ref.get("parameters", ())):
+            return ref
+    return None
+
+
+def check_preconditions(ds: ReplicatedCounts, spec: AnalysisSpec) -> dict:
+    """Precondition per node; raises InvalidSpec listing every missing name."""
+    features = set(ds.hypotheses) | set(ds.covariates)
+    missing = [h for h in spec.hypotheses if h not in features]
+    missing += [c for c in spec.baseline_covariates if c not in features]
+    if spec.strata is not None and spec.strata not in ds.strata:
+        missing.append(spec.strata)
+    if missing:
+        raise InvalidSpec("the dataset lacks " + ", ".join(repr(m) for m in missing))
+    few = ds.n_independent < 2
+    one_group = len({u.group for u in ds.units}) < 2 or (spec.n_folds is not None
+                                                          and spec.n_folds < 2)
+    pre: dict = {node("T1", None): RUN, node("T2", None): RUN}
+    pre[node("T3", None)] = _skip("NO_CROSS_PAIR") if few else RUN
+    pre[node("T8", None)] = _skip("NO_CROSS_PAIR") if few else RUN
+    for h in spec.hypotheses:
+        held_out = (_skip("NO_CROSS_PAIR") if few else
+                    _skip("NO_HELD_OUT_GROUP") if one_group else RUN)
+        pre[node("T4", h)] = held_out
+        pre[node("T5", h)] = held_out
+        pre[node("T6", h)] = (_skip("NO_DISPERSION") if few else
+                              _skip("NOT_APPLICABLE") if spec.metric != "loglik" else RUN)
+        pre[node("T7", h)] = (_skip("NO_DISPERSION") if few else
+                              _skip("NO_HELD_OUT_GROUP") if one_group else RUN)
+        pre[node("T9", h)] = RUN if mechanistic_reference(ds, h) is not None else \
+            _skip("NO_MECHANISTIC_MODEL")
+        pre[node("T10", h)] = RUN
+        pre[node("T11", h)] = _skip("NO_DISPERSION") if few else RUN
+    return pre
+
+
+def build_plan(ds: ReplicatedCounts, spec: AnalysisSpec, pre: Mapping) -> Plan:
+    """T1-T3 and T8 once, T4-T7 and T9-T11 per hypothesis; SKIP nodes are kept so they appear in
+    the ResultSet. Nodes are listed in a topological order."""
+    nodes = [node(t, None) for t in GLOBAL]
+    nodes += [node(t, h) for h in spec.hypotheses for t in PER_HYPOTHESIS]
+    edges = tuple((node(d, n[1]), n) for n in nodes for d in DEPENDS[n[0]])
+    ordered = sorted(nodes, key=lambda n: (ORDER.index(n[0]), spec.hypotheses.index(n[1])
+                                           if n[1] is not None else -1))
+    return Plan(nodes=tuple(ordered), edges=edges, pre=FrozenMap(pre))
+
+
+class _Context:
+    """Objects shared between tasks of one run: models and one FitCache per hypothesis."""
+
+    def __init__(self, ds: ReplicatedCounts, spec: AnalysisSpec, outcomes: Mapping):
+        self.ds, self.spec, self.outcomes = ds, spec, outcomes
+        self._caches: dict = {}
+        self._models: dict = {}
+
+    def seed(self, task: str, h: str | None) -> int:
+        return rng.derive_seed(self.spec.seed, task, "" if h is None else h)
+
+    def cache(self, h: str | None) -> models.FitCache:
+        return self._caches.setdefault(h, models.FitCache())
+
+    def models(self, h: str) -> tuple[models.GLM, models.GLM]:
+        if h not in self._models:
+            cov, sd = self.spec.baseline_covariates, self.spec.prior_sd
+            self._models[h] = (models.GLM(cov, [], sd), models.GLM(cov, [h], sd))
+        return self._models[h]
+
+    def value(self, task: str, h: str | None = None) -> Any:
+        return self.outcomes[node(task, h)].value
+
+    @property
+    def bin_map(self) -> binning.BinMap:
+        """The finest bin map of T1 (used by every task that scores counts)."""
+        maps = self.value("T1")
+        return maps[min(maps)]
+
+    def base_fit(self, h: str) -> Any:
+        """The baseline fitted on all independent replicates pooled."""
+        return resolution.pooled_baseline(self.ds, self.models(h)[0], self.cache(h))
+
+    @property
+    def observed_design(self) -> Design:
+        return Design(R=self.ds.n_independent, m=1.0)
+
+    @property
+    def library_reads(self) -> float:
+        """Mean reads per independent library."""
+        return float(np.mean([sum(int(y.sum()) for y in self.ds.counts[(r, "main")])
+                              for r in self.ds.independent]))
+
+
+def _t1(c: _Context, h: Any) -> Any:
+    return FrozenMap({int(w): binning.bin_map(c.ds.units, int(w)) for w in c.spec.bin_widths})
+
+
+def _t2(c: _Context, h: Any) -> Any:
+    return folds.assign(folds.group_totals(c.ds), c.spec.n_folds)
+
+
+def _t3(c: _Context, h: Any) -> Any:
+    s = c.spec
+    return dispersion.estimate(c.ds, c.bin_map, s.min_total, s.n_boot, c.seed("T3", None))
+
+
+def _t8(c: _Context, h: Any) -> Any:
+    s = c.spec
+    base = models.GLM(s.baseline_covariates, [], s.prior_sd)
+    return resolution.sweep(c.ds, base, c.cache(None), s.bin_widths, s.depth_fractions,
+                            s.agreement_threshold, s.min_total, s.n_boot, c.seed("T8", None))
+
+
+def _t4(c: _Context, h: str) -> Any:
+    base, cand = c.models(h)
+    s = c.spec
+    return transfer.run(c.ds, h, base, cand, c.cache(h), c.value("T2"), c.bin_map, s.min_total,
+                        s.n_boot, c.seed("T4", h))
+
+
+def _t5(c: _Context, h: str) -> Any:
+    base, cand = c.models(h)
+    s = c.spec
+    return nulls.run(c.ds, h, base, cand, c.cache(h), c.value("T2"), c.bin_map, s.min_total,
+                     s.strata, s.n_perm, c.seed("T5", h))
+
+
+def _t6(c: _Context, h: str) -> Any:
+    s = c.spec
+    return forecast.forecast(c.ds, c.base_fit(h), h, s.delta_star, c.value("T3").beta,
+                             c.observed_design, s.metric, s.alpha)
+
+
+def _t7(c: _Context, h: str) -> Any:
+    base, cand = c.models(h)
+    s = c.spec
+    return power.estimate(template=c.ds, base=c.base_fit(h), h=h, delta=s.delta_star,
+                          beta=c.value("T3").beta, design=c.observed_design, baseline=base,
+                          candidate=cand, n_folds=s.n_folds, bin_map=c.bin_map,
+                          min_total=s.min_total, n_sim=s.n_sim, alpha=s.alpha,
+                          seed=c.seed("T7", h))
+
+
+def _t9(c: _Context, h: str) -> Any:
+    ref = mechanistic_reference(c.ds, h)
+    model, names = ref["model"], tuple(ref["parameters"])       # type: ignore[index]
+    view = folds.make_view(c.ds, tuple(c.ds.independent), sorted(u.id for u in c.ds.units),
+                           binning.bin_map(c.ds.units, 1), "main")
+    theta = c.cache(h).get_or_fit(model, view).theta
+    contrast = np.zeros(len(names))
+    contrast[names.index(h)] = 1.0
+    return identifiability.analyse(model, theta, c.library_reads,
+                                   list(ref.get("channels", ())),       # type: ignore[union-attr]
+                                   list(ref.get("candidates", ())),     # type: ignore[union-attr]
+                                   {h: contrast}, c.spec.se_max)
+
+
+def _t10(c: _Context, h: str) -> Any:
+    tasks = ("T3", "T4", "T5", "T6", "T7", "T8", "T9")
+    return verdict.decide(h, {t: c.outcomes.get(node(t, h)) for t in tasks}, c.spec,
+                          feature=c.ds.feature(h))
+
+
+def _t11(c: _Context, h: str) -> Any:
+    s = c.spec
+    beta, base = c.value("T3").beta, c.base_fit(h)
+
+    def evaluator(d: Design) -> float:
+        return forecast.forecast(c.ds, base, h, s.delta_star, beta, d, s.metric, s.alpha).power
+
+    return design.choose(s.design_space, s.prices, c.library_reads, evaluator, s.power_target)
+
+
+TASKS = {"T1": _t1, "T2": _t2, "T3": _t3, "T4": _t4, "T5": _t5, "T6": _t6, "T7": _t7,
+         "T8": _t8, "T9": _t9, "T10": _t10, "T11": _t11}
+
+
+def execute(plan: Plan, ds: ReplicatedCounts, spec: AnalysisSpec) -> dict:
+    """{node: TaskOutcome}, in the plan's order. Each task gets seed derive(spec.seed, task, h).
+    A task that raises is FAILED with the exception text; its dependants are
+    SKIPPED(UPSTREAM_FAILED), which takes precedence over an inherited skip reason and over
+    T11's own condition; a dependant of a SKIPPED task is SKIPPED with the same reason. T10
+    always runs and reads the skips. T11 is SKIPPED(RECOVERABLE) when T10 says RECOVERABLE."""
+    outcomes: dict = {}
+    ctx = _Context(ds, spec, outcomes)
+    deps = {n: [a for a, b in plan.edges if b == n] for n in plan.nodes}
+    for n in plan.nodes:
+        task, h = n
+
+        def done(status: str, value: Any = None, reason: str | None = None) -> None:
+            outcomes[n] = TaskOutcome(task=task, hypothesis=h, status=status, value=value,  # noqa: B023,E501
+                                      reason=reason)
+
+        pre = plan.pre[n]
+        upstream = [outcomes[d] for d in deps[n]]
+        if pre.action == "SKIP":
+            done("SKIPPED", reason=pre.reason)
+            continue
+        if task != "T10":
+            if any(o.status == "FAILED" or o.reason == "UPSTREAM_FAILED" for o in upstream):
+                done("SKIPPED", reason="UPSTREAM_FAILED")
+                continue
+            skipped = [o for o in upstream if o.status == "SKIPPED"]
+            if skipped:
+                done("SKIPPED", reason=skipped[0].reason)
+                continue
+            if task == "T11" and outcomes[node("T10", h)].value.label == "RECOVERABLE":
+                done("SKIPPED", reason="RECOVERABLE")
+                continue
+        try:
+            done("RAN", value=TASKS[task](ctx, h))
+        except Exception as err:            # noqa: BLE001 - isolate the failure, keep going
+            done("FAILED", reason=f"{type(err).__name__}: {err}")
+    return outcomes
+
+
+def assemble(outcomes: Mapping, ds: ReplicatedCounts, spec: AnalysisSpec) -> ResultSet:
+    """ResultSet with provenance (content hash of ds, hash of spec, core version)."""
+    return ResultSet(provenance=FrozenMap({"dataset": ds.content_hash,
+                                           "spec": spec.content_hash,
+                                           "core_version": __version__}),
+                     outcomes=FrozenMap(outcomes))
+
+# TODO: fix variable names
+def run(ds: ReplicatedCounts, spec: AnalysisSpec) -> ResultSet:
+    pre = check_preconditions(ds, spec)
+    plan = build_plan(ds, spec, pre)
+    return assemble(execute(plan, ds, spec), ds, spec)
+

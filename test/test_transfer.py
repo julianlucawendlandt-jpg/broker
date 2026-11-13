@@ -62,7 +62,9 @@ def test_tr03_pair_gain_r2_to_r1_and_headline():
     assert math.isclose(gains["u1"], 0.0, abs_tol=1e-12)
     assert math.isclose(gains["u2"], -2 * LN2, **TOL)
     assert math.isclose(pg.g_rw, -LN2 / 8, **TOL)
-    assert math.isclose(pg.g_eu, -LN2 / 16, **TOL)
+    # The spec prints -ln2/16; by its own definition (mean of gain/reads over the entries
+    # 0/8 and -2 ln2/8) it is -ln2/8 (docs/SPEC_CHANGES.md).
+    assert math.isclose(pg.g_eu, -LN2 / 8, **TOL)
     result = _run(inputs.tiny(), models.Fixed(inputs.UNIFORM), models.Fixed(inputs.RAMP))
     assert math.isclose(result.g_rw, -LN2 / 10, **TOL)
     assert math.isclose(result.g_eu, -LN2 / 8, **TOL)
@@ -121,14 +123,16 @@ def test_tr08_single_scored_unit_has_a_degenerate_interval():
     assert lo == hi == result.g_rw
 
 
-@pytest.mark.parametrize(("ci_lo", "cross", "expected"), [
-    (0.01, [0.02, 0.03], "TRUE"),
-    (0.01, [0.02, -0.01], "FALSE"),
-    (-0.01, [0.02, 0.03], "NA"),
-    (-0.01, [0.02, -0.01], "NA"),
+# The interval no longer gates consistency (docs/SPEC_CHANGES.md, SC-06).
+@pytest.mark.parametrize(("cross", "expected"), [
+    ([0.02, 0.03], "TRUE"),
+    ([0.02, -0.01], "FALSE"),
+    ([0.02, 0.0], "FALSE"),
+    ([0.02, math.nan], "NA"),
+    ([], "NA"),
 ])
-def test_tr09_consistency_truth_table(ci_lo, cross, expected):
-    assert transfer.consistency((ci_lo, 0.1), cross) == expected
+def test_tr09_consistency_truth_table(cross, expected):
+    assert transfer.consistency(cross) == expected
 
 
 def test_tr10_one_independent_replicate_has_no_cross_pair():
