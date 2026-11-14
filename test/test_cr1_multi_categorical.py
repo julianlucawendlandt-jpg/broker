@@ -11,6 +11,7 @@ import pytest
 import inputs
 from core import binning, folds, models, nulls, simulate
 from core import types as t
+from core.models.utils import design
 
 U1 = [[0, 5], [1, -1], [-1, -1], [2, 2]]
 U2 = [[-1, -1], [-1, -1], [3, -1], [4, 0]]
@@ -104,9 +105,9 @@ def test_cr1_05_sparse_gram_equals_pair_gram(monkeypatch):
     ds = _with_hypotheses(ds, {"mc": multi})
     X = models.design_matrix(ds, [u.id for u in ds.units], ["pos"], ["mc"]).X
     w = np.random.default_rng(0).random(X.shape[0])
-    pairs = models._RowPattern(X).weighted_gram(w)
-    monkeypatch.setattr(models, "PAIR_LIMIT", 0)
-    pattern = models._RowPattern(X)
+    pairs = design._RowPattern(X).weighted_gram(w)
+    monkeypatch.setattr(design, "PAIR_LIMIT", 0)
+    pattern = design._RowPattern(X)
     assert pattern.sparse_gram
     np.testing.assert_allclose(pattern.weighted_gram(w), pairs, rtol=1e-12, atol=1e-12)
 

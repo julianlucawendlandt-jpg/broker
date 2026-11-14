@@ -709,6 +709,24 @@ earlier version claimed:
 - **Why:** These are the invariants the other modules rely on. T-02's single-violation cases
   still produce exactly one violation each.
 
+### SC-33 Permutations release their design matrices
+
+- **Section:** Layer 3 `core.nulls`, `run`; Layer 2 `core.models`, design-matrix memo.
+- **Now (added):**
+  - "`models.release_designs(features)` drops every memoised design matrix built from any of
+    `features`."
+  - "`nulls.run` releases the design matrices of permutation j once g\_null[j] is computed."
+- **Why:** Each permutation creates new Feature objects, and the memo (an LRU of 256 entries,
+  keyed by feature identity) cannot reuse them after that permutation. Each entry keeps its
+  `_RowPattern`, whose pair arrays grow with the square of the non-zeros per row. On the MPRA
+  dataset (20,000 leaders, KOZAK: 6 non-zeros and 36 pairs per row) that is about 700 MB per
+  permutation, and T5 ran out of memory long before 256 entries. Within a permutation the
+  memo is still used (both training replicates share a design), so no result and no fit count
+  changes.
+- **Affects:** `models.utils.layout._IdentityLRU.discard`,
+  `models.utils.design.release_designs`, `nulls.run`;
+  `test_nulls.py::test_n07_permutations_release_their_design_matrices`.
+
 ---
 
 ## C. Test-suite changes (no spec change)
@@ -743,6 +761,28 @@ earlier version claimed:
   every test file is now ASCII.
 - References to the deleted `test/README.md` now point here. Its "API choices" list is the
   last section of this log.
+
+### SC-44 `core.models` is a package
+
+- **No spec change.** The interface of `core.models` is unchanged: `from core import models`
+  and every public name (`models.GLM`, `models.FitCache`, `models.design_matrix`,
+  `models.fisher_information`, `models.newton_solve`, …) work as before.
+- **Layout:**
+
+  | Module | Contents |
+  |---|---|
+  | `models/models.py` | `FittedModel`, `Fixed`, `GLM`, `Mechanistic` and their fits; `model_key`, `FitCache` |
+  | `models/utils/layout.py` | `_IdentityLRU`, `Layout`, `layout`, `view_layout`, the layout memo |
+  | `models/utils/design.py` | `DesignMatrix`, `design_matrix`, `release_designs`, the design memo, `_RowPattern`, `PAIR_LIMIT` |
+  | `models/utils/likelihood.py` | `conditional_logp`, `loglik_binned`, `fisher_information`, `_Terms` |
+  | `models/utils/optimization.py` | `penalized_objective`, `newton_solve`, `LINE_SEARCH_SLACK`, the convergence check |
+
+  Earlier entries name these as `models.<name>`. The private ones now live at the paths above.
+- **Tests:** the two tests that reach private names import them from their module:
+  - `test_cr1_multi_categorical.py::test_cr1_05_sparse_gram_equals_pair_gram` uses
+    `design._RowPattern` and patches `design.PAIR_LIMIT`;
+  - `test_nulls.py::test_n07_permutations_release_their_design_matrices` uses
+    `layout._IdentityLRU` and patches `design._DESIGNS`.
 
 ---
 

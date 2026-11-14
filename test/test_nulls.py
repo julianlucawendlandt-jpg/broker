@@ -1,4 +1,4 @@
-"""Layer 3: core.nulls (N-01 to N-06)."""
+"""Layer 3: core.nulls (N-01 to N-07)."""
 from __future__ import annotations
 
 from collections import Counter
@@ -8,6 +8,8 @@ import pytest
 
 import inputs
 from core import binning, folds, models, nulls
+from core.models.utils import design
+from core.models.utils.layout import _IdentityLRU
 
 
 def _run(ds, h, base, cand, *, stratum="zone", n_perm=19, seed=0, cache=None):
@@ -80,3 +82,14 @@ def test_n06_stratified_null_is_exact():
                       n_perm=99, seed=seed)
         rejections += result.p <= 0.05
     assert rejections <= 24, f"p <= 0.05 in {rejections} of 200 seeds"
+
+
+def test_n07_permutations_release_their_design_matrices(monkeypatch):
+    """SC-33: after the run the design memo holds only designs of the dataset's own features."""
+    ds, _ = inputs.synthetic(N=50, U=50, seed=7)
+    memo = _IdentityLRU(256)
+    monkeypatch.setattr(design, "_DESIGNS", memo)
+    _run(ds, "pause", models.GLM(["pos"], []), models.GLM(["pos"], ["pause"]), n_perm=5)
+    own = {id(f) for f in (*ds.covariates.values(), *ds.hypotheses.values())}
+    assert len(memo) > 0
+    assert all(set(key[1]) <= own for key in memo._d)

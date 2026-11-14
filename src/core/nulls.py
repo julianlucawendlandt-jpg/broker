@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 
-from . import rng, transfer
+from . import models, rng, transfer
 from .models import FitCache
 from .types import BinMap, Feature, FoldAssignment, NullResult, ReplicatedCounts
 
@@ -74,18 +74,23 @@ def run(ds: ReplicatedCounts, h: str, base: Any, cand: Any, cache: FitCache,
     """g_obs and every g_null are the headline cross-pair g_rw of transfer.run (n_boot = 0).
     Permutation j scores cand.with_overrides({c: permuted c}) for every component c of h
     (default (h,)), all moved by one joint permutation; the baseline comes from the shared
-    cache, so it is never refitted."""
+    cache, so it is never refitted. A permutation's design matrices are released once it is
+    scored (SC-33)."""
     def g(candidate: Any) -> float:
         return transfer.run(ds, h, base, candidate, cache, assignment, bin_map, min_total, 0,
                             seed).g_rw
+
+    def g_permuted(j: int) -> float:
+        permuted = permute_features(features, groups, seed, j)
+        try:
+            return g(cand.with_overrides(dict(zip(names, permuted, strict=True))))
+        finally:
+            models.release_designs(permuted)
 
     names = tuple(components) if components is not None else (h,)
     g_obs = g(cand)
     groups = permutation_groups(ds, stratum)
     features = [ds.feature(c) for c in names]
-    g_null = tuple(
-        g(cand.with_overrides(dict(zip(names, permute_features(features, groups, seed, j),
-                                       strict=True))))
-        for j in range(n_perm))
+    g_null = tuple(g_permuted(j) for j in range(n_perm))
     return NullResult(g_obs=g_obs, g_null=g_null, p=p_value(g_obs, np.array(g_null)),
                       stratum=stratum)
