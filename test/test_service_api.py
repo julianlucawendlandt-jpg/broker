@@ -13,6 +13,7 @@ import data_inputs as di
 import service
 from core.types import AnalysisSpec
 from data import assemble, manifest, specs
+from data.adapters import base as adapters
 from data.adapters import ribo
 from service import app as service_app
 from service import models as m
@@ -55,22 +56,19 @@ def test_sv01_health(api):
 
 
 def test_sv02_adapters(api):
+    """Every registered adapter is listed, sorted, as it declares itself (AC-32)."""
     r = api.get(f"{API}/adapters")
     assert r.status_code == 200
-    (info,) = r.json()
-    assert (info["name"], info["version"]) == ("ribo", "1.0.0")
-    assert [(p["name"], p["default"]) for p in info["params"][:2]] == [("min_leader", 20),
-                                                                       ("pos_max", 300)]
-    assert [p["name"] for p in info["params"]] == list(ribo.PARAM_DEFAULTS)
-    assert len(info["catalog"]) == 9
-    assert [h["name"] for h in info["catalog"]] == [entry[0] for entry in ribo.CATALOG]
-    settings = {s["name"]: s for s in info["settings"]}
-    assert {k: settings[k]["default"] for k in ("n_folds", "min_total", "prior_sd", "alpha")} == {
-        "n_folds": 5, "min_total": 10, "prior_sd": 1.0, "alpha": 0.05}
-    assert "bundles" not in settings and "plants" not in settings
-    assert {k: settings[k]["type"] for k in ("n_folds", "strata", "hypotheses", "prices")} == {
-        "n_folds": "int|null", "strata": "str|null", "hypotheses": "list", "prices": "object"}
-    assert api.get(f"{API}/adapters/ribo").json() == info
+    assert [info["name"] for info in r.json()] == adapters.known()
+    for info in r.json():
+        adapter = adapters.get(info["name"])
+        assert info["version"] == adapter.version
+        assert [p["name"] for p in info["params"]] == list(adapter.param_defaults)
+        types = {s["name"]: s["type"] for s in info["settings"]}
+        assert {k: types[k] for k in ("n_folds", "strata", "hypotheses", "prices")} == {
+            "n_folds": "int|null", "strata": "str|null", "hypotheses": "list",
+            "prices": "object"}
+        assert api.get(f"{API}/adapters/{info['name']}").json() == info
 
 
 def test_sv03_unknown_adapter(api):

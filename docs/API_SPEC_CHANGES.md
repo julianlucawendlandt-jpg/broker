@@ -350,6 +350,23 @@ Entries are in four groups:
 - CT-02 checks each endpoint's success status and response model, the request bodies, the
   multipart upload, and that every 4xx/5xx response is a Problem.
 
+### AC-32 SV-02 checks every adapter against its own declaration
+
+- **Section:** 9, SV-02.
+- **Was:** "GET /adapters: exactly one entry, ribo 1.0.0; params start min\_leader = 20,
+  pos\_max = 300; 9 catalog entries; settings n\_folds 5, min\_total 10, prior\_sd 1.0, alpha
+  0.05" (paraphrased: the test unpacked a one-element list and pinned ribo's values).
+- **Now:** "GET /adapters lists every registered adapter, sorted by name. For each entry: the
+  version and the param names (in order) are the adapter's; the setting types of n\_folds,
+  strata, hypotheses and prices are `int|null`, `str|null`, `list` and `object`;
+  GET /adapters/{name} returns the same entry."
+- **Why:** The service's job is to list the adapters and pass their declarations through
+  unchanged. Their values belong to the adapters and are tested with them
+  (`test_data_adapters.py`, `test_data_mpra.py`). Pinning ribo's values here broke the test as
+  soon as a second adapter (`mpra_polysome`, DS-18) was registered, although the service was
+  correct.
+- **Affects:** `test_service_api.py::test_sv02_adapters`.
+
 ---
 
 ## D. API 0.2
