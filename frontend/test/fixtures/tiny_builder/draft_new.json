@@ -1,0 +1,30 @@
+{
+  "id": "draft_000000000001",
+  "name": "tiny_assay",
+  "version": "0.1.0",
+  "base": null,
+  "created_at": "2026-01-01T00:00:04.000000Z",
+  "updated_at": "2026-01-01T00:00:04.000000Z",
+  "files": [
+    {
+      "path": "adapter.yaml",
+      "size": 789
+    }
+  ],
+  "content_hash": "7d71e2aed8692ef5518a66616316d8b2214ca446b33928c9b9effd262397403f",
+  "last_validation": null,
+  "problems": [
+    {
+      "type": "about:blank",
+      "title": "Invalid adapter definition",
+      "status": 422,
+      "code": "SPEC_INVALID",
+      "detail": "the draft has 1 problem(s)",
+      "problems": [
+        "missing fixture/manifest.toml"
+      ],
+      "location": null
+    }
+  ],
+  "active_job": null
+}

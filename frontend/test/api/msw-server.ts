@@ -12,16 +12,17 @@ export interface Backend {
   requests: string[]; // "METHOD /path?query", in order
 }
 
-export function withMswBackend(): Backend {
+/** `make` builds the fake each test starts from (default: TinyRibo). */
+export function withMswBackend(make = () => FakeAnalysisService.tinyRibo()): Backend {
   const server = setupServer();
   const backend: Backend = {
-    fake: FakeAnalysisService.tinyRibo(),
+    fake: make(),
     http: new HttpAnalysisService(BASE),
     requests: [],
   };
   beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
   beforeEach(() => {
-    backend.fake = FakeAnalysisService.tinyRibo();
+    backend.fake = make();
     backend.http = new HttpAnalysisService(BASE);
     backend.requests = [];
     server.resetHandlers(...handlers(backend.fake));

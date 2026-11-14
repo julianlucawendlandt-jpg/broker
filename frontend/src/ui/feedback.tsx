@@ -30,3 +30,15 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
     </div>
   );
 }
+
+/** An upload's progress: the bar and the bytes sent so far. */
+export function UploadProgress({ sent, total }: { sent: number; total: number }) {
+  return (
+    <div className="row">
+      <ProgressBar value={total === 0 ? 1 : sent / total} label="Upload" />
+      <small className="muted">
+        {sent} / {total} bytes sent
+      </small>
+    </div>
+  );
+}

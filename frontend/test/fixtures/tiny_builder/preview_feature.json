@@ -1,0 +1,72 @@
+{
+  "feature": "uaug_oof",
+  "role": "hypothesis",
+  "kind": "CATEGORICAL",
+  "n_columns": 3,
+  "units": [
+    {
+      "id": "159d7dde28fc4ea4",
+      "fields": {
+        "seq": "ATCCGGTTAACGCTGATGCCGCAC"
+      },
+      "value": false
+    },
+    {
+      "id": "39df1214e7f974f1",
+      "fields": {
+        "seq": "CCTGAAGTCGATGCTTAACGTGCA"
+      },
+      "value": true
+    },
+    {
+      "id": "452a30df19a78a3e",
+      "fields": {
+        "seq": "GGCTTACGCCAAGAGTCCAGTAGC"
+      },
+      "value": false
+    },
+    {
+      "id": "55e9bcc608c18b6c",
+      "fields": {
+        "seq": "TTGACCGTATTCAAGGCTGGACCA"
+      },
+      "value": false
+    },
+    {
+      "id": "d17e461cd0f50151",
+      "fields": {
+        "seq": "GCCACCATGAAAGCTTAGCCACCA"
+      },
+      "value": false
+    },
+    {
+      "id": "ecf30769d9b78e4e",
+      "fields": {
+        "seq": "CACGTTTATGCGGCAGCCAGTGCA"
+      },
+      "value": true
+    },
+    {
+      "id": "ee0d19525246130f",
+      "fields": {
+        "seq": "TTTACGGACAGCCGAAGTCACGGT"
+      },
+      "value": false
+    },
+    {
+      "id": "f39cf20877aea0f7",
+      "fields": {
+        "seq": "GCATTTGCGATTACCGGGTACGCA"
+      },
+      "value": false
+    }
+  ],
+  "distribution": {
+    "n_units": 8,
+    "n_missing": 0,
+    "levels_used": 2,
+    "mean": null,
+    "sd": null
+  },
+  "warnings": []
+}

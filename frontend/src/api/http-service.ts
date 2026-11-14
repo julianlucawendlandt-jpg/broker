@@ -1,14 +1,23 @@
-// HttpAnalysisService: the port over the generated client (spec section 4.4).
-import { openRunEvents, type EventSourceFactory } from './events';
+// HttpAnalysisService: the port over the generated client (spec section 4.4, builder spec 4.2).
+import { openJobEvents, openRunEvents, type EventSourceFactory } from './events';
 import * as sdk from './generated';
 import { createClient, type Client } from './generated/client';
+import { postMultipart } from './multipart';
 import { toApiError } from './problem';
 import type {
   AdapterInfo,
   AnalysisService,
   AnalysisSettings,
+  CreateDraft,
   Dataset,
+  DraftInfo,
+  FeaturePreview,
+  FileContent,
   Health,
+  JobEvent,
+  JobRef,
+  OnClosed,
+  OnProgress,
   Run,
   RunEvent,
   SpecPreview,
@@ -17,6 +26,7 @@ import type {
   TableName,
   TablePage,
   UploadFile,
+  ValidationReport,
   Verdict,
 } from './service';
 
@@ -42,13 +52,11 @@ async function unwrap<T>(pending: Promise<Outcome<T>>): Promise<T> {
   return outcome.data;
 }
 
-function parseBody(text: string): unknown {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return text;
-  }
-}
+const enc = encodeURIComponent;
+
+/** One `field` part per file, named by its relative path. */
+const filesParts = (files: UploadFile[]) =>
+  files.map(({ path, file }) => ({ field: 'files', filename: path, file }));
 
 export class HttpAnalysisService implements AnalysisService {
   private readonly base: string;
@@ -86,36 +94,12 @@ export class HttpAnalysisService implements AnalysisService {
   }
 
   /**
-   * One multipart `files` part per file, the filename its relative path. Sent with
-   * XMLHttpRequest, the one browser API that reports upload progress: `onProgress(sent,
-   * total)` in request-body bytes, and a last call with sent === total once the server
-   * answered 201.
+   * One multipart `files` part per file, the filename its relative path; `onProgress` as for
+   * postMultipart. The 201 body is the Dataset DTO of the contract.
    */
-  uploadDataset(files: UploadFile[], onProgress?: (sent: number, total: number) => void) {
-    return new Promise<Dataset>((resolve, reject) => {
-      const form = new FormData();
-      for (const { path, file } of files) form.append('files', file, path);
-      let total = files.reduce((sum, { file }) => sum + file.size, 0);
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', `${this.base}/datasets/upload`);
-      xhr.upload.onprogress = (e) => {
-        if (!e.lengthComputable) return;
-        total = e.total;
-        onProgress?.(e.loaded, e.total);
-      };
-      xhr.onload = () => {
-        const body = parseBody(xhr.responseText);
-        if (xhr.status === 201) {
-          onProgress?.(total, total);
-          // The 201 body is the Dataset DTO of the contract.
-          resolve(body as Dataset);
-        } else {
-          reject(toApiError(body, xhr.status));
-        }
-      };
-      xhr.onerror = () => reject(toApiError(new TypeError('the upload could not be sent')));
-      xhr.send(form);
-    });
+  async uploadDataset(files: UploadFile[], onProgress?: OnProgress) {
+    const url = `${this.base}/datasets/upload`;
+    return (await postMultipart(url, filesParts(files), onProgress)) as Dataset;
   }
 
   listDatasets() {
@@ -174,7 +158,7 @@ export class HttpAnalysisService implements AnalysisService {
   }
 
   tableTsvUrl(runId: string, name: TableName) {
-    return `${this.base}/runs/${encodeURIComponent(runId)}/tables/${name}.tsv`;
+    return `${this.base}/runs/${enc(runId)}/tables/${name}.tsv`;
   }
 
   getRunRecord(runId: string): Promise<unknown> {
@@ -184,10 +168,109 @@ export class HttpAnalysisService implements AnalysisService {
   subscribeRunEvents(
     runId: string,
     onEvent: (e: RunEvent) => void,
-    onClosed: (reason: 'ENDED' | 'ERROR') => void,
+    onClosed: OnClosed,
     afterId?: number,
   ): Subscription {
-    const url = `${this.base}/runs/${encodeURIComponent(runId)}/events`;
+    const url = `${this.base}/runs/${enc(runId)}/events`;
     return openRunEvents(url, onEvent, onClosed, afterId, this.openEvents);
+  }
+
+  // --- Adapter builder (builder spec 4.2) -------------------------------------------------------
+
+  getAdapter(name: string) {
+    return unwrap<AdapterInfo>(sdk.getAdapter({ client: this.client, path: { name } }));
+  }
+
+  listAdapterVersions(name: string) {
+    return unwrap<AdapterInfo[]>(sdk.listVersions({ client: this.client, path: { name } }));
+  }
+
+  async deleteAdapter(name: string, version: string) {
+    await unwrap<unknown>(sdk.deleteAdapter({ client: this.client, path: { name, version } }));
+  }
+
+  adapterExportUrl(name: string, version: string) {
+    return `${this.base}/adapters/${enc(name)}/${enc(version)}/export`;
+  }
+
+  /** One multipart `file` part; the 201 body is the new draft's DraftInfo. */
+  async importAdapter(zip: Blob, onProgress?: OnProgress) {
+    const parts = [{ field: 'file', filename: 'adapter.zip', file: zip }];
+    return (await postMultipart(`${this.base}/adapters/import`, parts, onProgress)) as DraftInfo;
+  }
+
+  listDrafts() {
+    return unwrap<DraftInfo[]>(sdk.listDrafts({ client: this.client }));
+  }
+
+  createDraft(request: CreateDraft) {
+    return unwrap<DraftInfo>(sdk.createDraft({ client: this.client, body: request }));
+  }
+
+  getDraft(id: string) {
+    return unwrap<DraftInfo>(sdk.getDraft({ client: this.client, path: { draft_id: id } }));
+  }
+
+  async deleteDraft(id: string) {
+    await unwrap<unknown>(sdk.deleteDraft({ client: this.client, path: { draft_id: id } }));
+  }
+
+  // `path` is one path parameter: the client sends logic/a.star as logic%2Fa.star (BA-3).
+  getDraftFile(id: string, path: string) {
+    return unwrap<FileContent>(
+      sdk.getDraftFile({ client: this.client, path: { draft_id: id, path } }),
+    );
+  }
+
+  putDraftFile(id: string, path: string, text: string) {
+    return unwrap<DraftInfo>(
+      sdk.putDraftFile({ client: this.client, path: { draft_id: id, path }, body: { text } }),
+    );
+  }
+
+  deleteDraftFile(id: string, path: string) {
+    return unwrap<DraftInfo>(
+      sdk.deleteDraftFile({ client: this.client, path: { draft_id: id, path } }),
+    );
+  }
+
+  /** One multipart `files` part per file, named by its path relative to the fixture folder. */
+  async uploadFixture(id: string, files: UploadFile[], onProgress?: OnProgress) {
+    const url = `${this.base}/adapter-drafts/${enc(id)}/fixture`;
+    return (await postMultipart(url, filesParts(files), onProgress)) as DraftInfo;
+  }
+
+  validateDraft(id: string) {
+    return unwrap<JobRef>(sdk.validateDraft({ client: this.client, path: { draft_id: id } }));
+  }
+
+  getValidation(id: string) {
+    return unwrap<ValidationReport>(
+      sdk.getValidation({ client: this.client, path: { draft_id: id } }),
+    );
+  }
+
+  previewFeature(id: string, feature: string, nUnits: number) {
+    return unwrap<FeaturePreview>(
+      sdk.previewFeature({
+        client: this.client,
+        path: { draft_id: id },
+        body: { feature, n_units: nUnits },
+      }),
+    );
+  }
+
+  publishDraft(id: string) {
+    return unwrap<AdapterInfo>(sdk.publishDraft({ client: this.client, path: { draft_id: id } }));
+  }
+
+  subscribeJobEvents(
+    jobId: string,
+    onEvent: (e: JobEvent) => void,
+    onClosed: OnClosed,
+    afterId?: number,
+  ): Subscription {
+    const url = `${this.base}/jobs/${enc(jobId)}/events`;
+    return openJobEvents(url, onEvent, onClosed, afterId, this.openEvents);
   }
 }

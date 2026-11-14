@@ -356,6 +356,7 @@ export type Distribution = {
  * DraftInfo
  */
 export type DraftInfo = {
+    active_job: JobRef | null;
     base: AdapterRef | null;
     /**
      * Content Hash
@@ -436,6 +437,7 @@ export type EventJobError = {
      * Detail
      */
     detail: string;
+    location?: SourceLocation | null;
     /**
      * Problems
      */
@@ -480,6 +482,7 @@ export type EventRunError = {
      * Detail
      */
     detail: string;
+    location?: SourceLocation | null;
     /**
      * Problems
      */
@@ -820,7 +823,8 @@ export type Prices = {
 /**
  * Problem
  *
- * Every 4xx and 5xx body (RFC 9457 shape) and the data of a `run.error` event.
+ * Every 4xx and 5xx body (RFC 9457 shape) and the data of a `run.error` event. `location`
+ * is set for a Starlark error whose file is known (AC-46), else null.
  */
 export type Problem = {
     /**
@@ -831,6 +835,7 @@ export type Problem = {
      * Detail
      */
     detail: string;
+    location?: SourceLocation | null;
     /**
      * Problems
      */
@@ -1039,6 +1044,27 @@ export type SettingInfo = {
 };
 
 export type SkipReason = 'NO_CROSS_PAIR' | 'NO_HELD_OUT_GROUP' | 'NO_DISPERSION' | 'NOT_APPLICABLE' | 'NO_PLANT' | 'NO_MECHANISTIC_MODEL' | 'UPSTREAM_FAILED' | 'RECOVERABLE';
+
+/**
+ * SourceLocation
+ *
+ * Where in a draft's files a problem lies: the file relative to the definition directory
+ * (`logic/features.star`), 1-based line and column where known.
+ */
+export type SourceLocation = {
+    /**
+     * Column
+     */
+    column: number | null;
+    /**
+     * Line
+     */
+    line: number | null;
+    /**
+     * Path
+     */
+    path: string;
+};
 
 /**
  * SpecInfo

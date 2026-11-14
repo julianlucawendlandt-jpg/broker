@@ -1,0 +1,11 @@
+{
+  "type": "about:blank",
+  "title": "Adapter exists",
+  "status": 409,
+  "code": "ADAPTER_EXISTS",
+  "detail": "adapter mpra_polysome_stored 1.0.0 already exists",
+  "problems": [
+    "adapter mpra_polysome_stored 1.0.0 already exists"
+  ],
+  "location": null
+}

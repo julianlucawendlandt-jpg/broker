@@ -1,11 +1,12 @@
 // /datasets/new (spec 7.3): register a manifest by server path, or upload a folder.
-import { useState, type DragEvent, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 
 import type { Dataset, UploadFile } from '../api/service';
-import { hasRootManifest, MANIFEST, relativeToFolder } from '../domain/upload';
+import { MANIFEST } from '../domain/upload';
 import { useRegisterDataset, useUploadDataset } from '../state/hooks';
-import { ProgressBar } from '../ui/feedback';
+import { UploadProgress } from '../ui/feedback';
+import { FolderPicker } from '../ui/FolderPicker';
 import { ProblemPanel } from '../ui/ProblemPanel';
 import { Tabs } from '../ui/Tabs';
 
@@ -13,7 +14,7 @@ type Mode = 'path' | 'upload';
 
 /** Remembered for the browser session once the server answered 403 LOCAL_PATHS_DISABLED. */
 export const UPLOADS_ONLY_KEY = 'uploadsOnly';
-export const NO_MANIFEST = `The folder has no ${MANIFEST} at its root.`;
+export { NO_MANIFEST } from '../domain/upload';
 
 function readUploadsOnly(): boolean {
   try {
@@ -108,57 +109,15 @@ function PathForm({
   );
 }
 
-/** Every file below the dropped entries, with its path from the drop (folder name first). */
-async function droppedFiles(e: DragEvent): Promise<{ path: string; file: File }[]> {
-  const out: { path: string; file: File }[] = [];
-  async function walk(entry: FileSystemEntry): Promise<void> {
-    if (entry.isFile) {
-      const file = await new Promise<File>((resolve, reject) =>
-        (entry as FileSystemFileEntry).file(resolve, reject),
-      );
-      out.push({ path: entry.fullPath, file });
-      return;
-    }
-    const reader = (entry as FileSystemDirectoryEntry).createReader();
-    for (;;) {
-      const batch = await new Promise<FileSystemEntry[]>((resolve, reject) =>
-        reader.readEntries(resolve, reject),
-      );
-      if (batch.length === 0) return;
-      for (const child of batch) await walk(child);
-    }
-  }
-  const entries = [...e.dataTransfer.items]
-    .map((item) => item.webkitGetAsEntry())
-    .filter((entry): entry is FileSystemEntry => entry !== null);
-  for (const entry of entries) await walk(entry);
-  return out;
-}
-
 function UploadForm({ onAdded }: { onAdded: (ds: Dataset) => void }) {
   const upload = useUploadDataset();
   const [files, setFiles] = useState<UploadFile[]>([]);
-  const [refusal, setRefusal] = useState<string | null>(null);
-  const [over, setOver] = useState(false);
   const [sent, setSent] = useState<[number, number] | null>(null);
 
-  function choose(chosen: { path: string; file: Blob }[]) {
-    const paths = relativeToFolder(chosen.map((c) => c.path));
+  function choose(chosen: UploadFile[]) {
     setSent(null);
     upload.reset();
-    if (!hasRootManifest(paths)) {
-      setFiles([]);
-      setRefusal(NO_MANIFEST);
-      return;
-    }
-    setRefusal(null);
-    setFiles(chosen.map((c, i) => ({ path: paths[i] ?? c.path, file: c.file })));
-  }
-
-  function onDrop(e: DragEvent) {
-    e.preventDefault();
-    setOver(false);
-    void droppedFiles(e).then(choose);
+    setFiles(chosen);
   }
 
   function submit(e: FormEvent) {
@@ -169,54 +128,19 @@ function UploadForm({ onAdded }: { onAdded: (ds: Dataset) => void }) {
     );
   }
 
-  const bytes = files.reduce((n, f) => n + f.file.size, 0);
   return (
     <form className="section" onSubmit={submit}>
-      <div
-        className={over ? 'dropzone over' : 'dropzone'}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={onDrop}
-      >
-        <p>Drop the dataset folder here, or choose it:</p>
-        <input
-          type="file"
-          multiple
-          aria-label="Dataset folder"
-          ref={(el) => el?.setAttribute('webkitdirectory', '')}
-          onChange={(e) =>
-            choose(
-              [...(e.target.files ?? [])].map((file) => ({
-                path: file.webkitRelativePath || file.name,
-                file,
-              })),
-            )
-          }
-        />
-      </div>
-      {refusal ? (
-        <p className="field-error" role="alert">
-          {refusal}
-        </p>
-      ) : null}
-      {files.length > 0 ? (
-        <p className="note">
-          {files.length} files, {bytes} bytes, with {MANIFEST} at the root.
-        </p>
-      ) : null}
-      {sent ? <ProgressBar value={sent[1] === 0 ? 1 : sent[0] / sent[1]} label="Upload" /> : null}
+      <FolderPicker
+        label="Dataset folder"
+        prompt="Drop the dataset folder here, or choose it:"
+        files={files}
+        onChoose={choose}
+      />
+      {sent ? <UploadProgress sent={sent[0]} total={sent[1]} /> : null}
       <div className="row" style={{ marginTop: '0.75rem' }}>
         <button type="submit" className="primary" disabled={files.length === 0 || upload.isPending}>
           {upload.isPending ? 'Uploading…' : 'Upload'}
         </button>
-        {sent ? (
-          <small className="muted">
-            {sent[0]} / {sent[1]} bytes sent
-          </small>
-        ) : null}
       </div>
       {upload.isError ? <ProblemPanel error={upload.error} /> : null}
     </form>

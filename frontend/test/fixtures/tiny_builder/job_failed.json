@@ -1,0 +1,52 @@
+[
+  {
+    "id": 1,
+    "type": "job.status",
+    "data": {
+      "status": "RUNNING"
+    }
+  },
+  {
+    "id": 2,
+    "type": "stage.finished",
+    "data": {
+      "stage": "spec",
+      "status": "OK",
+      "duration_ms": 156
+    }
+  },
+  {
+    "id": 3,
+    "type": "stage.finished",
+    "data": {
+      "stage": "logic",
+      "status": "OK",
+      "duration_ms": 229
+    }
+  },
+  {
+    "id": 4,
+    "type": "stage.finished",
+    "data": {
+      "stage": "build",
+      "status": "FAILED",
+      "duration_ms": 194
+    }
+  },
+  {
+    "id": 5,
+    "type": "stage.finished",
+    "data": {
+      "stage": "conformance",
+      "status": "SKIPPED",
+      "duration_ms": 0
+    }
+  },
+  {
+    "id": 6,
+    "type": "job.status",
+    "data": {
+      "status": "SUCCEEDED"
+    }
+  }
+]

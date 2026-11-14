@@ -6,5 +6,6 @@
   "detail": "unknown adapter 'rna' (known: mpra_polysome, ribo)",
   "problems": [
     "unknown adapter 'rna' (known: mpra_polysome, ribo)"
-  ]
+  ],
+  "location": null
 }

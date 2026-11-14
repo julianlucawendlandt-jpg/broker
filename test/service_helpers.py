@@ -43,7 +43,7 @@ def problem(response: Any, status: int, code: str) -> dict:
     assert response.status_code == status, response.text
     body = response.json()
     assert (body["status"], body["code"]) == (status, code)
-    assert set(body) == {"type", "title", "status", "code", "detail", "problems"}
+    assert set(body) == {"type", "title", "status", "code", "detail", "problems", "location"}
     return body
 
 

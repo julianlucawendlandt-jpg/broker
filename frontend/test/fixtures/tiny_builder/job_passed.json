@@ -1,0 +1,108 @@
+[
+  {
+    "id": 1,
+    "type": "job.status",
+    "data": {
+      "status": "RUNNING"
+    }
+  },
+  {
+    "id": 2,
+    "type": "stage.finished",
+    "data": {
+      "stage": "spec",
+      "status": "OK",
+      "duration_ms": 75
+    }
+  },
+  {
+    "id": 3,
+    "type": "stage.finished",
+    "data": {
+      "stage": "logic",
+      "status": "OK",
+      "duration_ms": 117
+    }
+  },
+  {
+    "id": 4,
+    "type": "stage.finished",
+    "data": {
+      "stage": "build",
+      "status": "OK",
+      "duration_ms": 315
+    }
+  },
+  {
+    "id": 5,
+    "type": "check.finished",
+    "data": {
+      "check": "CF-01",
+      "passed": true
+    }
+  },
+  {
+    "id": 6,
+    "type": "check.finished",
+    "data": {
+      "check": "CF-02",
+      "passed": true
+    }
+  },
+  {
+    "id": 7,
+    "type": "check.finished",
+    "data": {
+      "check": "CF-03",
+      "passed": true
+    }
+  },
+  {
+    "id": 8,
+    "type": "check.finished",
+    "data": {
+      "check": "CF-04",
+      "passed": true
+    }
+  },
+  {
+    "id": 9,
+    "type": "check.finished",
+    "data": {
+      "check": "CF-05",
+      "passed": true
+    }
+  },
+  {
+    "id": 10,
+    "type": "check.finished",
+    "data": {
+      "check": "CF-06",
+      "passed": true
+    }
+  },
+  {
+    "id": 11,
+    "type": "check.finished",
+    "data": {
+      "check": "CF-07",
+      "passed": true
+    }
+  },
+  {
+    "id": 12,
+    "type": "stage.finished",
+    "data": {
+      "stage": "conformance",
+      "status": "OK",
+      "duration_ms": 4289
+    }
+  },
+  {
+    "id": 13,
+    "type": "job.status",
+    "data": {
+      "status": "SUCCEEDED"
+    }
+  }
+]

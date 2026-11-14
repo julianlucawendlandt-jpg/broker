@@ -129,6 +129,8 @@ code,
 
 .app-header nav {
   flex: 1;
+  display: flex;
+  gap: 1rem;
 }
 
 .health {
@@ -606,4 +608,133 @@ figure.chart figcaption {
 
 .tree summary {
   cursor: pointer;
+}
+
+/* --- Adapter builder (builder spec 7) -------------------------------------------------- */
+
+.stack {
+  display: grid;
+  gap: 0.5rem;
+}
+
+ul.plain,
+ol.plain {
+  list-style: none;
+  padding-left: 0;
+  margin: 0.25rem 0;
+}
+
+.row > .progress {
+  flex: 1;
+  min-width: 8rem;
+}
+
+.hint {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  border-left: 3px solid var(--accent);
+  padding-left: 0.6rem;
+}
+
+.builder-bar {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.save-status {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.builder {
+  display: grid;
+  grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr) minmax(16rem, 24rem);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .builder {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.builder-files,
+.builder-editor,
+.builder-side {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  min-width: 0;
+}
+
+.builder-files h3,
+.builder-files h4 {
+  margin: 0.75rem 0 0.25rem;
+}
+
+.builder-files .dropzone {
+  padding: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.builder-files input[type='file'] {
+  max-width: 100%;
+}
+
+button.file {
+  border: none;
+  background: none;
+  padding: 0.15rem 0.3rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+}
+
+button.file[aria-current='true'] {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.unsaved {
+  color: var(--warning);
+}
+
+.code-editor .cm-editor {
+  height: 60vh;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-1);
+  font-size: 0.9rem;
+}
+
+.code-editor .cm-editor.cm-focused {
+  outline: 2px solid var(--focus);
+}
+
+.code-editor .cm-scroller {
+  overflow: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.code-editor .cm-gutters {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border-right: 1px solid var(--border);
+}
+
+.cm-problem-line {
+  background: color-mix(in srgb, var(--critical) 14%, transparent);
+}
+
+.stage-list {
+  list-style: none;
+  padding-left: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.outline summary {
+  cursor: pointer;
+  color: var(--text-secondary);
 }

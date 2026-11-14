@@ -1,0 +1,42 @@
+{
+  "id": "draft_000000000003",
+  "name": "mpra_polysome_stored",
+  "version": "1.0.1",
+  "base": {
+    "name": "mpra_polysome_stored",
+    "version": "1.0.0"
+  },
+  "created_at": "2026-01-01T00:00:08.000000Z",
+  "updated_at": "2026-01-01T00:00:09.000000Z",
+  "files": [
+    {
+      "path": "adapter.yaml",
+      "size": 5297
+    },
+    {
+      "path": "fixture/manifest.toml",
+      "size": 313
+    },
+    {
+      "path": "fixture/r1.csv",
+      "size": 511
+    },
+    {
+      "path": "fixture/r2.csv",
+      "size": 430
+    },
+    {
+      "path": "logic/features.star",
+      "size": 1172
+    }
+  ],
+  "content_hash": "d31ff06726c3e8dde1efb6450dfc56d2eaedca399df932b57023a087ae6f7516",
+  "last_validation": {
+    "job_id": "job_000000000002",
+    "content_hash": "d31ff06726c3e8dde1efb6450dfc56d2eaedca399df932b57023a087ae6f7516",
+    "ok": false,
+    "finished_at": "2026-01-01T00:00:10.000000Z"
+  },
+  "problems": [],
+  "active_job": null
+}

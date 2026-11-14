@@ -1,5 +1,8 @@
-// Status and verdict chips (spec 7.8): a coloured dot plus the text, never colour alone.
-import type { RunStatus, TaskStatus, VerdictLabel } from '../api/service';
+// Status and verdict chips (spec 7.8, builder spec 7.2, 8): a coloured dot plus the text,
+// never colour alone.
+import type { AdapterInfo, RunStatus, TaskStatus, VerdictLabel } from '../api/service';
+import { PUBLISH_LABEL, type PublishState } from '../domain/drafts';
+import type { StageStatus } from '../domain/jobProgress';
 import { labelTone, type Tone } from '../domain/verdicts';
 
 type ChipTone = Tone | 'active';
@@ -33,4 +36,49 @@ export function LabelChip({ label }: { label: VerdictLabel }) {
 /** A neutral chip with an explanation on hover (verdict modifiers). */
 export function InfoChip({ text, title }: { text: string; title: string }) {
   return <Chip tone="neutral" text={text} title={title} />;
+}
+
+const PUBLISH_TONES: Record<PublishState, ChipTone> = {
+  READY: 'good',
+  NEVER_VALIDATED: 'neutral',
+  STALE: 'warning',
+  FAILED: 'critical',
+  HAS_PROBLEMS: 'critical',
+};
+
+/** Whether a draft can be published (builder spec 7.2). */
+export function PublishChip({ state }: { state: PublishState }) {
+  return <Chip tone={PUBLISH_TONES[state]} text={PUBLISH_LABEL[state]} />;
+}
+
+const KIND_TITLES: Record<AdapterInfo['kind'], string> = {
+  builtin: 'Part of the service',
+  stored: 'Published from a draft',
+};
+
+export function KindChip({ kind }: { kind: AdapterInfo['kind'] }) {
+  return <Chip tone="neutral" text={kind} title={KIND_TITLES[kind]} />;
+}
+
+const STAGE_CHIPS: Record<StageStatus, { tone: ChipTone; text: string }> = {
+  WAITING: { tone: 'muted', text: 'Waiting' },
+  RUNNING: { tone: 'active', text: 'Running' },
+  OK: { tone: 'good', text: 'OK' },
+  FAILED: { tone: 'critical', text: 'Failed' },
+  SKIPPED: { tone: 'muted', text: 'Skipped' },
+};
+
+/** A validation stage's status as text (builder spec 8). */
+export function StageChip({ status }: { status: StageStatus }) {
+  return <Chip {...STAGE_CHIPS[status]} />;
+}
+
+/** A conformance check's outcome. */
+export function CheckChip({ passed }: { passed: boolean }) {
+  return passed ? <Chip tone="good" text="Passed" /> : <Chip tone="critical" text="Failed" />;
+}
+
+/** Marks a result of content that has changed since. */
+export function StaleChip({ title }: { title: string }) {
+  return <Chip tone="warning" text="Stale" title={title} />;
 }

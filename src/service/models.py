@@ -54,14 +54,24 @@ def _optional() -> Any:
 
 # --- Errors ------------------------------------------------------------------------------------
 
+class SourceLocation(Model):
+    """Where in a draft's files a problem lies: the file relative to the definition directory
+    (`logic/features.star`), 1-based line and column where known."""
+    path: str
+    line: int | None
+    column: int | None
+
+
 class Problem(Model):
-    """Every 4xx and 5xx body (RFC 9457 shape) and the data of a `run.error` event."""
+    """Every 4xx and 5xx body (RFC 9457 shape) and the data of a `run.error` event. `location`
+    is set for a Starlark error whose file is known (AC-46), else null."""
     type: str = "about:blank"
     title: str
     status: int
     code: ErrorCode
     detail: str
     problems: list[str] = []
+    location: SourceLocation | None = None
 
 
 # --- Service and adapters ----------------------------------------------------------------------
@@ -334,6 +344,10 @@ class ValidationSummary(Model):
     finished_at: str
 
 
+class JobRef(Model):
+    job_id: str
+
+
 class DraftInfo(Model):
     id: str
     name: str
@@ -345,6 +359,7 @@ class DraftInfo(Model):
     content_hash: str                    # of every file; a publish needs a passed validation
     last_validation: ValidationSummary | None   # of exactly this content
     problems: list[Problem]              # layout and fast checks (V-01 .. V-05) of the files
+    active_job: JobRef | None            # the validation job running now (AC-46)
 
 
 class FileContent(Model):
@@ -398,10 +413,6 @@ class ValidationReport(Model):
     conformance: list[CheckInfo]
     dataset: DatasetSummary | None
     qc: QCInfo | None
-
-
-class JobRef(Model):
-    job_id: str
 
 
 class PreviewRequest(Model):

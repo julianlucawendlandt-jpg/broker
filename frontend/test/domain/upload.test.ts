@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasRootManifest, relativeToFolder } from '../../src/domain/upload';
+import { folderFiles, hasRootManifest, relativeToFolder } from '../../src/domain/upload';
 
 describe('upload paths', () => {
   it('drops the chosen folder from picker and drop paths', () => {
@@ -26,5 +26,19 @@ describe('upload paths', () => {
   it('needs manifest.toml at the root', () => {
     expect(hasRootManifest(['manifest.toml', 'counts/r1.tsv'])).toBe(true);
     expect(hasRootManifest(['sub/manifest.toml'])).toBe(false);
+  });
+
+  it('folderFiles: paths relative to the folder, or null without a root manifest', () => {
+    const file = new Blob(['x']);
+    expect(
+      folderFiles([
+        { path: 'tiny/manifest.toml', file },
+        { path: 'tiny/r1.csv', file },
+      ]),
+    ).toEqual([
+      { path: 'manifest.toml', file },
+      { path: 'r1.csv', file },
+    ]);
+    expect(folderFiles([{ path: 'tiny/sub/manifest.toml', file }])).toBeNull();
   });
 });

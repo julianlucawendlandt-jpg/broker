@@ -19,6 +19,7 @@ from data.adapters.base import Adapter
 from data.adapters.build.drafts import Draft
 from data.adapters.build.preview import FeaturePreviewResult
 from data.adapters.build.validate import AdapterWarning, ValidationResult
+from data.adapters.utils.definition import LOGIC_DIR
 from data.adapters.utils.errors import (AdapterExists, DefinitionModified, DraftNotFound,
                                         DraftNotValidated, SpecError, StarlarkError)
 from data.contracts import (BuildResult, ContractViolation, HypothesisDef, Manifest,
@@ -76,10 +77,14 @@ def problem(exc: BaseException) -> m.Problem:
                 problems = list(exc.violations)
             else:
                 problems = [str(exc)]
+            location = None
             if isinstance(exc, StarlarkError):
                 code += exc.kind
-            return m.Problem(title=title, status=status, code=code,
-                             detail=str(exc), problems=problems)
+                if exc.file is not None:
+                    location = m.SourceLocation(path=f"{LOGIC_DIR}/{exc.file}", line=exc.line,
+                                                column=exc.col)
+            return m.Problem(title=title, status=status, code=code, detail=str(exc),
+                             problems=problems, location=location)
     return m.Problem(title="Internal error", status=500, code="INTERNAL",
                      detail=f"{type(exc).__name__}: {exc}")
 
@@ -225,7 +230,8 @@ def spec_problems(problems: Sequence[str]) -> list[m.Problem]:
                       problems=list(problems))]
 
 
-def draft_info(d: Draft) -> m.DraftInfo:
+def draft_info(d: Draft, active_job: str | None) -> m.DraftInfo:
+    """The DraftInfo of a draft whose running validation job (if any) is `active_job`."""
     last = d.last_validation
     return m.DraftInfo(
         id=d.id, name=d.name, version=d.version,
@@ -233,7 +239,8 @@ def draft_info(d: Draft) -> m.DraftInfo:
         created_at=d.created_at, updated_at=d.updated_at,
         files=[m.FileInfo(path=p, size=n) for p, n in d.files], content_hash=d.content_hash,
         last_validation=None if last is None else m.ValidationSummary(**last),
-        problems=spec_problems(d.problems))
+        problems=spec_problems(d.problems),
+        active_job=None if active_job is None else m.JobRef(job_id=active_job))
 
 
 def validation_report(r: ValidationResult) -> m.ValidationReport:

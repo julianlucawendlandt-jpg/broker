@@ -1,10 +1,15 @@
+import { language } from '@codemirror/language';
+import { EditorView } from '@codemirror/view';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { RunStatus, TaskStatus } from '../../src/api/service';
+import { PUBLISH_LABEL, type PublishState } from '../../src/domain/drafts';
+import type { StageStatus } from '../../src/domain/jobProgress';
 import { LABEL_ORDER } from '../../src/domain/verdicts';
-import { LabelChip, StatusChip } from '../../src/ui/chips';
+import { LabelChip, PublishChip, StageChip, StatusChip } from '../../src/ui/chips';
+import { CodeEditor, TAB_HINT, type CodeEditorProps } from '../../src/ui/CodeEditor';
 import { ConfirmDialog } from '../../src/ui/ConfirmDialog';
 import { DataTable } from '../../src/ui/DataTable';
 import { HashText } from '../../src/ui/HashText';
@@ -92,5 +97,106 @@ describe('shared components', () => {
     await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(calls).toEqual(['cancel', 'confirm']);
+  });
+
+  it('ProblemPanel shows a hint and the location as a link', async () => {
+    const user = userEvent.setup();
+    const location = { path: 'logic/features.star', line: 23, column: 12 };
+    const onLocation = vi.fn();
+    const error = Object.assign(problem(422, 'STARLARK_RUNTIME', 'failed'), { location });
+    render(<ProblemPanel error={error} hint="Fix it." onLocation={onLocation} />);
+    expect(screen.getByText('Fix it.')).toHaveClass('hint');
+    await user.click(screen.getByRole('button', { name: 'logic/features.star:23:12' }));
+    expect(onLocation).toHaveBeenCalledWith(location);
+  });
+
+  it('every publish state and stage status chip carries its text', () => {
+    for (const [state, label] of Object.entries(PUBLISH_LABEL)) {
+      const { unmount } = render(<PublishChip state={state as PublishState} />);
+      expect(screen.getByText(label)).toHaveClass('chip');
+      unmount();
+    }
+    const stages: [StageStatus, string][] = [
+      ['WAITING', 'Waiting'],
+      ['RUNNING', 'Running'],
+      ['OK', 'OK'],
+      ['FAILED', 'Failed'],
+      ['SKIPPED', 'Skipped'],
+    ];
+    for (const [status, text] of stages) {
+      const { unmount } = render(<StageChip status={status} />);
+      expect(screen.getByText(text)).toHaveClass('chip');
+      unmount();
+    }
+  });
+});
+
+describe('CodeEditor', () => {
+  const TEXT = 'a: 1\nb: 2\nc: 3\n';
+  const props = (over: Partial<CodeEditorProps> = {}): CodeEditorProps => ({
+    path: 'adapter.yaml',
+    text: TEXT,
+    readOnly: false,
+    onChange: () => undefined,
+    onSave: () => undefined,
+    ...over,
+  });
+  const viewOf = (path: string) => {
+    const view = EditorView.findFromDOM(
+      screen.getByRole('textbox', { name: `Editor for ${path}` }),
+    );
+    if (view === null) throw new Error(`no editor for ${path}`);
+    return view;
+  };
+
+  it('is named by its file, reports typing but not a text set from outside, and saves on Mod-s', () => {
+    const onChange = vi.fn();
+    const onSave = vi.fn();
+    const { rerender } = render(
+      <CodeEditor {...props({ text: '', readOnly: true, onChange, onSave })} />,
+    );
+    expect(viewOf('adapter.yaml').state.readOnly).toBe(true);
+    rerender(<CodeEditor {...props({ onChange, onSave })} />);
+    const view = viewOf('adapter.yaml');
+    expect([view.state.doc.toString(), view.state.readOnly]).toEqual([TEXT, false]);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByText(TAB_HINT)).toBeInTheDocument();
+
+    view.dispatch({ changes: { from: 0, insert: 'x' } });
+    expect(onChange).toHaveBeenCalledWith(`x${TEXT}`);
+    view.contentDOM.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }),
+    );
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks the lines of its markers and puts the cursor on a jump once per seq', () => {
+    const { rerender } = render(
+      <CodeEditor
+        {...props({ markers: [{ line: 2, message: 'bad b' }], jump: { line: 3, seq: 1 } })}
+      />,
+    );
+    const marked = document.querySelectorAll('.cm-problem-line');
+    expect([...marked].map((l) => [l.textContent, l.getAttribute('title')])).toEqual([
+      ['b: 2', 'bad b'],
+    ]);
+    const view = viewOf('adapter.yaml');
+    const lineOfCursor = () => view.state.doc.lineAt(view.state.selection.main.head).number;
+    expect(lineOfCursor()).toBe(3);
+
+    view.dispatch({ selection: { anchor: 0 } });
+    rerender(<CodeEditor {...props({ jump: { line: 3, seq: 1 } })} />);
+    expect(lineOfCursor()).toBe(1); // the same jump is not applied again
+    expect(document.querySelectorAll('.cm-problem-line')).toHaveLength(0);
+    rerender(<CodeEditor {...props({ jump: { line: 99, seq: 2 } })} />);
+    expect(lineOfCursor()).toBe(4); // clamped to the last line
+  });
+
+  it('reads adapter.yaml as YAML and a .star file as Starlark (Python mode)', () => {
+    const { unmount } = render(<CodeEditor {...props()} />);
+    expect(viewOf('adapter.yaml').state.facet(language)?.name).toBe('yaml');
+    unmount();
+    render(<CodeEditor {...props({ path: 'logic/a.star', text: 'def f(x):\n    return x\n' })} />);
+    expect(viewOf('logic/a.star').state.facet(language)?.name).toBe('python');
   });
 });

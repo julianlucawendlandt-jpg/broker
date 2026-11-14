@@ -1,5 +1,14 @@
-// RunEventSource: a run's server-sent events with resume and de-duplication (spec 4.5).
-import type { RunEvent, RunEventType, RunStatus, Subscription } from './service';
+// Server-sent event streams with resume and de-duplication (spec 4.5): a run's events and an
+// adapter-builder job's events (builder spec 4.3) are the same kind of stream.
+import type {
+  JobEvent,
+  JobEventType,
+  OnClosed,
+  RunEvent,
+  RunEventType,
+  RunStatus,
+  Subscription,
+} from './service';
 
 export const EVENT_TYPES: readonly RunEventType[] = [
   'run.status',
@@ -7,7 +16,14 @@ export const EVENT_TYPES: readonly RunEventType[] = [
   'spec.finished',
   'run.error',
 ];
-/** The statuses after which the API ends the stream (API spec 5.4). */
+export const JOB_EVENT_TYPES: readonly JobEventType[] = [
+  'job.status',
+  'stage.finished',
+  'check.finished',
+  'job.error',
+];
+/** The statuses after which the API ends a run's or a job's stream (API spec 5.4); a job's
+ * statuses are a run's. */
 const ENDS_STREAM: ReadonlySet<RunStatus> = new Set<RunStatus>([
   'SUCCEEDED',
   'FAILED',
@@ -27,17 +43,27 @@ export type EventSourceFactory = (url: string) => EventSourceLike;
 
 const CLOSED = 2; // EventSource.CLOSED: the browser will not reconnect
 
+/** An event of a stream: its id, its name and the data whose schema the name fixes. */
+interface StreamEvent {
+  id: number;
+  type: string;
+  data: unknown;
+}
+
 /**
- * Subscribe to the events of the stream at `url`. `onEvent` sees strictly increasing ids, each
- * at most once; events up to `afterId` are skipped (and not sent: `?after=` resumes the
- * stream). After a terminal `run.status` the source closes and `onClosed('ENDED')` is called;
- * after more than MAX_ERRORS errors within ERROR_WINDOW_MS, a connection the browser gave up,
- * or an unreadable event, `onClosed('ERROR')`. `close()` ends it without calling `onClosed`.
+ * Subscribe to the events named `types` of the stream at `url`. `onEvent` sees strictly
+ * increasing ids, each at most once; events up to `afterId` are skipped (and not sent:
+ * `?after=` resumes the stream). After an event for which `isEnd` holds, the source closes and
+ * `onClosed('ENDED')` is called; after more than MAX_ERRORS errors within ERROR_WINDOW_MS, a
+ * connection the browser gave up, or an unreadable event, `onClosed('ERROR')`. `close()` ends
+ * it without calling `onClosed`.
  */
-export function openRunEvents(
+export function openEventStream<E extends StreamEvent>(
   url: string,
-  onEvent: (e: RunEvent) => void,
-  onClosed: (reason: 'ENDED' | 'ERROR') => void,
+  types: readonly E['type'][],
+  isEnd: (e: E) => boolean,
+  onEvent: (e: E) => void,
+  onClosed: OnClosed,
   afterId = 0,
   open: EventSourceFactory = (u) => new EventSource(u),
 ): Subscription {
@@ -53,7 +79,7 @@ export function openRunEvents(
     if (reason) onClosed(reason);
   };
 
-  for (const type of EVENT_TYPES) {
+  for (const type of types) {
     source.addEventListener(type, (message) => {
       const id = Number(message.lastEventId);
       if (closed || !(id > lastId)) return;
@@ -66,9 +92,9 @@ export function openRunEvents(
       }
       lastId = id;
       // The schema of `data` is fixed by the event name (the Event* schemas of the contract).
-      const event = { id, type, data } as RunEvent;
+      const event = { id, type, data } as E;
       onEvent(event);
-      if (event.type === 'run.status' && ENDS_STREAM.has(event.data.status)) close('ENDED');
+      if (isEnd(event)) close('ENDED');
     });
   }
 
@@ -82,4 +108,28 @@ export function openRunEvents(
   };
 
   return { close: () => close() };
+}
+
+/** A run's events (`/runs/{id}/events`), ending after the terminal `run.status`. */
+export function openRunEvents(
+  url: string,
+  onEvent: (e: RunEvent) => void,
+  onClosed: OnClosed,
+  afterId = 0,
+  open?: EventSourceFactory,
+): Subscription {
+  const isEnd = (e: RunEvent) => e.type === 'run.status' && ENDS_STREAM.has(e.data.status);
+  return openEventStream(url, EVENT_TYPES, isEnd, onEvent, onClosed, afterId, open);
+}
+
+/** A builder job's events (`/jobs/{id}/events`), ending after the terminal `job.status`. */
+export function openJobEvents(
+  url: string,
+  onEvent: (e: JobEvent) => void,
+  onClosed: OnClosed,
+  afterId = 0,
+  open?: EventSourceFactory,
+): Subscription {
+  const isEnd = (e: JobEvent) => e.type === 'job.status' && ENDS_STREAM.has(e.data.status);
+  return openEventStream(url, JOB_EVENT_TYPES, isEnd, onEvent, onClosed, afterId, open);
 }

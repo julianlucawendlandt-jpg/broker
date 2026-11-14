@@ -1,6 +1,6 @@
 // The one error type of the port (spec section 4.3). Every rejection of an AnalysisService
 // method is an ApiError: a server Problem, a network failure, or an unexpected body.
-import type { Problem } from './generated';
+import type { Problem, SourceLocation } from './generated';
 
 /** Codes the client adds to the server's Problem codes. */
 export type ClientCode = 'NETWORK' | 'UNEXPECTED' | `HTTP_${number}`;
@@ -14,6 +14,8 @@ export class ApiError extends Error {
   readonly title: string;
   readonly detail: string | null;
   readonly problems: string[];
+  /** Where in a draft's files the problem lies (Starlark errors; builder spec BA-2). */
+  readonly location: SourceLocation | null;
 
   constructor(fields: {
     status: number;
@@ -21,6 +23,7 @@ export class ApiError extends Error {
     title: string;
     detail?: string | null;
     problems?: string[];
+    location?: SourceLocation | null;
   }) {
     super(fields.detail ? `${fields.title}: ${fields.detail}` : fields.title);
     this.name = 'ApiError';
@@ -29,6 +32,7 @@ export class ApiError extends Error {
     this.title = fields.title;
     this.detail = fields.detail ?? null;
     this.problems = fields.problems ?? [];
+    this.location = fields.location ?? null;
   }
 }
 
@@ -56,6 +60,7 @@ export function toApiError(x: unknown, status?: number): ApiError {
       title: x.title,
       detail: x.detail,
       problems: x.problems ?? [],
+      location: x.location,
     });
   }
   if (x instanceof TypeError) {

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HttpAnalysisService } from '../../src/api/http-service';
 import { ApiError } from '../../src/api/service';
+import { builder } from '../tiny-builder';
 import { tiny } from '../tiny-ribo';
 
 /** The fields of a ProgressEvent the upload reads (Node has no ProgressEvent). */
@@ -112,5 +113,46 @@ describe('CL-05 uploadDataset', () => {
     const error = await offline.catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 0, code: 'NETWORK' });
+  });
+});
+
+describe('CB-04 builder uploads', () => {
+  it('uploadFixture sends one files part per relative path; progress ends at total', async () => {
+    const progress: [number, number][] = [];
+    const pending = http.uploadFixture('draft 1', files, (sent, total) =>
+      progress.push([sent, total]),
+    );
+    const xhr = lastSent();
+    expect([xhr.method, xhr.url]).toEqual([
+      'POST',
+      'http://service.test/api/v1/adapter-drafts/draft%201/fixture',
+    ]);
+    const parts = xhr.body?.getAll('files') ?? [];
+    expect(parts.map((p) => (p instanceof File ? p.name : p))).toEqual([
+      'manifest.toml',
+      'counts/r1.tsv',
+    ]);
+    xhr.progress(10, 40);
+    xhr.answer(200, builder.draft);
+    expect(await pending).toEqual(builder.draft);
+    expect(progress).toEqual([
+      [10, 40],
+      [40, 40],
+    ]);
+  });
+
+  it('importAdapter sends the zip as one file part; a refusal rejects with its Problem', async () => {
+    const zip = new Blob(['PK']);
+    const pending = http.importAdapter(zip);
+    const xhr = lastSent();
+    expect([xhr.method, xhr.url]).toEqual(['POST', 'http://service.test/api/v1/adapters/import']);
+    expect(xhr.body?.getAll('file')).toHaveLength(1);
+    expect([...(xhr.body?.keys() ?? [])]).toEqual(['file']);
+    xhr.answer(201, builder.draft);
+    expect(await pending).toEqual(builder.draft);
+
+    const refused = http.importAdapter(zip);
+    lastSent().answer(422, { ...tiny.problemManifestInvalid, code: 'UPLOAD_INVALID' });
+    await expect(refused).rejects.toMatchObject({ status: 422, code: 'UPLOAD_INVALID' });
   });
 });

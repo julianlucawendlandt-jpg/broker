@@ -1,5 +1,5 @@
 """Stored adapters in the service: isolation (SB-01 .. SB-06), worker determinism (SR-08), the
-builder API (AP-01 .. AP-09) and acceptance test AC-02. Adapter builder spec section 10;
+builder API (AP-01 .. AP-10) and acceptance test AC-02. Adapter builder spec section 10;
 deviations in docs/ADAPTER_BUILDER_SPEC_CHANGES.md."""
 from __future__ import annotations
 
@@ -16,9 +16,12 @@ import pytest
 from data.adapters import base, mpra
 from data.adapters.load.adapter import SpecAdapter, local_hooks
 from data.adapters.utils.definition import read_definition
+from data.adapters.utils.errors import StarlarkError
 from data.contracts import ReaderError
+from service import convert
 from service.errors import LimitExceeded, WorkerFailed
 from service.jobs import WorkerLimits, run_isolated
+from service.models import SourceLocation
 from service_helpers import API, client, parse_sse, problem, upload_files
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -298,6 +301,28 @@ def test_ap09_import_makes_a_draft(svc, session):
     assert (r.json()["name"], r.json()["version"]) == (NAME, "1.0.0")
     assert r.json()["id"] in [d["id"] for d in c.get(f"{API}/adapter-drafts").json()]
     assert [v["version"] for v in c.get(f"{API}/adapters/{NAME}/versions").json()] == ["1.0.0"]
+
+
+def test_ap10_active_job_locations_nested_paths(svc):
+    """The active job, problem locations and nested file paths (docs/API_SPEC_CHANGES.md AC-46)."""
+    c = svc.c
+    draft = new_draft(c, "ba_assay", "0.1.0")
+    assert draft["active_job"] is None
+    # A nested path sent as one percent-encoded segment reaches the file.
+    text = "def helper(seq):\n    return 1\n"
+    put(c, draft["id"], "logic%2Fhelpers.star", text)
+    r = c.get(f"{API}/adapter-drafts/{draft['id']}/files/logic%2Fhelpers.star")
+    assert r.json() == {"path": "logic/helpers.star", "text": text}
+    # The draft names its running validation job, and no job once it ended.
+    job = c.post(f"{API}/adapter-drafts/{draft['id']}/validate").json()["job_id"]
+    assert c.get(f"{API}/adapter-drafts/{draft['id']}").json()["active_job"] == {"job_id": job}
+    parse_sse(c.get(f"{API}/jobs/{job}/events").text)
+    after = c.get(f"{API}/adapter-drafts/{draft['id']}").json()
+    assert (after["active_job"], after["last_validation"]["job_id"]) == (None, job)
+    # A Starlark error locates its file (relative to the draft) and position.
+    found = convert.problem(StarlarkError("RUNTIME", "boom", file="features.star", line=3, col=5))
+    assert found.location == SourceLocation(path="logic/features.star", line=3, column=5)
+    assert convert.problem(StarlarkError("RUNTIME", "boom")).location is None
 
 
 # --- Acceptance (AC-02, M2) --------------------------------------------------------------------

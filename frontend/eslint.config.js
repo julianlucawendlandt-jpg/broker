@@ -1,4 +1,5 @@
-// Lint rules, including the architecture of spec section 3 (SB-01 to SB-03).
+// Lint rules, including the architecture of spec section 3 (SB-01 to SB-03) and the adapter
+// builder's library confinement (builder spec 3, SB-04).
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import boundaries from 'eslint-plugin-boundaries';
@@ -12,7 +13,11 @@ import tseslint from 'typescript-eslint';
 const ELEMENTS = [
   { type: 'generated', pattern: 'src/api/generated/**', mode: 'full' },
   { type: 'port', pattern: ['src/api/service.ts', 'src/api/problem.ts'], mode: 'full' },
-  { type: 'adapter', pattern: ['src/api/http-service.ts', 'src/api/events.ts'], mode: 'full' },
+  {
+    type: 'adapter',
+    pattern: ['src/api/http-service.ts', 'src/api/events.ts', 'src/api/multipart.ts'],
+    mode: 'full',
+  },
   { type: 'domain', pattern: 'src/domain/**', mode: 'full' },
   { type: 'ui', pattern: 'src/ui/**', mode: 'full' },
   { type: 'state', pattern: 'src/state/**', mode: 'full' },
@@ -93,6 +98,27 @@ export const stateOnly = {
   },
 };
 
+// SB-04: each builder library has one file. A rule of its own (the typescript-eslint copy of
+// no-restricted-imports), so these patterns do not replace those of `stateOnly`.
+const CODEMIRROR = {
+  regex: '^@codemirror/',
+  message: 'Only src/ui/CodeEditor.tsx uses CodeMirror (SB-04).',
+};
+const YAML = { regex: '^yaml$', message: 'Only src/domain/adapterYaml.ts reads YAML (SB-04).' };
+const confined = (...patterns) => ({
+  '@typescript-eslint/no-restricted-imports': ['error', { patterns }],
+});
+
+export const libraries = [
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    rules: confined(CODEMIRROR, YAML),
+  },
+  { files: ['src/ui/CodeEditor.tsx'], rules: confined(YAML) },
+  { files: ['src/domain/adapterYaml.ts'], rules: confined(CODEMIRROR) },
+];
+
 export default defineConfig(
   {
     ignores: [
@@ -140,6 +166,7 @@ export default defineConfig(
   },
   architecture,
   stateOnly,
+  ...libraries,
   {
     // src/app mounts the provider; it is the composition root (spec section 3).
     files: ['src/app/**'],

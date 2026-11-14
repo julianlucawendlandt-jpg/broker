@@ -30,7 +30,7 @@ from core.types import AnalysisSpec, InvalidDataset, InvalidSpec
 from data import export, manifest, specs, store
 from data.adapters import base
 from data.adapters.build import publish
-from data.adapters.build.drafts import DraftRepository
+from data.adapters.build.drafts import Draft, DraftRepository
 from data.adapters.utils.spec import MAX_SPEC_BYTES
 from data.contracts import DataError
 
@@ -465,6 +465,11 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
         if not any(r.version == version for r in base.repository().versions(name)):
             raise NotFound(f"no stored adapter {name} {version}")
 
+    def draft_info(d: Draft) -> m.DraftInfo:
+        """The DraftInfo of a draft, naming its running validation job (AC-46)."""
+        job = registry.active_job(d.id)
+        return convert.draft_info(d, None if job is None else job.id)
+
     def read_upload(upload: UploadFile) -> bytes:
         if _size(upload) > config.max_upload_bytes:
             raise UploadTooLarge(f"the upload has more than {config.max_upload_bytes} bytes")
@@ -476,17 +481,17 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
                  responses=_errors(409, 422))
     def create_draft(body: m.CreateDraft) -> m.DraftInfo:
         base_ref = None if body.base is None else (body.base.name, body.base.version)
-        return convert.draft_info(drafts.create(body.name, body.version, base_ref,
-                                                store=base.repository()))
+        return draft_info(drafts.create(body.name, body.version, base_ref,
+                                        store=base.repository()))
 
     @router.get("/adapter-drafts", response_model=list[m.DraftInfo])
     def list_drafts() -> list[m.DraftInfo]:
-        return [convert.draft_info(d) for d in drafts.list()]
+        return [draft_info(d) for d in drafts.list()]
 
     @router.get("/adapter-drafts/{draft_id}", response_model=m.DraftInfo,
                 responses=_errors(404, 422))
     def get_draft(draft_id: str) -> m.DraftInfo:
-        return convert.draft_info(drafts.get(draft_id))
+        return draft_info(drafts.get(draft_id))
 
     @router.delete("/adapter-drafts/{draft_id}", status_code=204, response_class=Response,
                    responses=_errors(404, 409, 422))
@@ -510,12 +515,12 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
         if size > MAX_SPEC_BYTES:
             raise UploadTooLarge(f"the file has {size} bytes; adapter.yaml and logic/ may hold "
                                  f"{MAX_SPEC_BYTES}")
-        return convert.draft_info(drafts.write_file(draft_id, path, body.text))
+        return draft_info(drafts.write_file(draft_id, path, body.text))
 
     @router.delete("/adapter-drafts/{draft_id}/files/{path:path}", response_model=m.DraftInfo,
                    responses=_errors(404, 422))
     def delete_draft_file(draft_id: str, path: str) -> m.DraftInfo:
-        return convert.draft_info(drafts.delete_file(draft_id, path))
+        return draft_info(drafts.delete_file(draft_id, path))
 
     @router.post("/adapter-drafts/{draft_id}/fixture", response_model=m.DraftInfo,
                  responses=_errors(404, 413, 422))
@@ -527,7 +532,7 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
         if total > config.max_upload_bytes:
             raise UploadTooLarge(f"the upload has {total} bytes; the limit is "
                                  f"{config.max_upload_bytes}")
-        return convert.draft_info(drafts.replace_fixture(
+        return draft_info(drafts.replace_fixture(
             draft_id, [(rel, f.file.read()) for f, rel in zip(files, paths, strict=True)]))
 
     @router.post("/adapter-drafts/{draft_id}/validate", status_code=202, response_model=m.JobRef,
@@ -590,7 +595,7 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
     @router.post("/adapters/import", status_code=201, response_model=m.DraftInfo,
                  responses=_errors(413, 422))
     def import_adapter(file: Annotated[UploadFile, File()]) -> m.DraftInfo:
-        return convert.draft_info(publish.import_zip(read_upload(file), drafts))
+        return draft_info(publish.import_zip(read_upload(file), drafts))
 
     @router.delete("/adapters/{name}/{version}", status_code=204, response_class=Response,
                    responses=_errors(404, 409, 422))

@@ -14,6 +14,10 @@ vi.mock('react-vega', () => ({
     createElement('div', { ...rest, 'data-testid': 'vega', 'data-spec': JSON.stringify(spec) }),
 }));
 
+// jsdom does no layout: CodeMirror measures text ranges when it scrolls to a line.
+Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+Range.prototype.getBoundingClientRect = () => new DOMRect();
+
 // findBy… and waitFor wait up to 3 s: the preview alone waits 400 ms before it asks.
 configure({ asyncUtilTimeout: 3000 });
 

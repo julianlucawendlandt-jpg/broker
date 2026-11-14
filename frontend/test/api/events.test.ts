@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ERROR_WINDOW_MS, openRunEvents, type EventSourceLike } from '../../src/api/events';
+import {
+  ERROR_WINDOW_MS,
+  openJobEvents,
+  openRunEvents,
+  type EventSourceLike,
+} from '../../src/api/events';
 import { HttpAnalysisService } from '../../src/api/http-service';
-import type { RunEvent } from '../../src/api/service';
+import type { JobEvent, RunEvent } from '../../src/api/service';
+import { builder, crashedLog } from '../tiny-builder';
 import { tiny } from '../tiny-ribo';
 
 /** A stand-in for the browser's EventSource that a test drives by hand. */
@@ -131,6 +137,65 @@ describe('CL-06 RunEventSource', () => {
       3,
     );
     expect(MockEventSource.opened[0]?.url).toBe('http://s/api/v1/runs/run%201/events?after=3');
+    sub.close();
+  });
+});
+
+function subscribeJob(afterId?: number) {
+  const events: JobEvent[] = [];
+  const closed: string[] = [];
+  openJobEvents(
+    'http://s/api/v1/jobs/j/events',
+    (e) => events.push(e),
+    (reason) => closed.push(reason),
+    afterId,
+    open,
+  );
+  const source = MockEventSource.opened.at(-1);
+  if (source === undefined) throw new Error('no source opened');
+  return { events, closed, source };
+}
+
+describe('JobEventSource', () => {
+  it('JE-01 delivers the events of a passing job once, in order, and ends after its status', () => {
+    const { events, closed, source } = subscribeJob();
+    for (const e of builder.jobPassed) {
+      source.send(e);
+      source.send(e); // a replayed duplicate
+    }
+    expect(events).toEqual(builder.jobPassed);
+    expect(new Set(events.map((e) => e.type))).toEqual(
+      new Set(['job.status', 'stage.finished', 'check.finished']),
+    );
+    expect(closed).toEqual(['ENDED']);
+    expect(source.closed).toBe(true);
+  });
+
+  it('JE-01 in a crashed job, job.error comes before job.status FAILED, which ends it', () => {
+    const { events, closed, source } = subscribeJob();
+    const log = crashedLog('WORKER_FAILED');
+    for (const e of log) source.send(e);
+    expect(events).toEqual(log);
+    expect(events.map((e) => e.type).slice(-2)).toEqual(['job.error', 'job.status']);
+    expect(closed).toEqual(['ENDED']);
+  });
+
+  it('JE-02 resumes with ?after= and drops what came before', () => {
+    const { events, source } = subscribeJob(4);
+    expect(source.url).toBe('http://s/api/v1/jobs/j/events?after=4');
+    for (const e of builder.jobPassed.slice(0, 6)) source.send(e);
+    expect(events.map((e) => e.id)).toEqual([5, 6]);
+  });
+
+  it('HttpAnalysisService subscribes at the job events URL', () => {
+    const http = new HttpAnalysisService('http://s/api/v1', undefined, open);
+    const sub = http.subscribeJobEvents(
+      'job 1',
+      () => undefined,
+      () => undefined,
+      2,
+    );
+    expect(MockEventSource.opened[0]?.url).toBe('http://s/api/v1/jobs/job%201/events?after=2');
     sub.close();
   });
 });

@@ -1,20 +1,34 @@
-// The port: the only view of the backend the app has (spec section 4.2). Types are the
-// generated DTOs, re-exported under stable names; nothing here is hand-written API shape.
+// The port: the only view of the backend the app has (spec section 4.2; the adapter builder's
+// part: builder spec section 4.1). Types are the generated DTOs, re-exported under stable
+// names; nothing here is hand-written API shape.
 import type {
   AnalysisSettings,
+  CreateDraft,
   Dataset,
+  DraftInfo,
+  EventCheckFinished,
+  EventJobError,
+  EventJobStatus,
   EventRunError,
   EventRunStatus,
   EventSpecFinished,
+  EventStageFinished,
   EventTaskFinished,
   Evidence,
+  FeaturePreview,
+  FileContent,
   Health,
+  JobRef,
+  Problem,
   Run,
   SpecPreview,
+  StageInfo,
   StoredAdapterInfo,
   TableInfo,
   TablePage,
+  ValidationReport,
   Verdict,
+  Warning,
 } from './generated';
 
 /** GET /adapters and /adapters/{name}: built-in and stored adapters (adapter builder spec,
@@ -22,17 +36,35 @@ import type {
 export type AdapterInfo = StoredAdapterInfo;
 
 export type {
+  AdapterRef,
   AnalysisSettings,
+  CatalogEntry,
+  CheckInfo,
+  CreateDraft,
   Dataset,
+  DatasetSummary,
+  Distribution,
+  DraftInfo,
   DropInfo,
+  EventCheckFinished,
+  EventJobError,
+  EventJobStatus,
   EventRunError,
   EventRunStatus,
   EventSpecFinished,
+  EventStageFinished,
   EventTaskFinished,
   Evidence,
+  FeaturePreview,
+  FeatureSummary,
+  FileContent,
+  FileInfo,
   Health,
   HypothesisInfo,
+  JobRef,
   Modifier,
+  ParamInfo,
+  PreviewUnit,
   Problem,
   QcInfo,
   ReadsInfo,
@@ -41,17 +73,28 @@ export type {
   RunRef,
   SettingInfo,
   SkipReason,
+  SourceLocation,
   SpecInfo,
   SpecPreview,
+  StageInfo,
   TableInfo,
   TablePage,
+  ValidationReport,
+  ValidationSummary,
   Verdict,
   VerdictLabel,
+  Warning,
 } from './generated';
 export { ApiError, isCode, toApiError } from './problem';
 
 export type RunStatus = Run['status'];
 export type TaskStatus = EventTaskFinished['status'];
+export type ProblemCode = Problem['code'];
+
+export type JobStatus = EventJobStatus['status'];
+export type Stage = StageInfo['stage']; // 'spec' | 'logic' | 'build' | 'conformance'
+export type StageResult = StageInfo['status']; // 'OK' | 'FAILED' | 'SKIPPED'
+export type WarningCode = Warning['code'];
 
 /** A real-valued result: a finite number, or "Infinity" / "-Infinity" / "NaN". */
 export type Real = NonNullable<Evidence['g_rw']>;
@@ -79,6 +122,13 @@ export type RunEvent =
   | { id: number; type: 'run.error'; data: EventRunError };
 export type RunEventType = RunEvent['type'];
 
+export type JobEvent =
+  | { id: number; type: 'job.status'; data: EventJobStatus }
+  | { id: number; type: 'stage.finished'; data: EventStageFinished }
+  | { id: number; type: 'check.finished'; data: EventCheckFinished }
+  | { id: number; type: 'job.error'; data: EventJobError };
+export type JobEventType = JobEvent['type'];
+
 export interface Subscription {
   close(): void;
 }
@@ -88,15 +138,46 @@ export interface UploadFile {
   file: Blob;
 }
 
+export type OnProgress = (sent: number, total: number) => void;
+export type OnClosed = (reason: 'ENDED' | 'ERROR') => void;
+
+/** The adapter builder's part of the port (builder spec section 4.1). */
+export interface BuilderService {
+  getAdapter(name: string): Promise<AdapterInfo>;
+  listAdapterVersions(name: string): Promise<AdapterInfo[]>;
+  deleteAdapter(name: string, version: string): Promise<void>;
+  /** A link to the zip download, not a fetch. */
+  adapterExportUrl(name: string, version: string): string;
+  importAdapter(zip: Blob, onProgress?: OnProgress): Promise<DraftInfo>;
+
+  listDrafts(): Promise<DraftInfo[]>;
+  createDraft(request: CreateDraft): Promise<DraftInfo>;
+  getDraft(id: string): Promise<DraftInfo>;
+  deleteDraft(id: string): Promise<void>;
+  /** `path` is relative to the draft ("logic/features.star"). */
+  getDraftFile(id: string, path: string): Promise<FileContent>;
+  putDraftFile(id: string, path: string, text: string): Promise<DraftInfo>;
+  deleteDraftFile(id: string, path: string): Promise<DraftInfo>;
+  uploadFixture(id: string, files: UploadFile[], onProgress?: OnProgress): Promise<DraftInfo>;
+  validateDraft(id: string): Promise<JobRef>;
+  /** The latest finished validation; 409 CONFLICT while the draft has none. */
+  getValidation(id: string): Promise<ValidationReport>;
+  previewFeature(id: string, feature: string, nUnits: number): Promise<FeaturePreview>;
+  publishDraft(id: string): Promise<AdapterInfo>;
+  subscribeJobEvents(
+    jobId: string,
+    onEvent: (e: JobEvent) => void,
+    onClosed: OnClosed,
+    afterId?: number,
+  ): Subscription;
+}
+
 /** Every method resolves with the DTO or rejects with an ApiError; nothing else is thrown. */
-export interface AnalysisService {
+export interface AnalysisService extends BuilderService {
   health(): Promise<Health>;
   listAdapters(): Promise<AdapterInfo[]>;
   registerDataset(manifestPath: string): Promise<Dataset>;
-  uploadDataset(
-    files: UploadFile[],
-    onProgress?: (sent: number, total: number) => void,
-  ): Promise<Dataset>;
+  uploadDataset(files: UploadFile[], onProgress?: OnProgress): Promise<Dataset>;
   listDatasets(): Promise<Dataset[]>;
   getDataset(id: string): Promise<Dataset>;
   deleteDataset(id: string): Promise<void>;
@@ -114,7 +195,7 @@ export interface AnalysisService {
   subscribeRunEvents(
     runId: string,
     onEvent: (e: RunEvent) => void,
-    onClosed: (reason: 'ENDED' | 'ERROR') => void,
+    onClosed: OnClosed,
     afterId?: number,
   ): Subscription;
 }

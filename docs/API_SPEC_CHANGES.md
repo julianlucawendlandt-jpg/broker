@@ -487,3 +487,37 @@ it changes in this spec's API:
 - **Unchanged:** `api_version` stays 0.2.0, since every existing response keeps its fields.
 - **Tests.** `test_service_contract.py` lists the new routes, request bodies, multipart uploads
   and job events. `frontend/openapi.json` is regenerated.
+
+### AC-46 What the builder's web app needs (its BA-1 to BA-3)
+
+*Adapter builder frontend: specification for TDD* (Nov 14, 2026), section 10, asks for three
+small backend additions. Its change log is `docs/FRONTEND_SPEC_CHANGES.md`, group E.
+
+- **BA-1 `DraftInfo.active_job: JobRef | null`.** The validation job of the draft that is
+  still running, else `null`. It comes from the registry's `active_job` (the same lookup that
+  makes a second validation a 409 `CONFLICT`), through `convert.draft_info(draft, active_job)`.
+  Every route that returns a `DraftInfo` fills it. A page reloaded during a validation, or a
+  409, finds the running job this way.
+- **BA-2 `Problem.location: SourceLocation | null`.** `SourceLocation` is `{path, line,
+  column}`; `path` is relative to the draft (`logic/features.star`), `line` and `column` are
+  1-based or `null`.
+  - **Always present.** Every Problem, of every route and of `job.error`, carries the field;
+    it is `null` where nothing is known. The error envelope's field set (checked by
+    `test/service_helpers.py`) gains `location`.
+  - **Filled only for Starlark errors** that name their file (`StarlarkError` with a file:
+    syntax, runtime, type and contract errors). The file name is joined to `logic/`.
+  - **Not for fast checks.** The spec asked for locations of fast-check problems too; the
+    definition checks report a message per rule, without a line, so their `location` is
+    `null`.
+- **BA-3 nested file paths.** `files/{path:path}` accepts a percent-encoded `/`
+  (`logic%2Ffeatures.star`): checked on the real uvicorn server and in AP-10. No code change.
+- **Unchanged:** `api_version` stays 0.2.0: the fields are additions.
+- **Code:** `src/service/models.py` (`SourceLocation`, the two fields), `convert.py`
+  (`problem`, `draft_info`), `app.py` (the builder router's `draft_info` helper).
+- **Tests.** `test_ap10_active_job_locations_nested_paths` in `test/test_stored_service.py`
+  checks:
+  - the `%2F` round trip;
+  - `active_job` while a job runs and after it;
+  - the location `convert.problem` gives a Starlark error.
+
+  `frontend/openapi.json` and `frontend/src/api/generated` are regenerated.

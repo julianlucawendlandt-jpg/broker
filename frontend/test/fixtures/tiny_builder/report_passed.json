@@ -1,0 +1,226 @@
+{
+  "content_hash": "4b4b76d49193a727be422f2359512c0770230edf15a3823313749bf1aece8d24",
+  "ok": true,
+  "problems": [],
+  "warnings": [
+    {
+      "code": "FIXTURE_TOO_SMALL",
+      "message": "the fixture has no unit dropped as SUBSAMPLED",
+      "feature": null
+    }
+  ],
+  "stages": [
+    {
+      "stage": "spec",
+      "status": "OK",
+      "duration_ms": 75
+    },
+    {
+      "stage": "logic",
+      "status": "OK",
+      "duration_ms": 117
+    },
+    {
+      "stage": "build",
+      "status": "OK",
+      "duration_ms": 315
+    },
+    {
+      "stage": "conformance",
+      "status": "OK",
+      "duration_ms": 4289
+    }
+  ],
+  "conformance": [
+    {
+      "check": "CF-01",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "CF-02",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "CF-03",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "CF-04",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "CF-05",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "CF-06",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "CF-07",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "dataset": {
+    "n_units": 8,
+    "n_positions": 3,
+    "replicates": [
+      "R1",
+      "R2"
+    ],
+    "channels": [
+      "main"
+    ],
+    "features": [
+      {
+        "name": "fraction",
+        "role": "covariate",
+        "kind": "CATEGORICAL",
+        "n_columns": 3
+      },
+      {
+        "name": "uaug",
+        "role": "hypothesis",
+        "kind": "CATEGORICAL",
+        "n_columns": 3
+      },
+      {
+        "name": "uorf",
+        "role": "hypothesis",
+        "kind": "CATEGORICAL",
+        "n_columns": 3
+      },
+      {
+        "name": "uaug_oof",
+        "role": "hypothesis",
+        "kind": "CATEGORICAL",
+        "n_columns": 3
+      },
+      {
+        "name": "uaug_if",
+        "role": "hypothesis",
+        "kind": "CATEGORICAL",
+        "n_columns": 3
+      },
+      {
+        "name": "shuffled",
+        "role": "hypothesis",
+        "kind": "CATEGORICAL",
+        "n_columns": 3
+      },
+      {
+        "name": "kozak",
+        "role": "hypothesis",
+        "kind": "MULTI_CATEGORICAL",
+        "n_columns": 60
+      },
+      {
+        "name": "nt",
+        "role": "hypothesis",
+        "kind": "MULTI_CATEGORICAL",
+        "n_columns": 48
+      },
+      {
+        "name": "gc",
+        "role": "hypothesis",
+        "kind": "CONTINUOUS",
+        "n_columns": 3
+      }
+    ],
+    "catalog": [
+      {
+        "name": "UAUG",
+        "components": [
+          "uaug"
+        ]
+      },
+      {
+        "name": "UORF",
+        "components": [
+          "uorf"
+        ]
+      },
+      {
+        "name": "UAUG_OOF",
+        "components": [
+          "uaug_oof"
+        ]
+      },
+      {
+        "name": "UAUG_IF",
+        "components": [
+          "uaug_if"
+        ]
+      },
+      {
+        "name": "KOZAK",
+        "components": [
+          "kozak"
+        ]
+      },
+      {
+        "name": "NT",
+        "components": [
+          "nt"
+        ]
+      },
+      {
+        "name": "GC",
+        "components": [
+          "gc"
+        ]
+      },
+      {
+        "name": "SHUFFLED",
+        "components": [
+          "shuffled"
+        ]
+      }
+    ]
+  },
+  "qc": {
+    "units_annotated": 10,
+    "units_kept": 8,
+    "drops": [
+      {
+        "unit_id": "32fe44698ecf8a1f",
+        "reason": "LOW_READS"
+      },
+      {
+        "unit_id": "5c2ccdd4806ed5d7",
+        "reason": "MISSING_REPLICATE"
+      }
+    ],
+    "reads": [
+      {
+        "replicate": "R1",
+        "channel": "main",
+        "total": 300,
+        "assigned": 240,
+        "out_of_window": 0,
+        "unknown_unit": 0,
+        "dropped_unit": 60,
+        "median_reads": 30,
+        "mean_reads": 30
+      },
+      {
+        "replicate": "R2",
+        "channel": "main",
+        "total": 242,
+        "assigned": 240,
+        "out_of_window": 0,
+        "unknown_unit": 0,
+        "dropped_unit": 2,
+        "median_reads": 30,
+        "mean_reads": 30
+      }
+    ]
+  }
+}

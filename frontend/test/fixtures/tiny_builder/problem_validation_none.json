@@ -1,0 +1,9 @@
+{
+  "type": "about:blank",
+  "title": "Conflict",
+  "status": 409,
+  "code": "CONFLICT",
+  "detail": "draft 'draft_000000000001' has never been validated",
+  "problems": [],
+  "location": null
+}

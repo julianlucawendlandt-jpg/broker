@@ -1,0 +1,11 @@
+{
+  "type": "about:blank",
+  "title": "Invalid adapter definition",
+  "status": 422,
+  "code": "SPEC_INVALID",
+  "detail": "unknown feature 'nope'; features: fraction, uaug, uorf, uaug_oof, uaug_if, shuffled, kozak, nt, gc, mfe",
+  "problems": [
+    "unknown feature 'nope'; features: fraction, uaug, uorf, uaug_oof, uaug_if, shuffled, kozak, nt, gc, mfe"
+  ],
+  "location": null
+}

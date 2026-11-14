@@ -2,7 +2,12 @@
 // is tested against the same in-memory backend as the screens (CL-03).
 import { http, HttpResponse, type HttpResponseResolver, type JsonBodyType } from 'msw';
 
-import { toApiError, type AnalysisSettings, type TableName } from '../../src/api/service';
+import {
+  toApiError,
+  type AnalysisSettings,
+  type CreateDraft,
+  type TableName,
+} from '../../src/api/service';
 import type { FakeAnalysisService } from '../fake-service';
 
 export const ORIGIN = 'http://service.test';
@@ -25,6 +30,7 @@ async function respond(work: () => Promise<unknown>, status = 200): Promise<Resp
       code: e.code,
       detail: e.detail ?? '',
       problems: e.problems,
+      location: e.location,
     };
     return HttpResponse.json(problem, { status: e.status });
   }
@@ -35,6 +41,15 @@ async function json<T>(request: Request): Promise<T> {
 }
 
 const param = (value: string | readonly string[] | undefined): string => String(value);
+
+/** The files of a multipart body's `field` parts, named by their filenames. */
+async function filesOf(request: Request, field: string) {
+  const form = await request.formData();
+  return form
+    .getAll(field)
+    .filter((f): f is File => f instanceof File)
+    .map((file) => ({ path: file.name, file }));
+}
 
 export function handlers(fake: FakeAnalysisService) {
   const get = (path: string, resolver: HttpResponseResolver) =>
@@ -49,11 +64,7 @@ export function handlers(fake: FakeAnalysisService) {
       return respond(() => fake.registerDataset(body.manifest_path), 201);
     }),
     post('/datasets/upload', async ({ request }) => {
-      const form = await request.formData();
-      const files = form
-        .getAll('files')
-        .filter((f): f is File => f instanceof File)
-        .map((file) => ({ path: file.name, file }));
+      const files = await filesOf(request, 'files');
       return respond(() => fake.uploadDataset(files), 201);
     }),
     get('/datasets', () => respond(() => fake.listDatasets())),
@@ -85,5 +96,68 @@ export function handlers(fake: FakeAnalysisService) {
       return respond(() => fake.getTablePage(param(params.id), name, offset, limit));
     }),
     get('/runs/:id/record', ({ params }) => respond(() => fake.getRunRecord(param(params.id)))),
+    ...builderHandlers(fake),
+  ];
+}
+
+/** Builder spec section 2. A draft file's path arrives as one percent-encoded segment. */
+function builderHandlers(fake: FakeAnalysisService) {
+  const draft = `${BASE}/adapter-drafts/:id`;
+  const file = `${draft}/files/:path`;
+  const ids = (params: Record<string, string | readonly string[] | undefined>) => ({
+    id: param(params.id),
+    path: param(params.path),
+  });
+  return [
+    http.post(`${BASE}/adapters/import`, async ({ request }) => {
+      const [zip] = await filesOf(request, 'file');
+      return respond(() => fake.importAdapter(zip?.file ?? new Blob()), 201);
+    }),
+    http.get(`${BASE}/adapters/:name`, ({ params }) =>
+      respond(() => fake.getAdapter(param(params.name))),
+    ),
+    http.get(`${BASE}/adapters/:name/versions`, ({ params }) =>
+      respond(() => fake.listAdapterVersions(param(params.name))),
+    ),
+    http.delete(`${BASE}/adapters/:name/:version`, ({ params }) =>
+      respond(() => fake.deleteAdapter(param(params.name), param(params.version)), 204),
+    ),
+    http.get(`${BASE}/adapter-drafts`, () => respond(() => fake.listDrafts())),
+    http.post(`${BASE}/adapter-drafts`, async ({ request }) => {
+      const body = await json<CreateDraft>(request);
+      return respond(() => fake.createDraft(body), 201);
+    }),
+    http.get(draft, ({ params }) => respond(() => fake.getDraft(param(params.id)))),
+    http.delete(draft, ({ params }) => respond(() => fake.deleteDraft(param(params.id)), 204)),
+    http.get(file, ({ params }) => {
+      const { id, path } = ids(params);
+      return respond(() => fake.getDraftFile(id, path));
+    }),
+    http.put(file, async ({ params, request }) => {
+      const { id, path } = ids(params);
+      const { text } = await json<{ text: string }>(request);
+      return respond(() => fake.putDraftFile(id, path, text));
+    }),
+    http.delete(file, ({ params }) => {
+      const { id, path } = ids(params);
+      return respond(() => fake.deleteDraftFile(id, path));
+    }),
+    http.post(`${draft}/fixture`, async ({ params, request }) => {
+      const files = await filesOf(request, 'files');
+      return respond(() => fake.uploadFixture(param(params.id), files));
+    }),
+    http.post(`${draft}/validate`, ({ params }) =>
+      respond(() => fake.validateDraft(param(params.id)), 202),
+    ),
+    http.get(`${draft}/validation`, ({ params }) =>
+      respond(() => fake.getValidation(param(params.id))),
+    ),
+    http.post(`${draft}/preview`, async ({ params, request }) => {
+      const body = await json<{ feature: string; n_units: number }>(request);
+      return respond(() => fake.previewFeature(param(params.id), body.feature, body.n_units));
+    }),
+    http.post(`${draft}/publish`, ({ params }) =>
+      respond(() => fake.publishDraft(param(params.id)), 201),
+    ),
   ];
 }

@@ -581,6 +581,16 @@
       "DraftInfo": {
         "additionalProperties": false,
         "properties": {
+          "active_job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "base": {
             "anyOf": [
               {
@@ -650,7 +660,8 @@
           "files",
           "content_hash",
           "last_validation",
-          "problems"
+          "problems",
+          "active_job"
         ],
         "title": "DraftInfo",
         "type": "object"
@@ -732,6 +743,17 @@
           "detail": {
             "title": "Detail",
             "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceLocation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "problems": {
             "default": [],
@@ -824,6 +846,17 @@
           "detail": {
             "title": "Detail",
             "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceLocation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "problems": {
             "default": [],
@@ -1461,7 +1494,7 @@
       },
       "Problem": {
         "additionalProperties": false,
-        "description": "Every 4xx and 5xx body (RFC 9457 shape) and the data of a `run.error` event.",
+        "description": "Every 4xx and 5xx body (RFC 9457 shape) and the data of a `run.error` event. `location`\nis set for a Starlark error whose file is known (AC-46), else null.",
         "properties": {
           "code": {
             "enum": [
@@ -1497,6 +1530,16 @@
           "detail": {
             "title": "Detail",
             "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceLocation"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "problems": {
             "default": [],
@@ -1886,6 +1929,45 @@
           "RECOVERABLE"
         ],
         "type": "string"
+      },
+      "SourceLocation": {
+        "additionalProperties": false,
+        "description": "Where in a draft's files a problem lies: the file relative to the definition directory\n(`logic/features.star`), 1-based line and column where known.",
+        "properties": {
+          "column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "line",
+          "column"
+        ],
+        "title": "SourceLocation",
+        "type": "object"
       },
       "SpecInfo": {
         "additionalProperties": false,

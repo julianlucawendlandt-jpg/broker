@@ -1,4 +1,4 @@
-// Every query key of the app (spec 6.2); no other file builds one.
+// Every query key of the app (spec 6.2, builder spec 6.1); no other file builds one.
 import type { TableName } from '../api/service';
 
 export interface RunFilter {
@@ -8,6 +8,8 @@ export interface RunFilter {
 export const keys = {
   health: ['health'] as const,
   adapters: ['adapters'] as const,
+  adapter: (name: string) => ['adapters', name] as const,
+  adapterVersions: (name: string) => ['adapters', name, 'versions'] as const,
   datasets: ['datasets'] as const,
   dataset: (id: string) => ['datasets', id] as const,
   preview: (id: string, settingsHash: string) => ['datasets', id, 'preview', settingsHash] as const,
@@ -19,6 +21,13 @@ export const keys = {
     ['runs', id, 'table', name, offset, limit] as const,
   tableAll: (id: string, name: TableName) => ['runs', id, 'table-all', name] as const,
   record: (id: string) => ['runs', id, 'record'] as const,
+  drafts: ['drafts'] as const,
+  draft: (id: string) => ['drafts', id] as const,
+  draftFile: (id: string, path: string) => ['drafts', id, 'file', path] as const,
+  validation: (id: string) => ['drafts', id, 'validation'] as const,
+  /** The content hash in the key makes a preview of older content a different entry. */
+  featurePreview: (id: string, feature: string, nUnits: number, contentHash: string) =>
+    ['drafts', id, 'preview', feature, nUnits, contentHash] as const,
 };
 
 /** ['datasets'] and ['datasets', id]: the views that show run counts. */

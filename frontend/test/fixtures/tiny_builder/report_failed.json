@@ -1,0 +1,47 @@
+{
+  "content_hash": "d31ff06726c3e8dde1efb6450dfc56d2eaedca399df932b57023a087ae6f7516",
+  "ok": false,
+  "problems": [
+    {
+      "type": "about:blank",
+      "title": "Starlark logic failed",
+      "status": 422,
+      "code": "STARLARK_RUNTIME",
+      "detail": "features.star:23:12, function uaug, unit 159d7dde28fc4ea4: Key `\"no_such_key\"` was not found",
+      "problems": [
+        "features.star:23:12, function uaug, unit 159d7dde28fc4ea4: Key `\"no_such_key\"` was not found"
+      ],
+      "location": {
+        "path": "logic/features.star",
+        "line": 23,
+        "column": 12
+      }
+    }
+  ],
+  "warnings": [],
+  "stages": [
+    {
+      "stage": "spec",
+      "status": "OK",
+      "duration_ms": 156
+    },
+    {
+      "stage": "logic",
+      "status": "OK",
+      "duration_ms": 229
+    },
+    {
+      "stage": "build",
+      "status": "FAILED",
+      "duration_ms": 194
+    },
+    {
+      "stage": "conformance",
+      "status": "SKIPPED",
+      "duration_ms": 0
+    }
+  ],
+  "conformance": [],
+  "dataset": null,
+  "qc": null
+}

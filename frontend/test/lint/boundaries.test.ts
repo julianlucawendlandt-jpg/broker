@@ -1,4 +1,4 @@
-// SB-01 to SB-03: the architecture rules of eslint.config.js, probed with small sources placed
+// SB-01 to SB-05: the architecture rules of eslint.config.js, probed with small sources placed
 // (virtually) in each layer, and the strict type check.
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -8,7 +8,7 @@ import { ESLint } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { describe, expect, it } from 'vitest';
 
-import { architecture, stateOnly } from '../../eslint.config.js';
+import { architecture, libraries, stateOnly } from '../../eslint.config.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -19,6 +19,7 @@ const probe = new ESLint({
     { files: ['**/*.{ts,tsx}'], languageOptions: { parser: tseslint.parser } },
     architecture,
     stateOnly,
+    ...libraries,
     { files: ['src/app/**'], rules: { 'no-restricted-imports': 'off' } },
   ],
 });
@@ -88,6 +89,32 @@ describe('SB-02 the query cache and the service only through src/state', () => {
     expect(
       await broken('src/app/probe.tsx', "import { StateProvider } from '../state/context';"),
     ).toEqual([]);
+  });
+});
+
+describe('SB-04 CodeMirror and yaml each in one file', () => {
+  const CONFINED = '@typescript-eslint/no-restricted-imports';
+  const codemirror = "import { EditorView } from '@codemirror/view';";
+  const yaml = "import { parseDocument } from 'yaml';";
+
+  it.each([
+    ['src/ui/probe.tsx', codemirror],
+    ['src/screens/builder/probe.tsx', codemirror],
+    ['src/domain/adapterYaml.ts', codemirror],
+    ['src/domain/probe.ts', yaml],
+    ['src/ui/CodeEditor.tsx', yaml],
+  ])('%s may not: %s', async (file, code) => {
+    expect(await broken(file, code)).toContain(CONFINED);
+  });
+
+  it('src/ui/CodeEditor.tsx may use CodeMirror, src/domain/adapterYaml.ts yaml', async () => {
+    expect(await broken('src/ui/CodeEditor.tsx', codemirror)).toEqual([]);
+    expect(await broken('src/domain/adapterYaml.ts', yaml)).toEqual([]);
+  });
+
+  it('the rule leaves the SB-02 restrictions in place', async () => {
+    const code = "import { useQueryClient } from '@tanstack/react-query';";
+    expect(await broken('src/screens/probe.ts', code)).toContain('no-restricted-imports');
   });
 });
 

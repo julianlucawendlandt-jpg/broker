@@ -19,6 +19,22 @@ export function LoadFailure({ error }: { error: ApiError }) {
   return error.code === 'NOT_FOUND' ? <NotFound /> : <ProblemPanel error={error} />;
 }
 
+/** A 409 CONFLICT's toast: the server says what is in the way (builder spec 8). */
+export function conflictText(error: ApiError): string {
+  return error.detail ?? error.title;
+}
+
+/** The page of an adapter, at one version when given. */
+export function adapterPath(name: string, version?: string): string {
+  const page = `/adapters/${encodeURIComponent(name)}`;
+  return version === undefined ? page : `${page}?version=${encodeURIComponent(version)}`;
+}
+
+/** The editor of a draft. */
+export function draftPath(id: string): string {
+  return `/drafts/${encodeURIComponent(id)}`;
+}
+
 export function fmtTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);

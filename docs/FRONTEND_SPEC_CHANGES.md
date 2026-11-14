@@ -21,12 +21,15 @@ Each entry gives:
 - why it changed;
 - the code and tests it affects.
 
-Entries are in four groups:
+Entries are in five groups:
 
 - **A. Corrections.** The spec was wrong, contradicted itself, or could not be done as written.
 - **B. Additions.** The spec was silent or open, and a rule is added.
 - **C. Tests.**
 - **D. Repository integration** (section 11).
+- **E. Adapter builder.** The changes to *Adapter builder frontend: specification for TDD*
+  (Nov 14, 2026), the builder screens built on this app. Its backend additions BA-1 to BA-3
+  are logged with the API, as AC-46.
 
 ## Status (Nov 13, 2026)
 
@@ -610,3 +613,201 @@ Entries are in four groups:
   - `.dockerignore` contains `frontend/`; there is no Dockerfile.
   - `pyproject.toml` excludes `frontend` from the sdist (R-8). The wheel lists its packages
     explicitly.
+
+---
+
+## E. Adapter builder
+
+The builder spec's sections are cited as "builder 7.5" and so on. Its backend additions
+(section 10) are AC-46 in `docs/API_SPEC_CHANGES.md`.
+
+### E-1 The backend as it answers
+
+- **Section:** builder 2, 6.2, 7.9, 8.
+- **Was:**
+  - "`DRAFT_NOT_VALIDATED` (422) | publish";
+  - "`DEFINITION_MODIFIED` (422) | adapter detail, export";
+  - "`REQUEST_INVALID` (422) | bad file path or name";
+  - the Blank name rule "`^[a-z][a-z0-9_]*$`".
+- **Now:** as the service answers.
+  - Publishing a draft without a passing validation of its content is **409**
+    `DRAFT_NOT_VALIDATED`. `usePublishDraft` refetches the draft on it, and the publish bar's
+    line then says why.
+  - `DEFINITION_MODIFIED` is **500**. It shows as the ProblemPanel of the failed load, as
+    planned.
+  - A file path outside `adapter.yaml` and `logic/*.star` is **422 `SPEC_INVALID`**. The New
+    file dialog shows any refusal's detail under the field.
+  - The name rule is the server's, `^[a-z][a-z0-9_]{1,40}$`
+    (`data.adapters.utils.spec.NAME`): 2 to 41 characters. The client also refuses `new`,
+    which the server allows, because `/adapters/new` is a route (the spec's open point).
+    Code: `adapterNameError` in `domain/drafts.ts`.
+  - "Never validated" is a 409 `CONFLICT`, as the spec says.
+- **Why:** the spec's codes were guesses written before the backend existed.
+- **Tests:** CB-02's table uses the real statuses; the fake answers them too.
+
+### E-2 How a validation job ends
+
+- **Section:** builder 2, 5.4 (JP-02, JP-03), 7.7.
+- **Now:** what the service sends.
+  - **A failed validation** (a Starlark error in `build`, a failed check) ends with
+    `job.status SUCCEEDED`. The failure is in the report (`ok: false`, its problems), and
+    the stages after the failed one arrive as explicit `stage.finished SKIPPED` events.
+  - **`job.error` then `job.status FAILED`** happen only when the worker itself fails
+    (`LIMIT_EXCEEDED` 422, `WORKER_FAILED` 500). The stored report then has `stages: []` and
+    the error as its only problem.
+  - **No `QUEUED`.** A job starts at `RUNNING`.
+- **The domain:**
+  - JP-02 is read as two cases: the failed build (stages from the events and the report) and
+    the crashed job (the `job.error` Problem kept, the running stage `FAILED` at the terminal
+    status).
+  - JP-03: "exactly one stage `RUNNING`" holds while some stage is unfinished.
+- **The panel:** a crashed job's report lists no stages, so the Validation panel takes the
+  stage rows from the job it followed, and shows the problem under the stage that was
+  running. A report's problems show under the first `FAILED` stage, else after the stages.
+- **Tests:** JP-02, SC-19, the crashed-job screen test (`crashedLog` in
+  `test/tiny-builder.ts`).
+
+### E-3 Whether a draft can be published
+
+- **Section:** builder 5.1, 7.9.
+- **Now:** `publishState` decides in this order:
+  1. fast-check problems: `HAS_PROBLEMS`;
+  2. no validation: `NEVER_VALIDATED`;
+  3. a validation of other content: `STALE`;
+  4. else `READY` or `FAILED`, by the validation's `ok`.
+
+  Publish saves the open file first, then asks only if the newest cached draft is still
+  `READY`.
+- **Why:** the spec lists the five states but not which wins when several apply.
+- **Tests:** DR-03, SC-18, SC-21.
+
+### E-4 Hooks
+
+- **Section:** builder 6.2, 6.3.
+- **Now:**
+  - **`useJobProgress(draftId, jobId)`**, not `useJobProgress(jobId)`: the draft id names
+    what to refresh and what to poll. When the stream fails, the hook polls the draft until
+    its `last_validation.job_id` is the job's, then reports the job `SUCCEEDED`; the report
+    tells how it came out.
+  - **No `useAdapter`.** `AdapterDetail` reads `useAdapterVersions` alone: each version is a
+    full `AdapterInfo`, and the `?version=` select needs them all. The key
+    `['adapters', name]` stays; deleting a version removes it with its children.
+  - **`useImportAdapter`** does not invalidate the adapters: an import makes a draft, not a
+    published version.
+  - **Added:**
+    - `useDraftTexts(id, paths)`: the saved texts the outline and Go to definition read, on
+      the same query key as the editor's own read;
+    - `useLatestDraft(id)`: the cached draft at call time. After a flush, a handler reads the
+      content hash that was saved; its closure still holds the draft of its render.
+  - **`useEditorBuffer`** also returns `loadError`, why the file could not be read.
+  - **A failed save is not retried by the autosave.** Its text waits for the next edit or
+    `flush()` (spec: "the next edit or flush() tries again").
+- **Tests:** HK-07 to HK-14.
+
+### E-5 Routes, files and libraries
+
+- **Section:** builder 3, 7.1.
+- **Now:**
+  - **Lazy routes** use the data router's `lazy` route property, not `React.lazy`: no
+    Suspense fallback, and load errors reach the route's error element. All four builder
+    routes are lazy; `AdapterList`, `NewDraft` and `AdapterDetail` load without CodeMirror.
+  - **Files beyond the spec's list:**
+    - `screens/builder/Outline.tsx` (the outline) and `screens/builder/problems.tsx` (the
+      problem list of the three panels);
+    - `screens/adapters/ImportZip.tsx`, shared by the list and New adapter;
+    - `screens/QcBlock.tsx`, the quality-control block taken out of `DatasetDetail` (the spec
+      asks for it "reused as a component");
+    - `ui/FolderPicker.tsx`, the drop zone and folder picker taken out of `AddDataset`
+      (`NO_MANIFEST` moved to `domain/upload.ts`, with `folderFiles`; `AddDataset` still
+      exports it);
+    - `ui/Facts.tsx` (a definition list) and `UploadProgress` in `ui/feedback.tsx`;
+    - chips: `PublishChip`, `KindChip`, `StageChip`, `CheckChip`, `StaleChip`.
+  - **`@codemirror/search` 6.7.2** is a dependency beyond the spec's list: search is one of the
+    editor's listed features, and lives in that package.
+  - **`ProblemPanel`** takes an optional `hint` and `onLocation`; a Problem's location shows
+    as a link to its line.
+- **Tests:** SB-04, SB-05, the component tests in `test/ui/components.test.tsx`.
+
+### E-6 Screen details the spec left open
+
+- **Section:** builder 7.2 to 7.9.
+- **Now:**
+  - **New version of** lists the **stored** adapters only. A built-in has no stored
+    definition to copy, and its name is reserved (the server refuses both). The base is the
+    adapter's latest version.
+  - **A taken version.** **Use \<next>** offers the next patch after the typed version and
+    the published ones. It is hidden for a built-in name, where no version is free.
+  - **AdapterDetail's settings** are a table of name, type and default, like the parameters.
+  - **Validate** saves the open file, opens the Validation panel, then starts the job.
+  - **A 409 on Validate.** With BA-1 the refetched draft names the running job, which the
+    panel then follows; the spec's fallback, "else ... polls the draft", reduces to the note
+    "A validation is already running."
+  - **The report's time** is `last_validation.finished_at`: the report has none.
+  - **Warnings** show the server's message on hover.
+  - **Markers.** Problems with a location in the open file mark their line (a highlight with
+    the message as its title). The locations are those of AC-46: Starlark errors only.
+  - **Preview.** A request remembers the content hash saved by its flush; when the draft's
+    hash differs, the result is marked stale and offers Preview again.
+  - **Leaving.** The blocker asks only for a change of path, so switching files or panels
+    (search parameters) never asks. Publishing and deleting the draft navigate without asking.
+  - **Deleting the open logic file** first saves what can be saved and opens `adapter.yaml`, so
+    no save of the deleted file can recreate it.
+  - **Save status texts:** Loading…, Saving…, Saved, Unsaved, Save failed. The job's line
+    follows in the same live region: "Validating: build", then "Validation finished".
+- **Tests:** SC-11 to SC-23 and the extra screen tests (E-7).
+
+### E-7 Tests
+
+- **Section:** builder 9.
+- **Now:**
+  - **Where they are:**
+    - `test/api/builder-contract.test.ts` (CB-01 to CB-03, CB-05);
+    - `test/api/upload.test.ts` (CB-04), `test/api/events.test.ts` (JE);
+    - `test/domain/builder.test.ts` (DR, SV, YA, JP, VA, PV, BF);
+    - `test/state/builder-hooks.test.tsx` (HK-07 to HK-14);
+    - `test/screens/adapters.test.tsx` (SC-11 to SC-15) and `test/screens/builder.test.tsx`
+      (SC-16 to SC-23);
+    - `test/lint/boundaries.test.ts` (SB-04) and `test/lint/bundle.test.ts` (SB-05);
+    - `e2e/builder.spec.ts` (E2E-06 to E2E-08).
+  - **Added beyond section 9:**
+    - the adapter name rule;
+    - `folderFiles`;
+    - a crashed job;
+    - a failed save cancelling a file switch;
+    - the outline and Go to definition;
+    - deleting a draft from the editor;
+    - an unknown draft, version or file;
+    - the DatasetDetail adapter link;
+    - the CodeEditor component.
+  - **Fixtures:**
+    - captured by `npm run fixtures` into `test/fixtures/tiny_builder/`, typed in
+      `test/tiny-builder.ts`;
+    - ids are normalised (`draft_000000000001` …, `job_000000000001` …);
+    - timestamps with a `+00:00` offset are normalised too.
+  - **The fake:**
+    - drafts, jobs and stored adapters;
+    - controls `addDraft`, `addStored`, `setFastProblems`, `scriptNextJob`, `advanceJob`;
+    - `failStream` also ends a job's stream;
+    - it answers publishing as the service does (409, E-1).
+  - **SB-04** is the `@typescript-eslint/no-restricted-imports` rule (`libraries` in
+    `eslint.config.js`). The base rule already carries the SB-02 patterns, and one rule's
+    options would replace the other's.
+  - **SB-05** builds the app in memory (`vite build`, `write: false`) and reads the entry
+    chunk's module list. It also checks that a lazy chunk holds `@codemirror/view`.
+  - **CodeMirror in jsdom.** It works without layout, except for `Range.getClientRects` and
+    `getBoundingClientRect` when it scrolls to a line. `test/setup-dom.ts` stubs them.
+  - **Typing.** The screen tests change the editor's text through its `EditorView`
+    (`EditorView.findFromDOM`), as typing would. Synthetic key events do not edit a
+    contenteditable in jsdom.
+  - **E2E fixture manifests.** A fixture's manifest must name the adapter being validated,
+    because the build resolves the adapter by that name. TinyMPRA's manifest names the
+    built-in `mpra_polysome`. `tinyMpraNaming` in `e2e/support.ts` therefore writes a copy
+    that names `mpra_polysome_stored`, pinned with `adapter_version` for the dataset.
+  - **E2E-06** publishes the zip's own version, 1.0.0, after the cleanup has removed every
+    published version of `mpra_polysome_stored`.
+  - **E2E-08** publishes through the API (E2E-06 covers doing it in the app). It runs the
+    built-in dataset through the API and the stored one in the app, then compares the labels
+    per hypothesis. TinyMPRA's manifest chooses no hypotheses: the API run then takes them
+    all, and the run form, which asks for at least one, gets them all checked.
+  - **Cleanup:** `deleteBuilderState` deletes every dataset, every draft and every published
+    version of the test adapter, before each builder test and after the file.
