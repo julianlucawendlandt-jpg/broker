@@ -775,9 +775,12 @@ earlier version claimed:
   | `models/utils/layout.py` | `_IdentityLRU`, `Layout`, `layout`, `view_layout`, the layout memo |
   | `models/utils/design.py` | `DesignMatrix`, `design_matrix`, `release_designs`, the design memo, `_RowPattern`, `PAIR_LIMIT` |
   | `models/utils/likelihood.py` | `conditional_logp`, `loglik_binned`, `fisher_information`, `_Terms` |
-  | `models/utils/optimization.py` | `penalized_objective`, `newton_solve`, `LINE_SEARCH_SLACK`, the convergence check |
+  | `models/utils/optimization.py` | the GLM's penalised objective, `newton_solve`, `LINE_SEARCH_SLACK`, the convergence check |
 
   Earlier entries name these as `models.<name>`. The private ones now live at the paths above.
+- **Removed:** `penalized_objective(beta, X, seg, y, bin_of, prior_sd)` and its helper
+  `_layout_from_bins`. Since the core was first written, nothing (no code, test or spec change)
+  has called them: `GLM.fit` builds its objective with `_glm_objective` on the view's layout.
 - **Tests:** the two tests that reach private names import them from their module:
   - `test_cr1_multi_categorical.py::test_cr1_05_sparse_gram_equals_pair_gram` uses
     `design._RowPattern` and patches `design.PAIR_LIMIT`;

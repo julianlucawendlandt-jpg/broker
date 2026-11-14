@@ -12,9 +12,9 @@ from .models import (GLM, FitCache, Fixed, FixedFit, FittedModel, GLMFit, Mechan
 from .utils.design import DesignMatrix, design_matrix, release_designs
 from .utils.layout import Layout, layout, view_layout
 from .utils.likelihood import conditional_logp, fisher_information, loglik_binned
-from .utils.optimization import newton_solve, penalized_objective
+from .utils.optimization import newton_solve
 
-__all__ = ["GLM", "DesignMatrix", "FitCache", "Fixed", "FixedFit", "FittedModel", "GLMFit",
+__all__ = ["GLM", "DesignMatrix", "FitCache", "FittedModel", "Fixed", "FixedFit", "GLMFit",
            "Layout", "Mechanistic", "MechanisticFit", "conditional_logp", "design_matrix",
            "fisher_information", "layout", "loglik_binned", "model_key", "newton_solve",
-           "penalized_objective", "release_designs", "view_layout"]
+           "release_designs", "view_layout"]

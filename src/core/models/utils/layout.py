@@ -107,14 +107,3 @@ def view_layout(view: View) -> tuple[Layout, np.ndarray]:
     """The layout of a view and its position counts per row."""
     lay = layout(view.dataset, view.unit_ids, view.bin_map)
     return lay, view.row_counts(lay.ds_rows).astype(np.float64)
-
-
-def _layout_from_bins(seg: np.ndarray, bin_of: np.ndarray) -> Layout:
-    """A Layout for rows given only their unit and global bin (both contiguous)."""
-    n_units = int(seg.max()) + 1 if len(seg) else 0
-    n_bins = int(bin_of.max()) + 1 if len(bin_of) else 0
-    bin_unit = np.zeros(n_bins, dtype=np.int64)
-    bin_unit[bin_of] = seg
-    return Layout(seg=seg, pos=np.zeros_like(seg), bins=bin_of, bin_unit=bin_unit,
-                  n_units=n_units, n_bins=n_bins, starts=_first_rows(seg),
-                  bin_starts=_first_rows(bin_of), ds_rows=np.zeros_like(seg))

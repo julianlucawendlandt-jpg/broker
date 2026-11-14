@@ -10,16 +10,9 @@ from scipy import sparse
 
 from ...types import FitDidNotConverge
 from .design import _RowPattern
-from .layout import Layout, _layout_from_bins
+from .layout import Layout
 from .likelihood import _Terms
 
-
-def penalized_objective(beta: np.ndarray, X: Any, seg: np.ndarray, y: np.ndarray,
-                        bin_of: np.ndarray, prior_sd: float) -> tuple[float, np.ndarray,
-                                                                      np.ndarray]:
-    """(value, gradient, information) with value = -LL/N + beta'beta / (2 prior_sd^2 N)."""
-    return _glm_objective(X, _layout_from_bins(np.asarray(seg), np.asarray(bin_of)),
-                          np.asarray(y, dtype=np.float64), prior_sd)(beta)
 
 
 def _glm_objective(X: Any, lay: Layout, y: np.ndarray, prior_sd: float,
