@@ -265,6 +265,8 @@ def _router(config: ServiceConfig, registry: Registry, jobs: JobManager,
 
     # --- Service and adapters ------------------------------------------------------------------
 
+    # TODO refactor this gigantic mess
+
     @router.get("/health", response_model=m.Health)
     def health() -> m.Health:
         return m.Health(api_version=__version__, core_version=core.__version__,
