@@ -6,7 +6,11 @@ module imports only from layers below it, and from the core only `core.types` an
 
 API spec CT-03 (docs/API_SPEC_CHANGES.md): the core and the data module import neither the
 service nor its web libraries; each service module imports only from layers below it, and from
-the core and the data module only public names."""
+the core and the data module only public names.
+
+Adapter builder spec section 2 (docs/ADAPTER_BUILDER_SPEC_CHANGES.md): `adapters.utils` imports
+neither `load` nor `build`, `load` never imports `build`, nothing under `data.adapters` starts a
+process, and nothing outside `data.adapters.utils` imports `starlark`."""
 from __future__ import annotations
 
 import ast
@@ -16,7 +20,12 @@ SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 
 LAYER = {"contracts": 0, "manifest": 1, "counts": 1, "featurekit": 1, "qc": 1,
          "adapters.base": 2, "adapters.ribo": 2, "adapters.mpra": 2, "adapters": 2,
-         "assemble": 3, "conformance": 3, "specs": 4, "export": 5, "store": 6, "pipeline": 6}
+         **{f"adapters.utils{m}": 2 for m in ("", ".errors", ".tables", ".spec", ".definition",
+                                              ".builtins", ".starlark_rt")},
+         **{f"adapters.load{m}": 2 for m in ("", ".adapter", ".repository")},
+         "assemble": 3, "conformance": 3, "specs": 4,
+         **{f"adapters.build{m}": 4 for m in ("", ".drafts", ".validate", ".preview", ".publish")},
+         "export": 5, "store": 6, "pipeline": 6}
 CORE_ALLOWED = {"core.types", "core.rng"}
 CORE_EXTRA = {"pipeline": {"core.planner"}, "export": {"core"}}
 # manifest.load reads the adapter registry inside the function (DS-02), never at import time.
@@ -86,6 +95,26 @@ def test_data_layers_import_downward():
                 if LAYER[target] > LAYER[short] and not (
                         (short, target.split(".")[0]) in LAZY_UPWARD and not top):
                     bad.append((short, name))
+    assert bad == []
+
+
+def test_adapter_subpackages_follow_the_import_rules():
+    """utils imports neither load nor build; load never imports build; nothing under
+    data.adapters starts a process; only data.adapters.utils imports starlark."""
+    forbidden = {"data.adapters.utils": ("data.adapters.load", "data.adapters.build"),
+                 "data.adapters.load": ("data.adapters.build",)}
+    processes = ("multiprocessing", "subprocess", "concurrent")
+    bad = []
+    for pkg in ("core", "data", "service"):
+        for path, rel, package in _modules(pkg):
+            for name, _ in _imports(path, package):
+                root = name.split(".")[0]
+                if root == "starlark" and not rel.startswith("data.adapters.utils."):
+                    bad.append((rel, name))
+                if root in processes and rel.startswith("data.adapters."):
+                    bad.append((rel, name))
+                bad += [(rel, name) for sub, banned in forbidden.items()
+                        if rel.startswith(sub + ".") and name.startswith(banned)]
     assert bad == []
 
 

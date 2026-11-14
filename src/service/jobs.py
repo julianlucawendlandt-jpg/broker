@@ -1,4 +1,5 @@
-"""Layer 2: the run queue, the executors and cancellation.
+"""Layer 2: the run queue, the executors and cancellation; isolated workers for stored adapters
+and the builder's validation jobs (docs/ADAPTER_BUILDER_SPEC_CHANGES.md).
 
 One FIFO queue; at most `max_concurrent` runs are RUNNING. Status changes happen under the
 registry lock together with their `run.status` event: QUEUED -> RUNNING -> SUCCEEDED, FAILED or
@@ -8,23 +9,40 @@ An executor starts a job and reports back through two callbacks, `on_event(name,
 `on_done(results, problem)`. `ProcessExecutor` (default) runs it in a child process and can
 cancel it by terminating the process; `InlineExecutor` runs it in a thread (tests) and cannot
 cancel a running job.
+
+`run_isolated` runs one task of `runner.TASKS` (a build, validation, preview or hook call of a
+stored adapter) in a fresh process under WorkerLimits and returns its result; the child's own
+exception is re-raised here unchanged. Limits apply to the task, not to the interpreter's
+start-up: the parent takes the child's CPU time and resident memory when it reports ready and
+polls them every POLL_SECONDS (psutil, on every platform); on POSIX the child also sets
+RLIMIT_CPU and RLIMIT_AS. A breach kills the child: LimitExceeded. A child that exits without a
+result: WorkerFailed with the tail of its stderr.
 """
 from __future__ import annotations
 
 import collections
 import multiprocessing
+import os
+import pickle
 import queue
+import signal
+import tempfile
 import threading
+import time
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
+
+import psutil
 
 from core.types import AnalysisSpec, ReplicatedCounts
 from data import export
 
 from . import convert, runner
 from . import models as m
-from .errors import Conflict
-from .registry import Registry, RunEntry, now
+from .config import ServiceConfig
+from .errors import Conflict, LimitExceeded, WorkerFailed
+from .registry import JobEntry, Registry, RunEntry, now
 
 OnEvent = Callable[[str, Mapping[str, Any]], None]
 OnDone = Callable[[list | None, m.Problem | None], None]
@@ -241,3 +259,188 @@ class JobManager:
         for handle in handles:
             if handle is not None:
                 handle.cancel()
+
+
+# --- Isolated workers (adapter builder spec section 6) -----------------------------------------
+
+STDERR_TAIL = 4096
+
+
+@dataclass(frozen=True)
+class WorkerLimits:
+    cpu_seconds: float = 600.0
+    memory_mb: float = 4096.0
+    wall_seconds: float = 900.0
+    max_result_mb: float = 2048.0
+
+    @classmethod
+    def of(cls, config: ServiceConfig) -> WorkerLimits:
+        return cls(cpu_seconds=config.worker_cpu_seconds, memory_mb=config.worker_memory_mb,
+                   wall_seconds=config.worker_wall_seconds,
+                   max_result_mb=config.worker_max_result_mb)
+
+
+def _tail(path: str) -> str:
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(max(0, os.path.getsize(path) - STDERR_TAIL))
+            return fh.read().decode("utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def _drain(q: Any, on_event: OnEvent | None, ready: list[bool]) -> None:
+    while True:
+        try:
+            item = q.get_nowait()
+        except (queue.Empty, OSError, EOFError, ValueError):
+            return
+        if item[0] == "ready":
+            ready[0] = True
+        elif on_event is not None:
+            on_event(item[1], item[2])
+
+
+def run_isolated(task: str, payload: Mapping[str, Any], limits: WorkerLimits = WorkerLimits(),
+                 on_event: OnEvent | None = None) -> Any:
+    """The result of `runner.TASKS[task](payload, emit)` run in a fresh spawned process (a
+    "module:function" task for tests). Events the task emits reach `on_event` while it runs.
+    LimitExceeded (kind CPU, MEMORY or WALL; a result above max_result_mb counts as MEMORY),
+    WorkerFailed for an exit without a result, or the task's own exception."""
+    context = multiprocessing.get_context("spawn")
+    with tempfile.TemporaryDirectory(prefix="worker-") as tmp:
+        result_path = os.path.join(tmp, "result.pickle")
+        stderr_path = os.path.join(tmp, "stderr.txt")
+        q = context.Queue()
+        process = context.Process(target=runner.worker, name="service-worker", daemon=True,
+                                  args=(task, dict(payload), limits, result_path, stderr_path, q))
+        process.start()
+        start, ready, baseline, breach = time.monotonic(), [False], None, None
+        try:
+            child = psutil.Process(process.pid)
+            while process.is_alive():
+                process.join(POLL_SECONDS)
+                _drain(q, on_event, ready)
+                if not process.is_alive():
+                    break
+                wall = time.monotonic() - start
+                if wall > limits.wall_seconds:
+                    breach = ("WALL", limits.wall_seconds, wall)
+                    break
+                if not ready[0]:
+                    continue
+                try:
+                    cpu = sum(child.cpu_times()[:2])
+                    rss = child.memory_info().rss / 2 ** 20
+                except psutil.Error:          # exited between the checks
+                    continue
+                if baseline is None:
+                    baseline = (cpu, rss)
+                elif cpu - baseline[0] > limits.cpu_seconds:
+                    breach = ("CPU", limits.cpu_seconds, cpu - baseline[0])
+                    break
+                elif rss - baseline[1] > limits.memory_mb:
+                    breach = ("MEMORY", limits.memory_mb, rss - baseline[1])
+                    break
+        except psutil.NoSuchProcess:
+            pass                                # exited before the watchdog started
+        finally:
+            if process.is_alive():
+                process.kill()
+            process.join()
+            _drain(q, on_event, ready)
+            q.close()
+        if breach is not None:
+            raise LimitExceeded(*breach, what=f"the {task} worker")
+        if not os.path.exists(result_path):
+            code = process.exitcode
+            if os.name == "posix" and code == -getattr(signal, "SIGXCPU", 0):
+                raise LimitExceeded("CPU", limits.cpu_seconds, limits.cpu_seconds,
+                                    what=f"the {task} worker")
+            raise WorkerFailed(code, _tail(stderr_path))
+        with open(result_path, "rb") as fh:
+            out = pickle.load(fh)
+    if out[0] == "ok":
+        return out[1]
+    if out[0] == "limit":
+        kind, used = out[1], out[2]
+        if kind == "RESULT":
+            raise LimitExceeded("MEMORY", limits.max_result_mb, used,
+                                what=f"the {task} worker's result")
+        raise LimitExceeded(kind, limits.memory_mb, limits.memory_mb if used is None else used,
+                            what=f"the {task} worker")
+    raise out[1]
+
+
+def isolated_hooks(limits: WorkerLimits) -> Callable[..., list]:
+    """A load.adapter.HookCaller that calls Starlark hooks in a worker (the service never
+    loads Starlark itself)."""
+    def call(definition: Any, params: Mapping[str, Any], fn: str, args: Sequence[Any],
+             ids: Sequence[str] | None, arity: int) -> list:
+        return run_isolated("hooks", {"root": definition.root,
+                                      "definition_hash": definition.definition_hash,
+                                      "params": dict(params), "fn": fn, "args": list(args),
+                                      "ids": None if ids is None else list(ids),
+                                      "arity": arity}, limits)
+    return call
+
+
+# --- Builder jobs ------------------------------------------------------------------------------
+
+class BuilderJobs:
+    """Validation jobs (kind "validate"): at most one per draft, each run by a thread of this
+    process that waits for its worker. Events: job.status, stage.finished, check.finished,
+    job.error; the report is stored with the draft (`save_validation`)."""
+
+    def __init__(self, registry: Registry, drafts: Any, home: str, limits: WorkerLimits,
+                 run: Callable[..., Any] = run_isolated):
+        self.registry, self.drafts, self.home = registry, drafts, home
+        self.limits, self._run = limits, run
+
+    def _status(self, entry: JobEntry, status: str) -> None:
+        entry.status = status
+        entry.events.append("job.status", m.EventJobStatus(status=status).model_dump())
+        if status in m.TERMINAL:
+            entry.events.close()
+
+    def validate(self, draft_id: str) -> str:
+        """Start validating a draft; the job id. DraftNotFound for an unknown draft, Conflict
+        while another job of the draft runs."""
+        draft = self.drafts.get(draft_id)
+        with self.registry.lock:
+            busy = self.registry.active_job(draft_id)
+            if busy is not None:
+                raise Conflict(f"draft {draft_id!r} has a running job {busy.id!r}")
+            entry = JobEntry(id=self.registry.new_id("job_"), kind="validate", draft=draft_id)
+            self.registry.add_job(entry)
+            self._status(entry, "RUNNING")
+        threading.Thread(target=self._work, args=(entry, draft), name="service-builder-job",
+                         daemon=True).start()
+        return entry.id
+
+    def _work(self, entry: JobEntry, draft: Any) -> None:
+        def event(name: str, data: Mapping[str, Any]) -> None:
+            with self.registry.lock:
+                entry.events.append(name, data)
+
+        payload = {"draft_dir": self.drafts.path(draft.id), "name": draft.name,
+                   "version": draft.version, "home": self.home}
+        problem = None
+        try:
+            report = convert.validation_report(
+                self._run("validate", payload, self.limits, on_event=event))
+        except Exception as exc:            # noqa: BLE001 - the worker failed: a failed report
+            problem = convert.problem(exc)
+            report = m.ValidationReport(content_hash=draft.content_hash, ok=False,
+                                        problems=[problem], warnings=[], stages=[],
+                                        conformance=[], dataset=None, qc=None)
+        try:
+            self.drafts.save_validation(draft.id, job_id=entry.id,
+                                        content_hash=report.content_hash, ok=report.ok,
+                                        report=report.model_dump())
+        except Exception as exc:            # noqa: BLE001 - e.g. the draft was deleted
+            problem = problem or convert.problem(exc)
+        with self.registry.lock:
+            if problem is not None:
+                entry.events.append("job.error", problem.model_dump())
+            self._status(entry, "FAILED" if problem is not None else "SUCCEEDED")

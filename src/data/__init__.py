@@ -8,9 +8,11 @@ Layers (each imports only from layers below it, and from `core.types` / `core.rn
 
     0 contracts
     1 manifest, counts, featurekit, qc
-    2 adapters.base, adapters.ribo
+    2 adapters.base, adapters.ribo, adapters.mpra, adapters.utils (stored-adapter specs,
+      definitions, the Starlark runtime), adapters.load (stored adapters: SpecAdapter and
+      the repository)
     3 assemble, conformance
-    4 specs
+    4 specs, adapters.build (drafts, validation, previews, publishing)
     5 export
     6 store, pipeline (the only module that calls `core.planner.run`)
 

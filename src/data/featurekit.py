@@ -1,13 +1,19 @@
 """Layer 1: helpers every adapter uses to encode sequences, build core Features, standardise
 continuous columns, derive stratum codes and plant effects. Per-unit inputs are sequences of
-arrays, one per unit."""
+arrays, one per unit.
+
+The helpers for unit-level properties crossed with the position (`window_codes`, `crossed`,
+`by_fraction`, `trend_plant`) and the sequence hashes came from the MPRA adapter; stored adapters
+use them too (docs/ADAPTER_BUILDER_SPEC_CHANGES.md, AB-05)."""
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
 
+from core import rng
 from core.types import Feature
 
 from .contracts import ContractViolation
@@ -19,6 +25,70 @@ STOP_CODONS = ("TAA", "TAG", "TGA")
 def encode(seq: str) -> np.ndarray:
     """Base codes: A 0, C 1, G 2, T 3, anything else -1."""
     return np.array([BASES.get(c, -1) for c in seq], dtype=np.int64)
+
+
+def gc_fraction(seq: str) -> float:
+    """The share of G and C among all characters; 0.0 for an empty sequence."""
+    return float(np.isin(encode(seq), (1, 2)).mean()) if seq else 0.0
+
+
+def fold_mfe(seq: str) -> float:
+    """Minimum free energy (kcal/mol) of the sequence folded alone, T read as U (ViennaRNA,
+    imported here, so only when used)."""
+    import RNA
+    return float(RNA.fold(seq.replace("T", "U"))[1])
+
+
+# --- Sequence hashes ---------------------------------------------------------------------------
+
+def hash64(purpose: str, seq: str) -> int:
+    """64-bit BLAKE2b of the sequence's UTF-8 bytes, personalised by `purpose` (at most 16 ASCII
+    bytes), little-endian. Not rng.stable_hash, whose JSON encoding of the keys makes it about
+    five times slower."""
+    digest = hashlib.blake2b(seq.encode("utf-8"), digest_size=8,
+                             person=purpose.encode("ascii")).digest()
+    return int.from_bytes(digest, "little")
+
+
+def hash_bucket(purpose: str, seq: str, n: int) -> str:
+    """"g" + hash64(purpose, seq) mod n, zero-padded to the digits of n - 1."""
+    width = len(str(n - 1))
+    return f"g{hash64(purpose, seq) % n:0{width}d}"
+
+
+# --- Unit-level properties crossed with the position -------------------------------------------
+
+def window_codes(seq: str, width: int, last: bool = True) -> np.ndarray:
+    """Codes of the last (or, with last False, the first) `width` bases: 4 j + base for the j-th
+    of them, -1 for an unknown base or where the sequence is shorter than the window."""
+    x = encode(seq)
+    x = x[-width:] if last else x[:width]
+    pad = np.full(width - len(x), -1, dtype=np.int64)
+    x = np.concatenate([pad, x] if last else [x, pad])
+    return np.where(x >= 0, 4 * np.arange(width) + x, -1)
+
+
+def crossed(codes: Sequence[np.ndarray], n_codes: int, n_positions: int,
+            unit_ids: Sequence[str]) -> Feature:
+    """Unit-level codes (one array of m codes per unit) crossed with the position: level
+    code * P + position, -1 for a code of -1. CATEGORICAL for m = 1, else MULTI_CATEGORICAL
+    with (P, m) values."""
+    f = np.arange(n_positions)[:, None]
+    values = [np.where(np.asarray(c)[None, :] >= 0, np.asarray(c)[None, :] * n_positions + f, -1)
+              for c in codes]
+    levels = n_codes * n_positions
+    if values and values[0].shape[1] == 1:
+        return categorical([v[:, 0] for v in values], levels, unit_ids)
+    return multi_categorical(values, levels, unit_ids)
+
+
+def by_fraction(values: Sequence[float], n_positions: int, unit_ids: Sequence[str],
+                standardise: bool = True) -> Feature:
+    """A continuous unit-level property (standardised over the units unless `standardise` is
+    False) as CONTINUOUS(P): row f holds the value in column f."""
+    v = np.asarray(values, dtype=np.float64)
+    z = standardize([v])[0][0] if standardise else v
+    return continuous([x * np.eye(n_positions) for x in z], unit_ids)
 
 
 def _name(unit_ids: Sequence[str] | None, k: int) -> str:
@@ -168,3 +238,28 @@ def scale_effect(feature: Feature, coefficients: Any, delta: float) -> np.ndarra
     sd = float(effect.std()) if len(effect) else 0.0
     constant = sd <= 1e-12 * max(1.0, float(np.abs(effect).max(initial=0.0)))   # rounding only
     return np.zeros_like(b) if constant else b * (float(delta) / sd)
+
+
+def trend_plant(name: str, components: Sequence[str]):
+    """The plant (ds, delta) -> {component: coefficients} of a shift of the reads towards the
+    higher positions, for features crossed with the position. Per component, column
+    (code, f) gets s_code * (f - (P - 1) / 2), with P the length of the first unit; s = 1 for a
+    single code, else one standard normal value per code from derive(0, "plant", name,
+    component), centred within each group of 4 consecutive codes (the 4 bases of a window
+    position) when the number of codes is a multiple of 4, else over all codes; scaled to a
+    log-rate with population sd delta (scale_effect)."""
+    def plant(ds: Any, delta: float) -> dict[str, np.ndarray]:
+        P = ds.units[0].length if ds.units else 1
+        trend = np.arange(P) - (P - 1) / 2
+        out = {}
+        for c in components:
+            f = ds.feature(c)
+            n_codes = f.n_columns // P
+            s = np.ones(1)
+            if n_codes > 1:
+                g = rng.derive(0, "plant", name, c).standard_normal(n_codes)
+                g = g.reshape(-1, 4) if n_codes % 4 == 0 else g.reshape(1, -1)
+                s = (g - g.mean(axis=1, keepdims=True)).ravel()
+            out[c] = scale_effect(f, np.kron(s, trend), delta)
+        return out
+    return plant

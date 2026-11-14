@@ -1,6 +1,7 @@
 # Dependencies are managed with uv; uv.lock pins every version for every platform.
 #
-#   uv sync                     core, data, service, ViennaRNA and the dev tools (default)
+#   uv sync                     core, data, stored adapters, service, ViennaRNA and the dev
+#                               tools (default)
 #   uv run pytest               the fast test suite
 #   uv run analysis-service     the HTTP API (python -m service)
 #   uv sync --extra legacy      also torch and psutil, for src/analysis and src/model
@@ -22,6 +23,11 @@ service = [                    # src/service: the HTTP API for the frontend
     "pydantic>=2.13,<2.14",
     "uvicorn>=0.46,<0.47",
     "python-multipart>=0.0.20,<0.1",
+    "psutil>=7.2,<8",          # worker limit watchdog (service.jobs.run_isolated)
+]
+stored = [                     # stored adapters: adapter.yaml + Starlark (data.adapters.utils)
+    "starlark-pyo3>=2026.1.3,<2027",
+    "pyyaml>=6.0,<7",
 ]
 vienna = [                     # ribo adapter, structure = "vienna" (imported only when used)
     "ViennaRNA>=2.7",
@@ -37,7 +43,7 @@ analysis-pipeline = "data.pipeline:main"
 
 [dependency-groups]
 dev = [
-    "recoverability[service,vienna]",
+    "recoverability[service,stored,vienna]",
     "pytest>=8",
     "pytest-cov>=5",
     "httpx>=0.28,<0.29",       # fastapi.testclient

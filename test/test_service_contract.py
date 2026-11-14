@@ -19,8 +19,8 @@ CONTRACT = os.path.join(ROOT, "frontend", "openapi.json")
 # Section 6 of the API spec: (method, path) -> (success status, response schema or media type).
 ENDPOINTS = {
     ("get", "/health"): ("200", "Health"),
-    ("get", "/adapters"): ("200", "[AdapterInfo]"),
-    ("get", "/adapters/{name}"): ("200", "AdapterInfo"),
+    ("get", "/adapters"): ("200", "[StoredAdapterInfo]"),
+    ("get", "/adapters/{name}"): ("200", "StoredAdapterInfo"),
     ("post", "/datasets"): ("201", "Dataset"),
     ("post", "/datasets/upload"): ("201", "Dataset"),
     ("get", "/datasets"): ("200", "[Dataset]"),
@@ -37,10 +37,31 @@ ENDPOINTS = {
     ("get", "/runs/{run_id}/tables/{name}"): ("200", "TablePage"),
     ("get", "/runs/{run_id}/tables/{name}.tsv"): ("200", "text/tab-separated-values"),
     ("get", "/runs/{run_id}/record"): ("200", "object"),
+    # adapter builder spec section 8.2 (docs/ADAPTER_BUILDER_SPEC_CHANGES.md)
+    ("post", "/adapter-drafts"): ("201", "DraftInfo"),
+    ("get", "/adapter-drafts"): ("200", "[DraftInfo]"),
+    ("get", "/adapter-drafts/{draft_id}"): ("200", "DraftInfo"),
+    ("delete", "/adapter-drafts/{draft_id}"): ("204", None),
+    ("get", "/adapter-drafts/{draft_id}/files/{path}"): ("200", "FileContent"),
+    ("put", "/adapter-drafts/{draft_id}/files/{path}"): ("200", "DraftInfo"),
+    ("delete", "/adapter-drafts/{draft_id}/files/{path}"): ("200", "DraftInfo"),
+    ("post", "/adapter-drafts/{draft_id}/fixture"): ("200", "DraftInfo"),
+    ("post", "/adapter-drafts/{draft_id}/validate"): ("202", "JobRef"),
+    ("get", "/adapter-drafts/{draft_id}/validation"): ("200", "ValidationReport"),
+    ("post", "/adapter-drafts/{draft_id}/preview"): ("200", "FeaturePreview"),
+    ("post", "/adapter-drafts/{draft_id}/publish"): ("201", "StoredAdapterInfo"),
+    ("get", "/jobs/{job_id}/events"): ("200", "text/event-stream"),
+    ("get", "/adapters/{name}/versions"): ("200", "[StoredAdapterInfo]"),
+    ("get", "/adapters/{name}/{version}/export"): ("200", "application/zip"),
+    ("post", "/adapters/import"): ("201", "DraftInfo"),
+    ("delete", "/adapters/{name}/{version}"): ("204", None),
 }
 REQUEST_BODIES = {("post", "/datasets"): "RegisterDataset",
                   ("post", "/datasets/{dataset_id}/preview"): "AnalysisSettings",
-                  ("post", "/runs"): "CreateRun"}
+                  ("post", "/runs"): "CreateRun",
+                  ("post", "/adapter-drafts"): "CreateDraft",
+                  ("put", "/adapter-drafts/{draft_id}/files/{path}"): "WriteFile",
+                  ("post", "/adapter-drafts/{draft_id}/preview"): "PreviewRequest"}
 
 
 @pytest.fixture(scope="module")
@@ -88,18 +109,20 @@ def test_ct02_every_endpoint_with_its_response_model(schema):
     for (method, path), model in REQUEST_BODIES.items():
         body = schema["paths"][API_PREFIX + path][method]["requestBody"]
         assert body["content"]["application/json"]["schema"] == _ref(model)
-    upload = schema["paths"][API_PREFIX + "/datasets/upload"]["post"]["requestBody"]
-    assert "multipart/form-data" in upload["content"]
+    for path in ("/datasets/upload", "/adapter-drafts/{draft_id}/fixture", "/adapters/import"):
+        upload = schema["paths"][API_PREFIX + path]["post"]["requestBody"]
+        assert "multipart/form-data" in upload["content"], path
 
 
 def test_ct02_event_schemas(schema):
     schemas = schema["components"]["schemas"]
-    for name, cls in m.EVENTS.items():
+    for name, cls in {**m.EVENTS, **m.JOB_EVENTS}.items():
         assert cls.__name__ in schemas, name
         assert set(schemas[cls.__name__]["properties"]) == set(cls.model_fields)
     assert set(m.EVENTS) == {"run.status", "task.finished", "spec.finished", "run.error"}
     assert [m.EVENTS[n].__name__ for n in sorted(m.EVENTS)] == [
         "EventRunError", "EventRunStatus", "EventSpecFinished", "EventTaskFinished"]
+    assert set(m.JOB_EVENTS) == {"job.status", "stage.finished", "check.finished", "job.error"}
 
 
 def _enum(alias):

@@ -38,6 +38,15 @@ def wait(c: TestClient, run_id: str, until: tuple[str, ...] = TERMINAL,
         time.sleep(0.02)
 
 
+def problem(response: Any, status: int, code: str) -> dict:
+    """The body of an error response, after checking its status, code and envelope."""
+    assert response.status_code == status, response.text
+    body = response.json()
+    assert (body["status"], body["code"]) == (status, code)
+    assert set(body) == {"type", "title", "status", "code", "detail", "problems"}
+    return body
+
+
 def parse_sse(text: str) -> list[tuple[int, str, str]]:
     """(id, event, data) of every event in a server-sent event stream; comments skipped."""
     out = []
@@ -65,3 +74,22 @@ def sleeping(ds: Any, specs: Any, emit: Any) -> list:
     """A job that never finishes on its own (RN-08)."""
     time.sleep(3600)
     return []
+
+
+# --- Worker tasks of the isolation tests (run_isolated "service_helpers:<name>") ----------------
+
+def sleep_task(payload: Any, emit: Any) -> None:
+    time.sleep(payload["seconds"])
+
+
+def exit_task(payload: Any, emit: Any) -> None:
+    """Writes to stderr, then ends the process without a result."""
+    import sys
+    print("about to exit", file=sys.stderr, flush=True)
+    os._exit(payload["code"])
+
+
+def reader_error_task(payload: Any, emit: Any) -> None:
+    from data.contracts import ReaderError
+    emit("note", {"n": 1})
+    raise ReaderError(payload["path"], payload["line"], payload["problem"])

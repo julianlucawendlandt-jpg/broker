@@ -5,32 +5,6 @@ export type ClientOptions = {
 };
 
 /**
- * AdapterInfo
- */
-export type AdapterInfo = {
-    /**
-     * Catalog
-     */
-    catalog: Array<HypothesisInfo>;
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Params
-     */
-    params: Array<ParamInfo>;
-    /**
-     * Settings
-     */
-    settings: Array<SettingInfo>;
-    /**
-     * Version
-     */
-    version: string;
-};
-
-/**
  * AdapterRef
  */
 export type AdapterRef = {
@@ -128,6 +102,16 @@ export type AnalysisSettings = {
 };
 
 /**
+ * Body_import_adapter
+ */
+export type BodyImportAdapter = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * Body_upload_dataset
  */
 export type BodyUploadDataset = {
@@ -135,6 +119,63 @@ export type BodyUploadDataset = {
      * Files
      */
     files: Array<Blob | File>;
+};
+
+/**
+ * Body_upload_fixture
+ */
+export type BodyUploadFixture = {
+    /**
+     * Files
+     */
+    files: Array<Blob | File>;
+};
+
+/**
+ * CatalogEntry
+ */
+export type CatalogEntry = {
+    /**
+     * Components
+     */
+    components: Array<string>;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * CheckInfo
+ */
+export type CheckInfo = {
+    /**
+     * Check
+     */
+    check: string;
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Passed
+     */
+    passed: boolean;
+};
+
+/**
+ * CreateDraft
+ */
+export type CreateDraft = {
+    base?: AdapterRef | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Version
+     */
+    version: string;
 };
 
 /**
@@ -231,6 +272,40 @@ export type Dataset = {
      * Source
      */
     source: 'PATH' | 'UPLOAD';
+    /**
+     * Warnings
+     */
+    warnings: Array<Warning>;
+};
+
+/**
+ * DatasetSummary
+ */
+export type DatasetSummary = {
+    /**
+     * Catalog
+     */
+    catalog: Array<CatalogEntry>;
+    /**
+     * Channels
+     */
+    channels: Array<string>;
+    /**
+     * Features
+     */
+    features: Array<FeatureSummary>;
+    /**
+     * N Positions
+     */
+    n_positions: number;
+    /**
+     * N Units
+     */
+    n_units: number;
+    /**
+     * Replicates
+     */
+    replicates: Array<string>;
 };
 
 /**
@@ -252,6 +327,72 @@ export type DesignSpace = {
 };
 
 /**
+ * Distribution
+ */
+export type Distribution = {
+    /**
+     * Levels Used
+     */
+    levels_used: number | null;
+    /**
+     * Mean
+     */
+    mean: number | 'Infinity' | '-Infinity' | 'NaN' | null;
+    /**
+     * N Missing
+     */
+    n_missing: number;
+    /**
+     * N Units
+     */
+    n_units: number;
+    /**
+     * Sd
+     */
+    sd: number | 'Infinity' | '-Infinity' | 'NaN' | null;
+};
+
+/**
+ * DraftInfo
+ */
+export type DraftInfo = {
+    base: AdapterRef | null;
+    /**
+     * Content Hash
+     */
+    content_hash: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Files
+     */
+    files: Array<FileInfo>;
+    /**
+     * Id
+     */
+    id: string;
+    last_validation: ValidationSummary | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Problems
+     */
+    problems: Array<Problem>;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Version
+     */
+    version: string;
+};
+
+/**
  * DropInfo
  */
 export type DropInfo = {
@@ -266,6 +407,66 @@ export type DropInfo = {
 };
 
 /**
+ * EventCheckFinished
+ *
+ * `check.finished`: after each conformance check.
+ */
+export type EventCheckFinished = {
+    /**
+     * Check
+     */
+    check: string;
+    /**
+     * Passed
+     */
+    passed: boolean;
+};
+
+/**
+ * EventJobError
+ *
+ * `job.error`: the job's Problem, sent before `job.status` FAILED.
+ */
+export type EventJobError = {
+    /**
+     * Code
+     */
+    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'LOCAL_PATHS_DISABLED' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED';
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Problems
+     */
+    problems?: Array<string>;
+    /**
+     * Status
+     */
+    status: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Type
+     */
+    type?: string;
+};
+
+/**
+ * EventJobStatus
+ *
+ * `job.status`: on every status change of a builder job.
+ */
+export type EventJobStatus = {
+    /**
+     * Status
+     */
+    status: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
+};
+
+/**
  * EventRunError
  *
  * `run.error`: the run's Problem, sent before `run.status` FAILED.
@@ -274,7 +475,7 @@ export type EventRunError = {
     /**
      * Code
      */
-    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'LOCAL_PATHS_DISABLED' | 'INTERNAL';
+    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'LOCAL_PATHS_DISABLED' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED';
     /**
      * Detail
      */
@@ -319,6 +520,26 @@ export type EventSpecFinished = {
      * Spec Id
      */
     spec_id: string;
+};
+
+/**
+ * EventStageFinished
+ *
+ * `stage.finished`: after each validation stage.
+ */
+export type EventStageFinished = {
+    /**
+     * Duration Ms
+     */
+    duration_ms: number;
+    /**
+     * Stage
+     */
+    stage: 'spec' | 'logic' | 'build' | 'conformance';
+    /**
+     * Status
+     */
+    status: 'OK' | 'FAILED' | 'SKIPPED';
 };
 
 /**
@@ -384,6 +605,87 @@ export type Evidence = {
 };
 
 /**
+ * FeaturePreview
+ */
+export type FeaturePreview = {
+    distribution: Distribution;
+    /**
+     * Feature
+     */
+    feature: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * N Columns
+     */
+    n_columns: number;
+    /**
+     * Role
+     */
+    role: 'covariate' | 'hypothesis' | 'stratum';
+    /**
+     * Units
+     */
+    units: Array<PreviewUnit>;
+    /**
+     * Warnings
+     */
+    warnings: Array<Warning>;
+};
+
+/**
+ * FeatureSummary
+ */
+export type FeatureSummary = {
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * N Columns
+     */
+    n_columns: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Role
+     */
+    role: 'covariate' | 'hypothesis' | 'stratum';
+};
+
+/**
+ * FileContent
+ */
+export type FileContent = {
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
+ * FileInfo
+ */
+export type FileInfo = {
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Size
+     */
+    size: number;
+};
+
+/**
  * Health
  */
 export type Health = {
@@ -431,6 +733,16 @@ export type HypothesisInfo = {
     stratum: string | null;
 };
 
+/**
+ * JobRef
+ */
+export type JobRef = {
+    /**
+     * Job Id
+     */
+    job_id: string;
+};
+
 export type Modifier = 'TRANSFER_INCONSISTENT' | 'TRANSFER_IMPRECISE' | 'MULTINOMIAL_COMPATIBLE' | 'RESOLUTION_LIMITED' | 'WEAKLY_IDENTIFIED' | 'POWER_FROM_FORECAST' | 'POWER_UNKNOWN';
 
 /**
@@ -449,6 +761,40 @@ export type ParamInfo = {
      * Type
      */
     type: 'int' | 'float' | 'bool' | 'str' | 'list';
+};
+
+/**
+ * PreviewRequest
+ */
+export type PreviewRequest = {
+    /**
+     * Feature
+     */
+    feature: string;
+    /**
+     * N Units
+     */
+    n_units?: number;
+};
+
+/**
+ * PreviewUnit
+ */
+export type PreviewUnit = {
+    /**
+     * Fields
+     */
+    fields: {
+        [key: string]: unknown;
+    };
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Value
+     */
+    value: unknown;
 };
 
 /**
@@ -480,7 +826,7 @@ export type Problem = {
     /**
      * Code
      */
-    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'LOCAL_PATHS_DISABLED' | 'INTERNAL';
+    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'LOCAL_PATHS_DISABLED' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED';
     /**
      * Detail
      */
@@ -751,6 +1097,77 @@ export type SpecPreview = {
 };
 
 /**
+ * StageInfo
+ */
+export type StageInfo = {
+    /**
+     * Duration Ms
+     */
+    duration_ms: number;
+    /**
+     * Stage
+     */
+    stage: 'spec' | 'logic' | 'build' | 'conformance';
+    /**
+     * Status
+     */
+    status: 'OK' | 'FAILED' | 'SKIPPED';
+};
+
+/**
+ * StoredAdapterInfo
+ *
+ * An adapter of `GET /adapters`: AdapterInfo plus what the builder shows. A built-in
+ * adapter has no definition_hash, description, unit, positions or published_at.
+ */
+export type StoredAdapterInfo = {
+    /**
+     * Catalog
+     */
+    catalog: Array<HypothesisInfo>;
+    /**
+     * Definition Hash
+     */
+    definition_hash: string | null;
+    /**
+     * Description
+     */
+    description: string | null;
+    /**
+     * Kind
+     */
+    kind: 'builtin' | 'stored';
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Params
+     */
+    params: Array<ParamInfo>;
+    /**
+     * Positions
+     */
+    positions: string | null;
+    /**
+     * Published At
+     */
+    published_at: string | null;
+    /**
+     * Settings
+     */
+    settings: Array<SettingInfo>;
+    /**
+     * Unit
+     */
+    unit: string | null;
+    /**
+     * Version
+     */
+    version: string;
+};
+
+/**
  * TableInfo
  */
 export type TableInfo = {
@@ -799,6 +1216,60 @@ export type TablePage = {
 };
 
 /**
+ * ValidationReport
+ */
+export type ValidationReport = {
+    /**
+     * Conformance
+     */
+    conformance: Array<CheckInfo>;
+    /**
+     * Content Hash
+     */
+    content_hash: string;
+    dataset: DatasetSummary | null;
+    /**
+     * Ok
+     */
+    ok: boolean;
+    /**
+     * Problems
+     */
+    problems: Array<Problem>;
+    qc: QcInfo | null;
+    /**
+     * Stages
+     */
+    stages: Array<StageInfo>;
+    /**
+     * Warnings
+     */
+    warnings: Array<Warning>;
+};
+
+/**
+ * ValidationSummary
+ */
+export type ValidationSummary = {
+    /**
+     * Content Hash
+     */
+    content_hash: string;
+    /**
+     * Finished At
+     */
+    finished_at: string;
+    /**
+     * Job Id
+     */
+    job_id: string;
+    /**
+     * Ok
+     */
+    ok: boolean;
+};
+
+/**
  * Verdict
  */
 export type Verdict = {
@@ -820,6 +1291,512 @@ export type Verdict = {
 };
 
 export type VerdictLabel = 'RECOVERABLE' | 'UNDERPOWERED' | 'ABSENT_AT_ADEQUATE_POWER' | 'NON_IDENTIFIABLE' | 'NOT_EVALUATED';
+
+/**
+ * Warning
+ *
+ * A finding that never blocks (adapter builder spec section 9.2).
+ */
+export type Warning = {
+    /**
+     * Code
+     */
+    code: 'FEATURE_CONSTANT_WITHIN_UNITS' | 'FEATURE_EQUALS_BASELINE' | 'LOW_SUPPORT' | 'SINGLETON_GROUPS' | 'LARGE_DESIGN' | 'FIXTURE_TOO_SMALL' | 'ADAPTER_VERSION_NOT_PINNED';
+    /**
+     * Feature
+     */
+    feature: string | null;
+    /**
+     * Message
+     */
+    message: string;
+};
+
+/**
+ * WriteFile
+ */
+export type WriteFile = {
+    /**
+     * Text
+     */
+    text: string;
+};
+
+export type ListDraftsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/adapter-drafts';
+};
+
+export type ListDraftsErrors = {
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ListDraftsError = ListDraftsErrors[keyof ListDraftsErrors];
+
+export type ListDraftsResponses = {
+    /**
+     * Response List Drafts
+     *
+     * Successful Response
+     */
+    200: Array<DraftInfo>;
+};
+
+export type ListDraftsResponse = ListDraftsResponses[keyof ListDraftsResponses];
+
+export type CreateDraftData = {
+    body: CreateDraft;
+    path?: never;
+    query?: never;
+    url: '/api/v1/adapter-drafts';
+};
+
+export type CreateDraftErrors = {
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type CreateDraftError = CreateDraftErrors[keyof CreateDraftErrors];
+
+export type CreateDraftResponses = {
+    /**
+     * Successful Response
+     */
+    201: DraftInfo;
+};
+
+export type CreateDraftResponse = CreateDraftResponses[keyof CreateDraftResponses];
+
+export type DeleteDraftData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/adapter-drafts/{draft_id}';
+};
+
+export type DeleteDraftErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type DeleteDraftError = DeleteDraftErrors[keyof DeleteDraftErrors];
+
+export type DeleteDraftResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteDraftResponse = DeleteDraftResponses[keyof DeleteDraftResponses];
+
+export type GetDraftData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/adapter-drafts/{draft_id}';
+};
+
+export type GetDraftErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetDraftError = GetDraftErrors[keyof GetDraftErrors];
+
+export type GetDraftResponses = {
+    /**
+     * Successful Response
+     */
+    200: DraftInfo;
+};
+
+export type GetDraftResponse = GetDraftResponses[keyof GetDraftResponses];
+
+export type DeleteDraftFileData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+        /**
+         * Path
+         */
+        path: string;
+    };
+    query?: never;
+    url: '/api/v1/adapter-drafts/{draft_id}/files/{path}';
+};
+
+export type DeleteDraftFileErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type DeleteDraftFileError = DeleteDraftFileErrors[keyof DeleteDraftFileErrors];
+
+export type DeleteDraftFileResponses = {
+    /**
+     * Successful Response
+     */
+    200: DraftInfo;
+};
+
+export type DeleteDraftFileResponse = DeleteDraftFileResponses[keyof DeleteDraftFileResponses];
+
+export type GetDraftFileData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+        /**
+         * Path
+         */
+        path: string;
+    };
+    query?: never;
+    url: '/api/v1/adapter-drafts/{draft_id}/files/{path}';
+};
+
+export type GetDraftFileErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetDraftFileError = GetDraftFileErrors[keyof GetDraftFileErrors];
+
+export type GetDraftFileResponses = {
+    /**
+     * Successful Response
+     */
+    200: FileContent;
+};
+
+export type GetDraftFileResponse = GetDraftFileResponses[keyof GetDraftFileResponses];
+
+export type PutDraftFileData = {
+    body: WriteFile;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+        /**
+         * Path
+         */
+        path: string;
+    };
+    query?: never;
+    url: '/api/v1/adapter-drafts/{draft_id}/files/{path}';
+};
+
+export type PutDraftFileErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Content Too Large
+     */
+    413: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type PutDraftFileError = PutDraftFileErrors[keyof PutDraftFileErrors];
+
+export type PutDraftFileResponses = {
+    /**
+     * Successful Response
+     */
+    200: DraftInfo;
+};
+
+export type PutDraftFileResponse = PutDraftFileResponses[keyof PutDraftFileResponses];
+
+export type UploadFixtureData = {
+    body: BodyUploadFixture;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/adapter-drafts/{draft_id}/fixture';
+};
+
+export type UploadFixtureErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Content Too Large
+     */
+    413: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type UploadFixtureError = UploadFixtureErrors[keyof UploadFixtureErrors];
+
+export type UploadFixtureResponses = {
+    /**
+     * Successful Response
+     */
+    200: DraftInfo;
+};
+
+export type UploadFixtureResponse = UploadFixtureResponses[keyof UploadFixtureResponses];
+
+export type PreviewFeatureData = {
+    body: PreviewRequest;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/adapter-drafts/{draft_id}/preview';
+};
+
+export type PreviewFeatureErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type PreviewFeatureError = PreviewFeatureErrors[keyof PreviewFeatureErrors];
+
+export type PreviewFeatureResponses = {
+    /**
+     * Successful Response
+     */
+    200: FeaturePreview;
+};
+
+export type PreviewFeatureResponse = PreviewFeatureResponses[keyof PreviewFeatureResponses];
+
+export type PublishDraftData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/adapter-drafts/{draft_id}/publish';
+};
+
+export type PublishDraftErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type PublishDraftError = PublishDraftErrors[keyof PublishDraftErrors];
+
+export type PublishDraftResponses = {
+    /**
+     * Successful Response
+     */
+    201: StoredAdapterInfo;
+};
+
+export type PublishDraftResponse = PublishDraftResponses[keyof PublishDraftResponses];
+
+export type ValidateDraftData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/adapter-drafts/{draft_id}/validate';
+};
+
+export type ValidateDraftErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ValidateDraftError = ValidateDraftErrors[keyof ValidateDraftErrors];
+
+export type ValidateDraftResponses = {
+    /**
+     * Successful Response
+     */
+    202: JobRef;
+};
+
+export type ValidateDraftResponse = ValidateDraftResponses[keyof ValidateDraftResponses];
+
+export type GetValidationData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/adapter-drafts/{draft_id}/validation';
+};
+
+export type GetValidationErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetValidationError = GetValidationErrors[keyof GetValidationErrors];
+
+export type GetValidationResponses = {
+    /**
+     * Successful Response
+     */
+    200: ValidationReport;
+};
+
+export type GetValidationResponse = GetValidationResponses[keyof GetValidationResponses];
 
 export type ListAdaptersData = {
     body?: never;
@@ -843,10 +1820,43 @@ export type ListAdaptersResponses = {
      *
      * Successful Response
      */
-    200: Array<AdapterInfo>;
+    200: Array<StoredAdapterInfo>;
 };
 
 export type ListAdaptersResponse = ListAdaptersResponses[keyof ListAdaptersResponses];
+
+export type ImportAdapterData = {
+    body: BodyImportAdapter;
+    path?: never;
+    query?: never;
+    url: '/api/v1/adapters/import';
+};
+
+export type ImportAdapterErrors = {
+    /**
+     * Content Too Large
+     */
+    413: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ImportAdapterError = ImportAdapterErrors[keyof ImportAdapterErrors];
+
+export type ImportAdapterResponses = {
+    /**
+     * Successful Response
+     */
+    201: DraftInfo;
+};
+
+export type ImportAdapterResponse = ImportAdapterResponses[keyof ImportAdapterResponses];
 
 export type GetAdapterData = {
     body?: never;
@@ -881,10 +1891,142 @@ export type GetAdapterResponses = {
     /**
      * Successful Response
      */
-    200: AdapterInfo;
+    200: StoredAdapterInfo;
 };
 
 export type GetAdapterResponse = GetAdapterResponses[keyof GetAdapterResponses];
+
+export type ListVersionsData = {
+    body?: never;
+    path: {
+        /**
+         * Name
+         */
+        name: string;
+    };
+    query?: never;
+    url: '/api/v1/adapters/{name}/versions';
+};
+
+export type ListVersionsErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ListVersionsError = ListVersionsErrors[keyof ListVersionsErrors];
+
+export type ListVersionsResponses = {
+    /**
+     * Response List Versions
+     *
+     * Successful Response
+     */
+    200: Array<StoredAdapterInfo>;
+};
+
+export type ListVersionsResponse = ListVersionsResponses[keyof ListVersionsResponses];
+
+export type DeleteAdapterData = {
+    body?: never;
+    path: {
+        /**
+         * Name
+         */
+        name: string;
+        /**
+         * Version
+         */
+        version: string;
+    };
+    query?: never;
+    url: '/api/v1/adapters/{name}/{version}';
+};
+
+export type DeleteAdapterErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type DeleteAdapterError = DeleteAdapterErrors[keyof DeleteAdapterErrors];
+
+export type DeleteAdapterResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteAdapterResponse = DeleteAdapterResponses[keyof DeleteAdapterResponses];
+
+export type ExportAdapterData = {
+    body?: never;
+    path: {
+        /**
+         * Name
+         */
+        name: string;
+        /**
+         * Version
+         */
+        version: string;
+    };
+    query?: never;
+    url: '/api/v1/adapters/{name}/{version}/export';
+};
+
+export type ExportAdapterErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ExportAdapterError = ExportAdapterErrors[keyof ExportAdapterErrors];
+
+export type ExportAdapterResponses = {
+    /**
+     * The published directory as a zip
+     */
+    200: Blob | File;
+};
+
+export type ExportAdapterResponse = ExportAdapterResponses[keyof ExportAdapterResponses];
 
 export type ListDatasetsData = {
     body?: never;
@@ -1121,6 +2263,55 @@ export type HealthResponses = {
 };
 
 export type HealthResponse = HealthResponses[keyof HealthResponses];
+
+export type JobEventsData = {
+    body?: never;
+    headers?: {
+        /**
+         * Last-Event-Id
+         */
+        'last-event-id'?: number | null;
+    };
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: {
+        /**
+         * After
+         */
+        after?: number | null;
+    };
+    url: '/api/v1/jobs/{job_id}/events';
+};
+
+export type JobEventsErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type JobEventsError = JobEventsErrors[keyof JobEventsErrors];
+
+export type JobEventsResponses = {
+    /**
+     * Server-sent events, ending after the terminal run.status
+     */
+    200: string;
+};
+
+export type JobEventsResponse = JobEventsResponses[keyof JobEventsResponses];
 
 export type ListRunsData = {
     body?: never;

@@ -124,7 +124,7 @@ def cf06_contract(fixture: Fixture, work: str) -> list[str]:
     m = manifest.load(path)
     b = _build(path)
     ds = b.dataset
-    out = list(assemble.check_contract(ds, b.catalog, base.get(m.adapter).analysis_defaults))
+    out = list(assemble.check_contract(ds, b.catalog, base.for_manifest(m).analysis_defaults))
     for h in b.catalog:
         plants = {} if h.plant is None else {h.name: h.plant(ds, 0.5)}
         try:

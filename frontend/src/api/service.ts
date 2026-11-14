@@ -1,7 +1,6 @@
 // The port: the only view of the backend the app has (spec section 4.2). Types are the
 // generated DTOs, re-exported under stable names; nothing here is hand-written API shape.
 import type {
-  AdapterInfo,
   AnalysisSettings,
   Dataset,
   EventRunError,
@@ -12,13 +11,17 @@ import type {
   Health,
   Run,
   SpecPreview,
+  StoredAdapterInfo,
   TableInfo,
   TablePage,
   Verdict,
 } from './generated';
 
+/** GET /adapters and /adapters/{name}: built-in and stored adapters (adapter builder spec,
+ * AB-22 in docs/ADAPTER_BUILDER_SPEC_CHANGES.md); the app reads only the AdapterInfo part. */
+export type AdapterInfo = StoredAdapterInfo;
+
 export type {
-  AdapterInfo,
   AnalysisSettings,
   Dataset,
   DropInfo,

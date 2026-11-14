@@ -244,14 +244,15 @@ def spec_record(spec: AnalysisSpec) -> dict[str, Any]:
 
 def run_record(manifest: Manifest, build: BuildResult, specs: Sequence[AnalysisSpec],
                results: Sequence[ResultSet], build_hit: bool | None = None) -> dict[str, Any]:
-    """The run record: versions, adapter, manifest fingerprint, dataset content hash, whether
-    the build came from the cache, every spec by spec_id (its fields) and every ResultSet's
-    provenance by spec_id."""
+    """The run record: versions, adapter (name, version, definition_hash: None for a built-in
+    adapter), manifest fingerprint, dataset content hash, whether the build came from the
+    cache, every spec by spec_id (its fields) and every ResultSet's provenance by spec_id."""
     return {
         "dataset_id": manifest.dataset_id,
         "data_version": DATA_VERSION,
         "core_version": core.__version__,
-        "adapter": {"name": build.adapter[0], "version": build.adapter[1]},
+        "adapter": {"name": build.adapter[0], "version": build.adapter[1],
+                    "definition_hash": build.dataset.provenance.get("adapter_definition_hash")},
         "manifest_fingerprint": manifest.fingerprint,
         "dataset_hash": build.dataset.content_hash,
         "build_hit": build_hit,

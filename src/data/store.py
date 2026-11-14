@@ -1,5 +1,6 @@
 """Layer 6: cache built datasets under a key that changes whenever anything that could change
-the build changes (manifest fingerprint, adapter name and version, data-module version)."""
+the build changes (manifest fingerprint, adapter name and version, a stored adapter's
+definition_hash, data-module version)."""
 from __future__ import annotations
 
 import json
@@ -18,7 +19,10 @@ BUILD_FILE = "build.json"
 
 
 def key(manifest: Manifest, adapter: Any) -> str:
-    return content_hash((manifest.fingerprint, adapter.name, str(adapter.version), DATA_VERSION))
+    parts = (manifest.fingerprint, adapter.name, str(adapter.version), DATA_VERSION)
+    if getattr(adapter, "kind", None) == "stored":
+        parts += (adapter.definition_hash,)
+    return content_hash(parts)
 
 
 def _qc_json(q: QCReport) -> dict:
@@ -56,6 +60,16 @@ def save(result: BuildResult, key: str, dir: str) -> str:
     return folder
 
 
+def with_catalog(ds: ReplicatedCounts, report: QCReport, name: str,
+                 version: str) -> BuildResult:
+    """The BuildResult of a dataset built elsewhere (the cache, a worker process), its catalog
+    re-derived from the adapter (plants are code, not data)."""
+    adapter = base.get(name, version)
+    available = set(ds.covariates) | set(ds.hypotheses) | set(ds.strata)
+    catalog = adapter.catalog(dict(ds.provenance["params"]), available)
+    return BuildResult(dataset=ds, qc=report, catalog=tuple(catalog), adapter=(name, version))
+
+
 def load(key: str, dir: str) -> BuildResult | None:
     """The cached BuildResult, or None if a file is missing or unreadable. The catalog is
     re-derived from the adapter (plants are code, not data)."""
@@ -65,14 +79,10 @@ def load(key: str, dir: str) -> BuildResult | None:
             meta = json.loads(fh.read().decode("utf-8"))
         with open(os.path.join(folder, DATASET_FILE), "rb") as fh:
             ds = ReplicatedCounts.from_bytes(fh.read())
-        qc = _qc_from_json(meta["qc"])
         name, version = meta["adapter"]
-        adapter = base.get(name)
-        available = set(ds.covariates) | set(ds.hypotheses) | set(ds.strata)
-        catalog = adapter.catalog(dict(ds.provenance["params"]), available)
+        return with_catalog(ds, _qc_from_json(meta["qc"]), name, version)
     except Exception:                   # noqa: BLE001 - any damage means a cache miss
         return None
-    return BuildResult(dataset=ds, qc=qc, catalog=tuple(catalog), adapter=(name, version))
 
 
 def cached_build(manifest: Manifest, dir: str | None) -> tuple[BuildResult, bool]:
@@ -80,7 +90,7 @@ def cached_build(manifest: Manifest, dir: str | None) -> tuple[BuildResult, bool
     built every time."""
     if dir is None:
         return assemble.build(manifest), False
-    k = key(manifest, base.get(manifest.adapter))
+    k = key(manifest, base.for_manifest(manifest))
     found = load(k, dir)
     if found is not None:
         return found, True

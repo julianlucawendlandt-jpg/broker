@@ -29,14 +29,18 @@ from core import planner
 from core.types import AnalysisSpec, InvalidDataset, InvalidSpec
 from data import export, manifest, specs, store
 from data.adapters import base
+from data.adapters.build import publish
+from data.adapters.build.drafts import DraftRepository
+from data.adapters.utils.spec import MAX_SPEC_BYTES
 from data.contracts import DataError
 
 from . import __version__, convert, runner
 from . import models as m
 from .config import ServiceConfig
-from .errors import (ApiError, LocalPathsDisabled, NotFound, RequestInvalid, RunNotFinished,
-                     UploadInvalid, UploadTooLarge)
-from .jobs import InlineExecutor, JobManager, ProcessExecutor
+from .errors import (ApiError, Conflict, LocalPathsDisabled, NotFound, RequestInvalid,
+                     RunNotFinished, UploadInvalid, UploadTooLarge)
+from .jobs import (BuilderJobs, InlineExecutor, JobManager, ProcessExecutor, WorkerLimits,
+                   isolated_hooks, run_isolated)
 from .registry import DatasetEntry, EventLog, Registry, RunEntry, now
 
 API_PREFIX = "/api/v1"
@@ -52,6 +56,10 @@ Local API of the recoverability analysis (core and data module). No authenticati
 send the last id seen as the `Last-Event-ID` header (a reconnecting browser does) or as the
 `after` query parameter (a new browser `EventSource` cannot set headers); with both, the larger
 counts.
+
+`GET /jobs/{job_id}/events` streams an adapter-builder job the same way: `job.status`
+(EventJobStatus), `stage.finished` (EventStageFinished), `check.finished` (EventCheckFinished),
+`job.error` (EventJobError).
 """
 SSE_RESPONSE = {"description": "Server-sent events, ending after the terminal run.status",
                 "content": {"text/event-stream": {"schema": {"type": "string"}}}}
@@ -90,6 +98,13 @@ class Workspace:
             if self._path is not None and self._configured is None:
                 shutil.rmtree(self._path, ignore_errors=True)
             self._path = None
+
+
+def _event_stream(log: EventLog, last_event_id: int | None,
+                  after: int | None) -> StreamingResponse:
+    return StreamingResponse(sse(log, max(last_event_id or 0, after or 0)),
+                             media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 def upload_paths(names: Sequence[str | None]) -> list[str]:
@@ -183,7 +198,8 @@ def _with_event_schemas(app: FastAPI) -> None:
     def openapi() -> dict[str, Any]:
         if app.openapi_schema is None:
             schema = generate()
-            _, defs = models_json_schema([(cls, "serialization") for cls in m.EVENTS.values()],
+            events = [*m.EVENTS.values(), *m.JOB_EVENTS.values()]
+            _, defs = models_json_schema([(cls, "serialization") for cls in events],
                                          ref_template="#/components/schemas/{model}")
             components = schema.setdefault("components", {}).setdefault("schemas", {})
             for name, definition in defs.get("$defs", {}).items():
@@ -198,13 +214,19 @@ def _with_event_schemas(app: FastAPI) -> None:
 
 def create_app(config: ServiceConfig | None = None, *,
                job_target: runner.Target | None = None) -> FastAPI:
-    """The service. `job_target` replaces `runner.run_specs` as the job (tests only)."""
+    """The service. `job_target` replaces `runner.run_specs` as the job (tests only). Stored
+    adapters come from `config.adapter_home`; their Starlark runs only in workers."""
     config = config or ServiceConfig()
     registry = Registry()
     executor = ProcessExecutor() if config.executor == "process" else InlineExecutor()
     jobs = JobManager(registry, executor, config.max_concurrent_runs,
                       job_target or runner.run_specs)
     workspace = Workspace(config.workspace)
+    limits = WorkerLimits.of(config)
+    base.use_store(config.adapter_home, hooks=isolated_hooks(limits))
+    home = base.repository().home
+    drafts = DraftRepository(home, reserved=base.builtins())
+    builder = BuilderJobs(registry, drafts, home, limits)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -218,10 +240,13 @@ def create_app(config: ServiceConfig | None = None, *,
                   lifespan=lifespan, generate_unique_id_function=_operation_id)
     app.state.config, app.state.registry = config, registry
     app.state.jobs, app.state.workspace = jobs, workspace
+    app.state.drafts, app.state.builder = drafts, builder
     app.add_middleware(CORSMiddleware, allow_origins=list(config.cors_origins),
                        allow_methods=["*"], allow_headers=["*"])
     _add_error_handlers(app)
     app.include_router(_router(config, registry, jobs, workspace), prefix=API_PREFIX)
+    app.include_router(_builder_router(config, registry, drafts, builder, limits),
+                       prefix=API_PREFIX)
     _with_event_schemas(app)
     return app
 
@@ -234,7 +259,14 @@ def _router(config: ServiceConfig, registry: Registry, jobs: JobManager,
 
     def register(path: str, source: str, id: str, folder: str | None) -> m.Dataset:
         loaded = manifest.load(path)
-        build, hit = store.cached_build(loaded, None)
+        adapter = base.for_manifest(loaded)
+        if getattr(adapter, "kind", None) == "stored":       # built in a worker (section 6)
+            ds, report = run_isolated("build", {"manifest": loaded,
+                                                "home": base.repository().home},
+                                      WorkerLimits.of(config))
+            build, hit = store.with_catalog(ds, report, adapter.name, adapter.version), False
+        else:
+            build, hit = store.cached_build(loaded, None)
         dto = convert.dataset(id, source, path, loaded, build, now())
         return registry.add_dataset(DatasetEntry(dto=dto, manifest=loaded, build=build,
                                                  build_hit=hit, workspace=folder))
@@ -243,7 +275,7 @@ def _router(config: ServiceConfig, registry: Registry, jobs: JobManager,
                     settings: m.AnalysisSettings) -> tuple[dict[str, Any], list[AnalysisSpec]]:
         """(effective settings, specs), each spec checked against the dataset by the planner."""
         analysis = convert.effective_settings(entry.manifest, settings)
-        adapter = base.get(entry.manifest.adapter)
+        adapter = base.for_manifest(entry.manifest)
         built = specs.build(entry.build.dataset, entry.build.catalog, adapter.analysis_defaults,
                             analysis)
         for spec in built:
@@ -272,15 +304,24 @@ def _router(config: ServiceConfig, registry: Registry, jobs: JobManager,
         return m.Health(api_version=__version__, core_version=core.__version__,
                         data_version=data.__version__)
 
-    @router.get("/adapters", response_model=list[m.AdapterInfo])
-    def list_adapters() -> list[m.AdapterInfo]:
-        return [convert.adapter_info(base.get(name)) for name in base.known()]
+    def adapter_info(name: str) -> m.StoredAdapterInfo:
+        """A built-in adapter, or the latest version of a stored one."""
+        if name in base.builtins():
+            return convert.stored_adapter_info(base.get(name))
+        ref = base.repository().latest(name)
+        return convert.stored_adapter_info(base.get(name, ref.version), ref.published_at)
 
-    @router.get("/adapters/{name}", response_model=m.AdapterInfo, responses=_errors(404, 422))
-    def get_adapter(name: str) -> m.AdapterInfo:
+    @router.get("/adapters", response_model=list[m.StoredAdapterInfo])
+    def list_adapters() -> list[m.StoredAdapterInfo]:
+        """The built-in adapters and the latest version of every stored adapter, by name."""
+        return [adapter_info(name) for name in base.known()]
+
+    @router.get("/adapters/{name}", response_model=m.StoredAdapterInfo,
+                responses=_errors(404, 422))
+    def get_adapter(name: str) -> m.StoredAdapterInfo:
         if name not in base.known():
             raise NotFound(f"no adapter {name!r}; adapters: {', '.join(base.known())}")
-        return convert.adapter_info(base.get(name))
+        return adapter_info(name)
 
     # --- Datasets ------------------------------------------------------------------------------
 
@@ -364,11 +405,7 @@ def _router(config: ServiceConfig, registry: Registry, jobs: JobManager,
     def run_events(run_id: str,
                    last_event_id: Annotated[int | None, Header()] = None,
                    after: Annotated[int | None, Query(ge=0)] = None) -> StreamingResponse:
-        log = registry.get_run(run_id).events
-        last_id = max(last_event_id or 0, after or 0)
-        return StreamingResponse(sse(log, last_id), media_type="text/event-stream",
-                                 headers={"Cache-Control": "no-cache",
-                                          "X-Accel-Buffering": "no"})
+        return _event_stream(registry.get_run(run_id).events, last_event_id, after)
 
     @router.post("/runs/{run_id}/cancel", response_model=m.Run, responses=_errors(404, 409, 422))
     def cancel_run(run_id: str) -> m.Run:
@@ -407,5 +444,164 @@ def _router(config: ServiceConfig, registry: Registry, jobs: JobManager,
                 responses=_errors(404, 409, 422))
     def get_record(run_id: str) -> dict[str, Any]:
         return succeeded(run_id).record
+
+    return router
+
+
+# --- Adapter builder (docs/ADAPTER_BUILDER_SPEC_CHANGES.md) --------------------------------------
+
+def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepository,
+                    builder: BuilderJobs, limits: WorkerLimits) -> APIRouter:
+    router = APIRouter(responses=_errors(500))
+
+    def stored_info(name: str, version: str) -> m.StoredAdapterInfo:
+        ref = base.repository().ref(name, version)
+        return convert.stored_adapter_info(base.get(name, version), ref.published_at)
+
+    def stored_version(name: str, version: str) -> None:
+        """NotFound unless (name, version) is published; Conflict for a built-in adapter."""
+        if name in base.builtins():
+            raise Conflict(f"{name!r} is a built-in adapter")
+        if not any(r.version == version for r in base.repository().versions(name)):
+            raise NotFound(f"no stored adapter {name} {version}")
+
+    def read_upload(upload: UploadFile) -> bytes:
+        if _size(upload) > config.max_upload_bytes:
+            raise UploadTooLarge(f"the upload has more than {config.max_upload_bytes} bytes")
+        return upload.file.read()
+
+    # --- Drafts --------------------------------------------------------------------------------
+
+    @router.post("/adapter-drafts", status_code=201, response_model=m.DraftInfo,
+                 responses=_errors(409, 422))
+    def create_draft(body: m.CreateDraft) -> m.DraftInfo:
+        base_ref = None if body.base is None else (body.base.name, body.base.version)
+        return convert.draft_info(drafts.create(body.name, body.version, base_ref,
+                                                store=base.repository()))
+
+    @router.get("/adapter-drafts", response_model=list[m.DraftInfo])
+    def list_drafts() -> list[m.DraftInfo]:
+        return [convert.draft_info(d) for d in drafts.list()]
+
+    @router.get("/adapter-drafts/{draft_id}", response_model=m.DraftInfo,
+                responses=_errors(404, 422))
+    def get_draft(draft_id: str) -> m.DraftInfo:
+        return convert.draft_info(drafts.get(draft_id))
+
+    @router.delete("/adapter-drafts/{draft_id}", status_code=204, response_class=Response,
+                   responses=_errors(404, 409, 422))
+    def delete_draft(draft_id: str) -> Response:
+        with registry.lock:
+            busy = registry.active_job(draft_id)
+            if busy is not None:
+                raise Conflict(f"draft {draft_id!r} has a running job {busy.id!r}")
+            drafts.delete(draft_id)
+        return Response(status_code=204)
+
+    @router.get("/adapter-drafts/{draft_id}/files/{path:path}", response_model=m.FileContent,
+                responses=_errors(404, 422))
+    def get_draft_file(draft_id: str, path: str) -> m.FileContent:
+        return m.FileContent(path=path, text=drafts.read_file(draft_id, path))
+
+    @router.put("/adapter-drafts/{draft_id}/files/{path:path}", response_model=m.DraftInfo,
+                responses=_errors(404, 413, 422))
+    def put_draft_file(draft_id: str, path: str, body: m.WriteFile) -> m.DraftInfo:
+        size = len(body.text.encode("utf-8"))
+        if size > MAX_SPEC_BYTES:
+            raise UploadTooLarge(f"the file has {size} bytes; adapter.yaml and logic/ may hold "
+                                 f"{MAX_SPEC_BYTES}")
+        return convert.draft_info(drafts.write_file(draft_id, path, body.text))
+
+    @router.delete("/adapter-drafts/{draft_id}/files/{path:path}", response_model=m.DraftInfo,
+                   responses=_errors(404, 422))
+    def delete_draft_file(draft_id: str, path: str) -> m.DraftInfo:
+        return convert.draft_info(drafts.delete_file(draft_id, path))
+
+    @router.post("/adapter-drafts/{draft_id}/fixture", response_model=m.DraftInfo,
+                 responses=_errors(404, 413, 422))
+    def upload_fixture(draft_id: str,
+                       files: Annotated[list[UploadFile], File()]) -> m.DraftInfo:
+        drafts.path(draft_id)
+        paths = upload_paths([f.filename for f in files])
+        total = sum(_size(f) for f in files)
+        if total > config.max_upload_bytes:
+            raise UploadTooLarge(f"the upload has {total} bytes; the limit is "
+                                 f"{config.max_upload_bytes}")
+        return convert.draft_info(drafts.replace_fixture(
+            draft_id, [(rel, f.file.read()) for f, rel in zip(files, paths, strict=True)]))
+
+    @router.post("/adapter-drafts/{draft_id}/validate", status_code=202, response_model=m.JobRef,
+                 responses=_errors(404, 409, 422))
+    def validate_draft(draft_id: str) -> m.JobRef:
+        return m.JobRef(job_id=builder.validate(draft_id))
+
+    @router.get("/adapter-drafts/{draft_id}/validation", response_model=m.ValidationReport,
+                responses=_errors(404, 409, 422))
+    def get_validation(draft_id: str) -> m.ValidationReport:
+        found = drafts.validation(draft_id)
+        if found is None:
+            raise Conflict(f"draft {draft_id!r} has never been validated")
+        return m.ValidationReport(**found["report"])
+
+    @router.post("/adapter-drafts/{draft_id}/preview", response_model=m.FeaturePreview,
+                 responses=_errors(404, 422))
+    def preview_feature(draft_id: str, body: m.PreviewRequest) -> m.FeaturePreview:
+        draft = drafts.get(draft_id)
+        return convert.feature_preview(run_isolated(
+            "preview", {"draft_dir": drafts.path(draft.id), "feature": body.feature,
+                        "n_units": body.n_units, "home": drafts.home}, limits))
+
+    @router.post("/adapter-drafts/{draft_id}/publish", status_code=201,
+                 response_model=m.StoredAdapterInfo, responses=_errors(404, 409, 422))
+    def publish_draft(draft_id: str) -> m.StoredAdapterInfo:
+        ref = publish.publish_draft(drafts, draft_id, drafts.home)
+        return stored_info(ref.name, ref.version)
+
+    @router.get("/jobs/{job_id}/events", response_class=StreamingResponse,
+                responses={200: SSE_RESPONSE, **_errors(404, 422)})
+    def job_events(job_id: str,
+                   last_event_id: Annotated[int | None, Header()] = None,
+                   after: Annotated[int | None, Query(ge=0)] = None) -> StreamingResponse:
+        return _event_stream(registry.get_job(job_id).events, last_event_id, after)
+
+    # --- Stored adapters -----------------------------------------------------------------------
+
+    @router.get("/adapters/{name}/versions", response_model=list[m.StoredAdapterInfo],
+                responses=_errors(404, 422))
+    def list_versions(name: str) -> list[m.StoredAdapterInfo]:
+        if name in base.builtins():
+            return [convert.stored_adapter_info(base.get(name))]
+        refs = base.repository().versions(name)
+        if not refs:
+            raise NotFound(f"no adapter {name!r}; adapters: {', '.join(base.known())}")
+        return [stored_info(r.name, r.version) for r in refs]
+
+    @router.get("/adapters/{name}/{version}/export", response_class=Response,
+                responses={200: {"description": "The published directory as a zip",
+                                 "content": {"application/zip": {"schema": {
+                                     "type": "string", "format": "binary"}}}},
+                           **_errors(404, 409, 422)})
+    def export_adapter(name: str, version: str) -> Response:
+        stored_version(name, version)
+        data = publish.export_zip(drafts.home, name, version)
+        return Response(data, media_type="application/zip", headers={
+            "Content-Disposition": f'attachment; filename="{name}-{version}.zip"'})
+
+    @router.post("/adapters/import", status_code=201, response_model=m.DraftInfo,
+                 responses=_errors(413, 422))
+    def import_adapter(file: Annotated[UploadFile, File()]) -> m.DraftInfo:
+        return convert.draft_info(publish.import_zip(read_upload(file), drafts))
+
+    @router.delete("/adapters/{name}/{version}", status_code=204, response_class=Response,
+                   responses=_errors(404, 409, 422))
+    def delete_adapter(name: str, version: str) -> Response:
+        stored_version(name, version)
+        with registry.lock:             # no dataset can register meanwhile with this version
+            used = registry.datasets_using(name, version)
+            if used:
+                raise Conflict(f"{name} {version} is used by registered datasets: "
+                               + ", ".join(used))
+            publish.delete(drafts.home, name, version)
+        return Response(status_code=204)
 
     return router

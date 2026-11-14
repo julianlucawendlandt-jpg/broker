@@ -1,0 +1,154 @@
+# The polysome-profiling MPRA adapter (data.adapters.mpra) as a stored adapter. Built on the
+# same inputs, it gives the same dataset as `mpra_polysome` (acceptance test AC-01).
+spec_version: 1
+name: mpra_polysome_stored
+version: 1.0.0
+description: Designed 5' leader libraries measured by polysome profiling.
+unit: one leader sequence
+positions: the polysome fractions in order of ribosome load
+
+params:
+  fraction_map:
+    type: list_list_int
+    default: []
+    min: 0
+    doc: Per replicate, the position of each fraction column in file order; empty keeps the columns.
+  min_reads:
+    type: int
+    default: 20
+    min: 0
+    doc: A leader with fewer reads in an independent replicate is dropped (LOW_READS).
+  max_units:
+    type: int
+    default: 0
+    min: 0
+    doc: Keep at most this many leaders, the smallest sampling hashes (0 keeps every leader).
+  n_groups:
+    type: int
+    default: 20
+    min: 1
+    doc: Cross-validation groups, hash buckets of the leader.
+  nt_window:
+    type: int
+    default: 10
+    min: 1
+    doc: The last bases of the leader in the NT hypothesis.
+  structure:
+    type: enum
+    values: [none, vienna]
+    default: none
+    doc: vienna adds the minimum free energy of the folded leader (STRUCTURE).
+
+analysis_defaults:
+  baseline_covariates: [fraction]
+  strata: null
+  n_folds: 5
+  bin_widths: [1, 3]
+  min_total: 20
+  prior_sd: 1.0
+
+inputs:
+  counts:
+    format: csv
+    layout: wide
+    unit_field: seq
+    unit_column: utr
+    position_columns: digits
+    position_map: {param: fraction_map}
+    normalize_unit: upper_t
+
+units:
+  id: {hash: {of: seq, purpose: id}}
+  group: {hash_buckets: {of: seq, purpose: group, n: {param: n_groups}}}
+  length: n_positions
+  anchor: 0
+  drop_rules:
+    - {missing_replicate: {reason: MISSING_REPLICATE}}
+    - {min_reads: {n: {param: min_reads}, reason: LOW_READS}}
+    - {subsample: {max: {param: max_units}, of: seq, purpose: sample, reason: SUBSAMPLED}}
+
+drop_reasons: [MISSING_REPLICATE, LOW_READS, SUBSAMPLED]
+
+logic: [features.star]
+
+features:
+  - name: fraction
+    role: covariate
+    source: {position_index: {}}
+    encode: {categorical: {}}
+    doc: The fraction.
+  - name: uaug
+    role: hypothesis
+    source: {starlark: {function: uaug, input: unit}}
+    encode: flag
+    cross_with_position: true
+    doc: An upstream ATG anywhere in the leader.
+  - name: uorf
+    role: hypothesis
+    source: {starlark: {function: uorf, input: unit}}
+    encode: flag
+    cross_with_position: true
+    doc: An ATG with an in-frame stop inside the leader.
+  - name: uaug_oof
+    role: hypothesis
+    source: {starlark: {function: uaug_oof, input: unit}}
+    encode: flag
+    cross_with_position: true
+    doc: An ATG without a stop in the leader, out of frame with the CDS.
+  - name: uaug_if
+    role: hypothesis
+    source: {starlark: {function: uaug_if, input: unit}}
+    encode: flag
+    cross_with_position: true
+    doc: An ATG without a stop in the leader, in frame with the CDS.
+  - name: shuffled
+    role: hypothesis
+    source: {permute: {of: uaug, seed: [mpra, shuffled]}}
+    encode: flag
+    cross_with_position: true
+    doc: The uaug labels permuted among the leaders.
+  - name: kozak
+    role: hypothesis
+    source: {window: {of: seq, last: 5, alphabet: dna}}
+    encode: {multi_categorical: {}}
+    cross_with_position: true
+    doc: The bases at -5 .. -1 before the CDS start.
+  - name: nt
+    role: hypothesis
+    source: {window: {of: seq, last: {param: nt_window}, alphabet: dna}}
+    encode: {multi_categorical: {}}
+    cross_with_position: true
+    doc: The bases of the last nt_window positions of the leader.
+  - name: gc
+    role: hypothesis
+    source: {starlark: {function: gc_content, input: unit}}
+    encode: {continuous: {standardize: true}}
+    cross_with_position: true
+    doc: The GC content of the leader.
+  - name: mfe
+    role: hypothesis
+    source: {starlark: {function: mfe, input: unit}}
+    encode: {continuous: {standardize: true}}
+    cross_with_position: true
+    when: {param: structure, none_of: [none]}
+    doc: The minimum free energy of the folded leader.
+
+catalog:
+  - {name: UAUG, components: [uaug], plant: {trend: {}},
+     description: an upstream ATG anywhere in the leader}
+  - {name: UORF, components: [uorf], plant: {trend: {}},
+     description: "an upstream ORF: an ATG with an in-frame stop inside the leader"}
+  - {name: UAUG_OOF, components: [uaug_oof], plant: {trend: {}},
+     description: "an ATG without a stop in the leader, out of frame with the CDS"}
+  - {name: UAUG_IF, components: [uaug_if], plant: {trend: {}},
+     description: "an ATG without a stop in the leader, in frame with the CDS"}
+  - {name: KOZAK, components: [kozak], plant: {trend: {}},
+     description: the bases at -5 .. -1 before the CDS start}
+  - {name: NT, components: [nt], plant: {trend: {}},
+     description: the bases of the last nt_window positions of the leader}
+  - {name: GC, components: [gc], plant: {trend: {}},
+     description: the GC content of the leader}
+  - {name: STRUCTURE, components: [mfe], plant: {trend: {}},
+     description: the minimum free energy of the folded leader}
+  - {name: SHUFFLED, components: [shuffled], plant: {trend: {}}, role: negative_control,
+     description: "negative control: the UAUG labels permuted among the leaders"}

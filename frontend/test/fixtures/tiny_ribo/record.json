@@ -4,7 +4,8 @@
   "core_version": "0.1.0",
   "adapter": {
     "name": "ribo",
-    "version": "1.0.0"
+    "version": "1.0.0",
+    "definition_hash": null
   },
   "manifest_fingerprint": "42c0daf296ca73c0e6fcf216aeb22778",
   "dataset_hash": "c988fe40a00c34a723326014414652b6",

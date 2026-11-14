@@ -83,11 +83,22 @@ class RunEntry:
     handle: Any = None                  # the executor's handle while RUNNING
 
 
+@dataclass
+class JobEntry:
+    """A builder job (adapter builder spec section 8.3)."""
+    id: str
+    kind: str                           # "validate"
+    draft: str
+    status: str = "QUEUED"
+    events: EventLog = field(default_factory=EventLog)
+
+
 class Registry:
     def __init__(self) -> None:
         self.lock = threading.RLock()
         self._datasets: dict[str, DatasetEntry] = {}
         self._runs: dict[str, RunEntry] = {}
+        self._jobs: dict[str, JobEntry] = {}
         self._issued: set[str] = set()
 
     def new_id(self, prefix: str) -> str:
@@ -173,3 +184,28 @@ class Registry:
             for e in gone:
                 del self._runs[e.dto.id]
             return gone
+
+    # --- Builder jobs --------------------------------------------------------------------------
+
+    def add_job(self, entry: JobEntry) -> None:
+        with self.lock:
+            self._jobs[entry.id] = entry
+
+    def get_job(self, id: str) -> JobEntry:
+        with self.lock:
+            try:
+                return self._jobs[id]
+            except KeyError:
+                raise NotFound(f"no job {id!r}") from None
+
+    def active_job(self, draft: str) -> JobEntry | None:
+        """The draft's job that has not finished, if any."""
+        with self.lock:
+            return next((j for j in self._jobs.values()
+                         if j.draft == draft and j.status not in m.TERMINAL), None)
+
+    def datasets_using(self, adapter: str, version: str) -> list[str]:
+        """The ids of the registered datasets built with (adapter, version)."""
+        with self.lock:
+            return [e.dto.id for e in self._datasets.values()
+                    if tuple(e.build.adapter) == (adapter, version)]

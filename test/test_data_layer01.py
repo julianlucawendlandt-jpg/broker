@@ -50,9 +50,11 @@ def test_dc03_exceptions_carry_their_problems():
     assert "r1.tsv" in text and "4" in text and "duplicate row" in text
 
 
-def test_dc04_unknown_drop_reason():
+def test_dc04_invalid_drop_reason():
+    # Any upper-case code is a reason: stored adapters declare their own (AB-07).
+    assert Drop("t1", "LOST").reason == "LOST"
     with pytest.raises(ValueError):
-        Drop("t1", "LOST")
+        Drop("t1", "lost")
 
 
 # --- Layer 1: manifest -------------------------------------------------------------------------

@@ -16,6 +16,12 @@ class ServiceConfig:
     cors_origins: tuple[str, ...] = ("http://localhost:5173",)   # the Vite dev server
     max_upload_mb: float = 500.0          # total size of one upload
     workspace: str | None = None          # None: a new temporary folder, removed at shutdown
+    adapter_home: str | None = None       # stored adapters; None: $ADAPTER_HOME, else
+                                          # adapter_store/ at the repository root
+    worker_cpu_seconds: float = 600.0     # limits of a worker running stored-adapter work
+    worker_memory_mb: float = 4096.0
+    worker_wall_seconds: float = 900.0
+    worker_max_result_mb: float = 2048.0
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "cors_origins", tuple(self.cors_origins))
@@ -26,6 +32,10 @@ class ServiceConfig:
             problems.append("max_concurrent_runs must be >= 1")
         if not self.max_upload_mb > 0:
             problems.append("max_upload_mb must be > 0")
+        problems += [f"{name} must be > 0" for name in ("worker_cpu_seconds", "worker_memory_mb",
+                                                        "worker_wall_seconds",
+                                                        "worker_max_result_mb")
+                     if not getattr(self, name) > 0]
         if problems:
             raise ValueError("; ".join(problems))
 

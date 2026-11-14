@@ -120,7 +120,7 @@ ADAPTER_MODULES = {"mpra_polysome": mpra, "ribo": ribo}
 
 
 @pytest.mark.parametrize("check", sorted(conformance.CHECKS))
-@pytest.mark.parametrize("adapter", base.known())
+@pytest.mark.parametrize("adapter", base.builtins())
 def test_da05_conformance(adapter, check, tmp_path):
     module = ADAPTER_MODULES[adapter]
     assert conformance.CHECKS[check](module.conformance_fixture, str(tmp_path)) == []

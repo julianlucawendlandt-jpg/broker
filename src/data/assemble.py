@@ -21,6 +21,7 @@ from .contracts import (BuildResult, ContractViolation, Drop, HypothesisDef, Man
 
 PROVENANCE_KEYS = frozenset({"source", "adapter_version", "data_version", "dataset_id",
                              "manifest_fingerprint", "files", "params"})
+STORED_KEYS = frozenset({"adapter_kind", "adapter_definition_hash"})     # stored adapters only
 
 
 def _same_type(default: Any, value: Any) -> bool:
@@ -88,11 +89,15 @@ def _move_dropped(account: ReadAccount, per_unit: Mapping[str, np.ndarray],
 
 def provenance(manifest: Manifest, adapter: Any, params: Mapping[str, Any]) -> dict[str, Any]:
     """{source, adapter_version, data_version, dataset_id, manifest_fingerprint, files: relpath
-    -> digest, params: resolved}."""
-    return {"source": "data." + adapter.name, "adapter_version": str(adapter.version),
-            "data_version": DATA_VERSION, "dataset_id": manifest.dataset_id,
-            "manifest_fingerprint": manifest.fingerprint, "files": dict(manifest.digests),
-            "params": dict(params)}
+    -> digest, params: resolved}, plus adapter_kind = "stored" and adapter_definition_hash for
+    a stored adapter."""
+    out = {"source": "data." + adapter.name, "adapter_version": str(adapter.version),
+           "data_version": DATA_VERSION, "dataset_id": manifest.dataset_id,
+           "manifest_fingerprint": manifest.fingerprint, "files": dict(manifest.digests),
+           "params": dict(params)}
+    if getattr(adapter, "kind", None) == "stored":
+        out.update(adapter_kind="stored", adapter_definition_hash=adapter.definition_hash)
+    return out
 
 
 def check_contract(ds: ReplicatedCounts, catalog: Sequence[HypothesisDef],
@@ -116,8 +121,10 @@ def check_contract(ds: ReplicatedCounts, catalog: Sequence[HypothesisDef],
     if ids != sorted(ids):
         problems.append("unit ids are not sorted")
     keys = set(ds.provenance)
-    if keys != PROVENANCE_KEYS:
-        problems.append(f"provenance keys {sorted(keys)}, expected {sorted(PROVENANCE_KEYS)}")
+    expected = PROVENANCE_KEYS | (STORED_KEYS if ds.provenance.get("adapter_kind") == "stored"
+                                  else frozenset())
+    if keys != expected:
+        problems.append(f"provenance keys {sorted(keys)}, expected {sorted(expected)}")
     return problems
 
 
@@ -134,7 +141,7 @@ def _channels(manifest: Manifest) -> tuple[str, ...]:
 def build(manifest: Manifest) -> BuildResult:
     """Run the adapter's stages in order and build the dataset. The core's InvalidDataset
     passes through unchanged; ContractViolation if check_contract finds anything."""
-    adapter = base.get(manifest.adapter)
+    adapter = base.for_manifest(manifest)
     params = resolve_params(adapter.param_defaults, manifest.params)
     raw = adapter.read(manifest, params)
     records, drops = adapter.units(raw, params)

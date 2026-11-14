@@ -16,7 +16,7 @@ Each entry gives:
 - why it changed;
 - the code and tests it affects.
 
-Entries are in four groups:
+Entries are in five groups:
 
 - **A. Corrections.** The spec was wrong, contradicted itself, or could not be tested as
   written.
@@ -25,6 +25,8 @@ Entries are in four groups:
 - **D. API 0.2.** The backend additions requested by *Frontend (TypeScript) specification for
   TDD* (Nov 13, 2026), section 10, and the contract-file rule of its section 11 (R-7). The
   service reports `api_version` 0.2.0.
+- **E. Adapter builder.** What *Adapter builder backend: specification for TDD* (Nov 14, 2026)
+  changes in this API; the details are in `docs/ADAPTER_BUILDER_SPEC_CHANGES.md`.
 
 ## Status (Nov 13, 2026)
 
@@ -456,3 +458,32 @@ None of them changes an existing response field or status; a 0.1 client keeps wo
 - **Code:** `src/service/openapi.py`, `src/service/models.py` (comments only).
 - **Tests:** `test/test_repo_layout.py` RI-06, RI-07; `test/test_service_contract.py` (the
   committed file still equals `schema_text()`).
+
+## E. Adapter builder
+
+### AC-45 The adapter builder API
+
+*Adapter builder backend: specification for TDD* (Nov 14, 2026) adds the builder routes and
+worker isolation to the service. Its change log is `docs/ADAPTER_BUILDER_SPEC_CHANGES.md`. What
+it changes in this spec's API:
+
+- **`GET /adapters` and `GET /adapters/{name}`** return `StoredAdapterInfo`, a superset of
+  `AdapterInfo` (AB-22).
+- **`Dataset`** gains `warnings` (AB-22).
+- **Run record.** Its `adapter` gains `definition_hash` (AB-15).
+- **New routes:**
+  - `/adapter-drafts...`;
+  - `GET /jobs/{job_id}/events`;
+  - `GET /adapters/{name}/versions`;
+  - `GET /adapters/{name}/{version}/export`;
+  - `POST /adapters/import`;
+  - `DELETE /adapters/{name}/{version}`.
+
+  Their events are `models.JOB_EVENTS` (AB-23).
+- **New error codes:** `SPEC_INVALID`, `STARLARK_SYNTAX`, `STARLARK_LOAD_FORBIDDEN`,
+  `STARLARK_RUNTIME`, `STARLARK_TYPE`, `STARLARK_CONTRACT`, `LIMIT_EXCEEDED`, `WORKER_FAILED`,
+  `ADAPTER_EXISTS`, `DRAFT_NOT_VALIDATED`, `DEFINITION_MODIFIED` (AB-20, AB-23).
+- **`ServiceConfig` and CLI.** New: `adapter_home` and the `worker_*` limits (AB-21).
+- **Unchanged:** `api_version` stays 0.2.0, since every existing response keeps its fields.
+- **Tests.** `test_service_contract.py` lists the new routes, request bodies, multipart uploads
+  and job events. `frontend/openapi.json` is regenerated.

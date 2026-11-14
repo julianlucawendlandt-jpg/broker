@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type ServerSentEventsResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { CancelRunData, CancelRunErrors, CancelRunResponses, CreateRunData, CreateRunErrors, CreateRunResponses, DeleteDatasetData, DeleteDatasetErrors, DeleteDatasetResponses, GetAdapterData, GetAdapterErrors, GetAdapterResponses, GetDatasetData, GetDatasetErrors, GetDatasetResponses, GetRecordData, GetRecordErrors, GetRecordResponses, GetRunData, GetRunErrors, GetRunResponses, GetTableData, GetTableErrors, GetTableResponses, GetTableTsvData, GetTableTsvErrors, GetTableTsvResponses, GetVerdictsData, GetVerdictsErrors, GetVerdictsResponses, HealthData, HealthErrors, HealthResponses, ListAdaptersData, ListAdaptersErrors, ListAdaptersResponses, ListDatasetsData, ListDatasetsErrors, ListDatasetsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListTablesData, ListTablesErrors, ListTablesResponses, PreviewSpecsData, PreviewSpecsErrors, PreviewSpecsResponses, RegisterDatasetData, RegisterDatasetErrors, RegisterDatasetResponses, RunEventsData, RunEventsErrors, RunEventsResponse, RunEventsResponses, UploadDatasetData, UploadDatasetErrors, UploadDatasetResponses } from './types.gen';
+import type { CancelRunData, CancelRunErrors, CancelRunResponses, CreateDraftData, CreateDraftErrors, CreateDraftResponses, CreateRunData, CreateRunErrors, CreateRunResponses, DeleteAdapterData, DeleteAdapterErrors, DeleteAdapterResponses, DeleteDatasetData, DeleteDatasetErrors, DeleteDatasetResponses, DeleteDraftData, DeleteDraftErrors, DeleteDraftFileData, DeleteDraftFileErrors, DeleteDraftFileResponses, DeleteDraftResponses, ExportAdapterData, ExportAdapterErrors, ExportAdapterResponses, GetAdapterData, GetAdapterErrors, GetAdapterResponses, GetDatasetData, GetDatasetErrors, GetDatasetResponses, GetDraftData, GetDraftErrors, GetDraftFileData, GetDraftFileErrors, GetDraftFileResponses, GetDraftResponses, GetRecordData, GetRecordErrors, GetRecordResponses, GetRunData, GetRunErrors, GetRunResponses, GetTableData, GetTableErrors, GetTableResponses, GetTableTsvData, GetTableTsvErrors, GetTableTsvResponses, GetValidationData, GetValidationErrors, GetValidationResponses, GetVerdictsData, GetVerdictsErrors, GetVerdictsResponses, HealthData, HealthErrors, HealthResponses, ImportAdapterData, ImportAdapterErrors, ImportAdapterResponses, JobEventsData, JobEventsErrors, JobEventsResponse, JobEventsResponses, ListAdaptersData, ListAdaptersErrors, ListAdaptersResponses, ListDatasetsData, ListDatasetsErrors, ListDatasetsResponses, ListDraftsData, ListDraftsErrors, ListDraftsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ListVersionsData, ListVersionsErrors, ListVersionsResponses, PreviewFeatureData, PreviewFeatureErrors, PreviewFeatureResponses, PreviewSpecsData, PreviewSpecsErrors, PreviewSpecsResponses, PublishDraftData, PublishDraftErrors, PublishDraftResponses, PutDraftFileData, PutDraftFileErrors, PutDraftFileResponses, RegisterDatasetData, RegisterDatasetErrors, RegisterDatasetResponses, RunEventsData, RunEventsErrors, RunEventsResponse, RunEventsResponses, UploadDatasetData, UploadDatasetErrors, UploadDatasetResponses, UploadFixtureData, UploadFixtureErrors, UploadFixtureResponses, ValidateDraftData, ValidateDraftErrors, ValidateDraftResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -19,14 +19,133 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
+ * List Drafts
+ */
+export const listDrafts = <ThrowOnError extends boolean = false>(options?: Options<ListDraftsData, ThrowOnError>): RequestResult<ListDraftsResponses, ListDraftsErrors, ThrowOnError> => (options?.client ?? client).get<ListDraftsResponses, ListDraftsErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts', ...options });
+
+/**
+ * Create Draft
+ */
+export const createDraft = <ThrowOnError extends boolean = false>(options: Options<CreateDraftData, ThrowOnError>): RequestResult<CreateDraftResponses, CreateDraftErrors, ThrowOnError> => (options.client ?? client).post<CreateDraftResponses, CreateDraftErrors, ThrowOnError>({
+    url: '/api/v1/adapter-drafts',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Draft
+ */
+export const deleteDraft = <ThrowOnError extends boolean = false>(options: Options<DeleteDraftData, ThrowOnError>): RequestResult<DeleteDraftResponses, DeleteDraftErrors, ThrowOnError> => (options.client ?? client).delete<DeleteDraftResponses, DeleteDraftErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}', ...options });
+
+/**
+ * Get Draft
+ */
+export const getDraft = <ThrowOnError extends boolean = false>(options: Options<GetDraftData, ThrowOnError>): RequestResult<GetDraftResponses, GetDraftErrors, ThrowOnError> => (options.client ?? client).get<GetDraftResponses, GetDraftErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}', ...options });
+
+/**
+ * Delete Draft File
+ */
+export const deleteDraftFile = <ThrowOnError extends boolean = false>(options: Options<DeleteDraftFileData, ThrowOnError>): RequestResult<DeleteDraftFileResponses, DeleteDraftFileErrors, ThrowOnError> => (options.client ?? client).delete<DeleteDraftFileResponses, DeleteDraftFileErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}/files/{path}', ...options });
+
+/**
+ * Get Draft File
+ */
+export const getDraftFile = <ThrowOnError extends boolean = false>(options: Options<GetDraftFileData, ThrowOnError>): RequestResult<GetDraftFileResponses, GetDraftFileErrors, ThrowOnError> => (options.client ?? client).get<GetDraftFileResponses, GetDraftFileErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}/files/{path}', ...options });
+
+/**
+ * Put Draft File
+ */
+export const putDraftFile = <ThrowOnError extends boolean = false>(options: Options<PutDraftFileData, ThrowOnError>): RequestResult<PutDraftFileResponses, PutDraftFileErrors, ThrowOnError> => (options.client ?? client).put<PutDraftFileResponses, PutDraftFileErrors, ThrowOnError>({
+    url: '/api/v1/adapter-drafts/{draft_id}/files/{path}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Upload Fixture
+ */
+export const uploadFixture = <ThrowOnError extends boolean = false>(options: Options<UploadFixtureData, ThrowOnError>): RequestResult<UploadFixtureResponses, UploadFixtureErrors, ThrowOnError> => (options.client ?? client).post<UploadFixtureResponses, UploadFixtureErrors, ThrowOnError>({
+    ...formDataBodySerializer,
+    url: '/api/v1/adapter-drafts/{draft_id}/fixture',
+    ...options,
+    headers: {
+        'Content-Type': null,
+        ...options.headers
+    }
+});
+
+/**
+ * Preview Feature
+ */
+export const previewFeature = <ThrowOnError extends boolean = false>(options: Options<PreviewFeatureData, ThrowOnError>): RequestResult<PreviewFeatureResponses, PreviewFeatureErrors, ThrowOnError> => (options.client ?? client).post<PreviewFeatureResponses, PreviewFeatureErrors, ThrowOnError>({
+    url: '/api/v1/adapter-drafts/{draft_id}/preview',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Publish Draft
+ */
+export const publishDraft = <ThrowOnError extends boolean = false>(options: Options<PublishDraftData, ThrowOnError>): RequestResult<PublishDraftResponses, PublishDraftErrors, ThrowOnError> => (options.client ?? client).post<PublishDraftResponses, PublishDraftErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}/publish', ...options });
+
+/**
+ * Validate Draft
+ */
+export const validateDraft = <ThrowOnError extends boolean = false>(options: Options<ValidateDraftData, ThrowOnError>): RequestResult<ValidateDraftResponses, ValidateDraftErrors, ThrowOnError> => (options.client ?? client).post<ValidateDraftResponses, ValidateDraftErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}/validate', ...options });
+
+/**
+ * Get Validation
+ */
+export const getValidation = <ThrowOnError extends boolean = false>(options: Options<GetValidationData, ThrowOnError>): RequestResult<GetValidationResponses, GetValidationErrors, ThrowOnError> => (options.client ?? client).get<GetValidationResponses, GetValidationErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}/validation', ...options });
+
+/**
  * List Adapters
+ *
+ * The built-in adapters and the latest version of every stored adapter, by name.
  */
 export const listAdapters = <ThrowOnError extends boolean = false>(options?: Options<ListAdaptersData, ThrowOnError>): RequestResult<ListAdaptersResponses, ListAdaptersErrors, ThrowOnError> => (options?.client ?? client).get<ListAdaptersResponses, ListAdaptersErrors, ThrowOnError>({ url: '/api/v1/adapters', ...options });
+
+/**
+ * Import Adapter
+ */
+export const importAdapter = <ThrowOnError extends boolean = false>(options: Options<ImportAdapterData, ThrowOnError>): RequestResult<ImportAdapterResponses, ImportAdapterErrors, ThrowOnError> => (options.client ?? client).post<ImportAdapterResponses, ImportAdapterErrors, ThrowOnError>({
+    ...formDataBodySerializer,
+    url: '/api/v1/adapters/import',
+    ...options,
+    headers: {
+        'Content-Type': null,
+        ...options.headers
+    }
+});
 
 /**
  * Get Adapter
  */
 export const getAdapter = <ThrowOnError extends boolean = false>(options: Options<GetAdapterData, ThrowOnError>): RequestResult<GetAdapterResponses, GetAdapterErrors, ThrowOnError> => (options.client ?? client).get<GetAdapterResponses, GetAdapterErrors, ThrowOnError>({ url: '/api/v1/adapters/{name}', ...options });
+
+/**
+ * List Versions
+ */
+export const listVersions = <ThrowOnError extends boolean = false>(options: Options<ListVersionsData, ThrowOnError>): RequestResult<ListVersionsResponses, ListVersionsErrors, ThrowOnError> => (options.client ?? client).get<ListVersionsResponses, ListVersionsErrors, ThrowOnError>({ url: '/api/v1/adapters/{name}/versions', ...options });
+
+/**
+ * Delete Adapter
+ */
+export const deleteAdapter = <ThrowOnError extends boolean = false>(options: Options<DeleteAdapterData, ThrowOnError>): RequestResult<DeleteAdapterResponses, DeleteAdapterErrors, ThrowOnError> => (options.client ?? client).delete<DeleteAdapterResponses, DeleteAdapterErrors, ThrowOnError>({ url: '/api/v1/adapters/{name}/{version}', ...options });
+
+/**
+ * Export Adapter
+ */
+export const exportAdapter = <ThrowOnError extends boolean = false>(options: Options<ExportAdapterData, ThrowOnError>): RequestResult<ExportAdapterResponses, ExportAdapterErrors, ThrowOnError> => (options.client ?? client).get<ExportAdapterResponses, ExportAdapterErrors, ThrowOnError>({ url: '/api/v1/adapters/{name}/{version}/export', ...options });
 
 /**
  * List Datasets
@@ -84,6 +203,11 @@ export const previewSpecs = <ThrowOnError extends boolean = false>(options: Opti
  * Health
  */
 export const health = <ThrowOnError extends boolean = false>(options?: Options<HealthData, ThrowOnError>): RequestResult<HealthResponses, HealthErrors, ThrowOnError> => (options?.client ?? client).get<HealthResponses, HealthErrors, ThrowOnError>({ url: '/api/v1/health', ...options });
+
+/**
+ * Job Events
+ */
+export const jobEvents = <ThrowOnError extends boolean = false>(options: Options<JobEventsData, ThrowOnError, JobEventsResponse>): Promise<ServerSentEventsResult<JobEventsResponses>> => (options.client ?? client).sse.get<JobEventsResponses, JobEventsErrors, ThrowOnError>({ url: '/api/v1/jobs/{job_id}/events', ...options });
 
 /**
  * List Runs

@@ -44,3 +44,26 @@ class Conflict(ApiError):
 
 class LocalPathsDisabled(ApiError):
     status, code, title = 403, "LOCAL_PATHS_DISABLED", "Local paths disabled"
+
+
+class LimitExceeded(ApiError):
+    """A worker went over a WorkerLimits limit (`service.jobs`). `kind` is CPU, MEMORY or WALL;
+    `limit` and `used` are in seconds or MB."""
+    status, code, title = 422, "LIMIT_EXCEEDED", "Worker limit exceeded"
+
+    def __init__(self, kind: str, limit: float, used: float, what: str = ""):
+        unit = "s" if kind in ("CPU", "WALL") else " MB"
+        super().__init__(f"{what or 'the worker'} went over its {kind} limit of {limit:g}{unit} "
+                         f"(used {used:.4g}{unit})")
+        self.kind, self.limit, self.used = kind, limit, used
+
+
+class WorkerFailed(ApiError):
+    """A worker exited without a result (crashed or killed); `stderr_tail` is the end of what it
+    wrote to stderr (at most 4 KB)."""
+    status, code, title = 500, "WORKER_FAILED", "Worker failed"
+
+    def __init__(self, exit_code: int | None, stderr_tail: str = ""):
+        lines = [line for line in stderr_tail.splitlines() if line.strip()][-20:]
+        super().__init__(f"the worker exited with code {exit_code} without a result", lines)
+        self.exit_code, self.stderr_tail = exit_code, stderr_tail

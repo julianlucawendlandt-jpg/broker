@@ -2,7 +2,7 @@
 
 A manifest is a TOML file. Paths in it are relative to its folder. Tables:
 
-    [dataset]       id, adapter
+    [dataset]       id, adapter, optional adapter_version (X.Y.Z; stored adapters)
     [params]        adapter parameters
     [annotation]    role -> path (or {path, checksum})
     [[replicates]]  id, kind, optional parent, files = [{path, channel?, checksum?}, ...]
@@ -17,7 +17,8 @@ from collections.abc import Iterable, Mapping
 
 from core.types import content_hash
 
-from .contracts import REPLICATE_KINDS, FileDecl, Manifest, ManifestError, ReplicateDecl
+from .contracts import (REPLICATE_KINDS, VERSION, FileDecl, Manifest, ManifestError,
+                        ReplicateDecl, UnknownAdapter)
 
 TABLES = ("dataset", "params", "annotation", "replicates", "analysis")
 CHUNK = 1 << 20
@@ -70,6 +71,9 @@ def validate(raw: Mapping, root: str, known_adapters: Iterable[str]) -> list[str
         problems.append("missing [dataset] adapter")
     elif adapter not in known:
         problems.append(f"unknown adapter {adapter!r} (known: {', '.join(known)})")
+    version = dataset.get("adapter_version") if isinstance(dataset, Mapping) else None
+    if version is not None and not (isinstance(version, str) and VERSION.match(version)):
+        problems.append(f"[dataset] adapter_version {version!r} is not a version X.Y.Z")
     for table in ("params", "annotation", "analysis"):
         if not isinstance(raw.get(table, {}), Mapping):
             problems.append(f"[{table}] is not a table")
@@ -110,11 +114,16 @@ def validate(raw: Mapping, root: str, known_adapters: Iterable[str]) -> list[str
     return problems
 
 
-def fingerprint(raw: Mapping, digests: Mapping[str, str]) -> str:
-    """content_hash of the raw manifest (paths as written) together with every file's digest.
+def fingerprint(raw: Mapping, digests: Mapping[str, str],
+                stored: tuple[str, str, str] | None = None) -> str:
+    """content_hash of the raw manifest (paths as written) together with every file's digest
+    and, for a stored adapter, its (name, version, definition_hash).
 
     Independent of where the folder lies and of comments or whitespace in the manifest."""
-    return content_hash({"manifest": dict(raw), "files": dict(digests)})
+    content = {"manifest": dict(raw), "files": dict(digests)}
+    if stored is not None:
+        content["adapter"] = list(stored)
+    return content_hash(content)
 
 
 def _decl(root: str, entry: Mapping) -> FileDecl:
@@ -129,7 +138,10 @@ def load(path: str, known_adapters: Iterable[str] | None = None) -> Manifest:
 
     `known_adapters` defaults to the adapter registry (`data.adapters.base.known()`). The
     registry is imported here, not at module level, so that this Layer-1 module has no
-    import-time dependency on Layer 2 (docs/DATA_SPEC_CHANGES.md, DS-02)."""
+    import-time dependency on Layer 2 (docs/DATA_SPEC_CHANGES.md, DS-02). With the registry,
+    the adapter is resolved now: a stored adapter's version (the pinned one, else the latest)
+    and definition_hash enter the fingerprint, and the build uses that version
+    (docs/ADAPTER_BUILDER_SPEC_CHANGES.md)."""
     path = os.path.abspath(path)
     root = os.path.dirname(path)
     try:
@@ -138,12 +150,24 @@ def load(path: str, known_adapters: Iterable[str] | None = None) -> Manifest:
     except OSError as err:
         raise ManifestError([f"cannot read manifest {path}: {err}"]) from None
     raw = parse(text)
+    base = None
     if known_adapters is None:
         from .adapters import base
         known_adapters = base.known()
     problems = validate(raw, root, known_adapters)
     if problems:
         raise ManifestError(problems)
+    name = str(raw["dataset"]["adapter"])
+    pinned = raw["dataset"].get("adapter_version")
+    version, stored = pinned, None
+    if base is not None:
+        try:
+            adapter = base.get(name, pinned)
+        except UnknownAdapter as err:
+            raise ManifestError([str(err)]) from None
+        if getattr(adapter, "kind", None) == "stored":
+            version = adapter.version
+            stored = (name, version, adapter.definition_hash)
     entries = [e for _, e in _file_entries(raw)]
     digests = {str(e["path"]): file_digest(os.path.join(root, str(e["path"])))
                for e in entries}
@@ -154,8 +178,9 @@ def load(path: str, known_adapters: Iterable[str] | None = None) -> Manifest:
                       files=tuple(_decl(root, f if isinstance(f, Mapping) else {"path": f})
                                   for f in r["files"]))
         for r in raw["replicates"])
-    return Manifest(dataset_id=str(raw["dataset"]["id"]), adapter=str(raw["dataset"]["adapter"]),
+    return Manifest(dataset_id=str(raw["dataset"]["id"]), adapter=name,
                     params=dict(raw.get("params", {})), annotation=annotation,
                     replicates=replicates, analysis=dict(raw.get("analysis", {})), root=root,
-                    digests=digests, fingerprint=fingerprint(raw, digests))
+                    digests=digests, fingerprint=fingerprint(raw, digests, stored),
+                    adapter_version=version, adapter_pinned=pinned is not None)
 

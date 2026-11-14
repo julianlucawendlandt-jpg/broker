@@ -462,6 +462,26 @@ Entries are in four groups:
   - `DataTable` disables one React Compiler hint (`react-hooks/incompatible-library`) for
     TanStack Table. There is no compiler in this build.
 
+### B-10 Stored adapters in the API
+
+- **Section:** 4.2 (the port), 11 (contract and fixtures). The backend change is
+  `docs/ADAPTER_BUILDER_SPEC_CHANGES.md`, AB-22 (in the API log, AC-45).
+- **Now:**
+  - The adapter routes return `StoredAdapterInfo`, and the schema no longer has `AdapterInfo`.
+    The port defines `AdapterInfo` as `StoredAdapterInfo`, so the screens are unchanged; they
+    read only the `AdapterInfo` fields.
+  - `src/api/generated` is regenerated.
+- **Fixtures.** The fixtures are recaptured:
+  - `dataset.json` and `dataset_with_run.json` gain `warnings: []`;
+  - `adapters.json` gains the adapter kinds and lists `mpra_polysome`. It predated that
+    adapter.
+  - `record.json` gains `definition_hash: null`;
+  - `problem_manifest_invalid.json` names both known adapters.
+- **Tests.** CL-02 expects the recaptured message.
+- **Running the tests on Windows.** Vitest must start from a path with an upper-case drive
+  letter (`C:\...`). From `c:\...`, it loads its runner twice and every file fails with
+  "Vitest failed to find the runner".
+
 ---
 
 ## C. Tests

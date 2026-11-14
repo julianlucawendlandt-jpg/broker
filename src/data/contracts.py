@@ -2,9 +2,13 @@
 
 Immutable: frozen dataclasses with value equality (`core.types.Record`), mappings stored as
 `FrozenMap`, sequences as tuples. Enumerated values are upper-case strings.
+
+Every exception pickles with its fields, so it crosses a process boundary unchanged
+(docs/ADAPTER_BUILDER_SPEC_CHANGES.md, AB-06).
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -14,8 +18,12 @@ import numpy as np
 from core.types import FrozenMap, Record, readonly
 
 REPLICATE_KINDS = ("INDEPENDENT", "PSEUDO")
+# The reasons of the built-in adapters and the framework (NO_READS). A stored adapter declares
+# its own; any upper-case code is a valid reason (AB-07).
 DROP_REASONS = ("NO_SEQUENCE", "BAD_START", "SHORT_LEADER", "SEQ_TOO_SHORT", "EXCLUDED_GROUP",
                 "NO_STRUCTURE", "NO_READS", "MISSING_REPLICATE", "LOW_READS", "SUBSAMPLED")
+REASON = re.compile(r"[A-Z][A-Z0-9_]*\Z")                              # a drop reason
+VERSION = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\Z")    # an adapter version
 ACCOUNT_FIELDS = ("total", "assigned", "out_of_window", "unknown_unit", "dropped_unit")
 
 
@@ -29,6 +37,9 @@ class _Problems(DataError):
     def __init__(self, problems: Sequence[str]):
         self.problems = tuple(str(p) for p in problems)
         super().__init__("; ".join(self.problems))
+
+    def __reduce__(self) -> tuple:
+        return type(self), (self.problems,)
 
 
 class ManifestError(_Problems):
@@ -47,11 +58,17 @@ class ReaderError(DataError):
         where = self.path if line is None else f"{self.path}, line {line}"
         super().__init__(f"{where}: {problem}")
 
+    def __reduce__(self) -> tuple:
+        return type(self), (self.path, self.line, self.problem)
+
 
 class UnknownAdapter(DataError):
     def __init__(self, name: str, known: Sequence[str]):
         self.name, self.known = name, tuple(known)
         super().__init__(f"unknown adapter {name!r}; known adapters: {', '.join(self.known)}")
+
+    def __reduce__(self) -> tuple:
+        return type(self), (self.name, self.known)
 
 
 # --- Types -------------------------------------------------------------------------------------
@@ -92,6 +109,8 @@ class Manifest(Record):
     root: str
     digests: Mapping              # relpath -> hex
     fingerprint: str
+    adapter_version: str | None = None    # the version the build uses (stored: pinned or latest)
+    adapter_pinned: bool = False          # [dataset] adapter_version was written
 
     def __post_init__(self) -> None:
         for name in ("params", "annotation", "analysis", "digests"):
@@ -117,8 +136,8 @@ class Drop(Record):
     reason: str
 
     def __post_init__(self) -> None:
-        if self.reason not in DROP_REASONS:
-            raise ValueError(f"drop reason {self.reason!r} not in {DROP_REASONS}")
+        if not (isinstance(self.reason, str) and REASON.match(self.reason)):
+            raise ValueError(f"drop reason {self.reason!r} is not an upper-case code")
 
 
 @dataclass(frozen=True, eq=False)

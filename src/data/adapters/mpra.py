@@ -29,9 +29,6 @@ value in the column of the row's fraction.
 """
 from __future__ import annotations
 
-import csv
-import gzip
-import hashlib
 import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -44,8 +41,11 @@ from core import rng
 from .. import featurekit as fk
 from ..contracts import (Drop, FeatureSet, HypothesisDef, LongCounts, Manifest, ManifestError,
                          ReaderError, UnitRecord)
-from ..featurekit import STOP_CODONS, encode
+from ..featurekit import STOP_CODONS, by_fraction, crossed, gc_fraction, window_codes
+from ..featurekit import fold_mfe as mfe
+from ..featurekit import hash64 as leader_hash
 from . import base
+from .utils import tables
 
 LEADER_COLUMN = "utr"
 KOZAK_WINDOW = 5                   # the bases at -5 .. -1 before the CDS start
@@ -92,30 +92,9 @@ class CountTable:
 
 # --- Reading -----------------------------------------------------------------------------------
 
-def leader_hash(purpose: str, seq: str) -> int:
-    """64-bit BLAKE2b of the leader's UTF-8 bytes, personalised by `purpose` ("id", "group" or
-    "sample"), little-endian. Not rng.stable_hash, whose JSON encoding of the keys makes it about
-    five times slower."""
-    digest = hashlib.blake2b(seq.encode("utf-8"), digest_size=8,
-                             person=purpose.encode("ascii")).digest()
-    return int.from_bytes(digest, "little")
-
-
 def leader_id(seq: str) -> str:
     """The unit id of a leader: leader_hash("id", seq) as 16 hex digits."""
     return format(leader_hash("id", seq), "016x")
-
-
-def _bad_counts(path: str, lines: Sequence[int], values: np.ndarray) -> ReaderError | None:
-    """The error for the first row holding a non-integer or negative count, or None."""
-    bad = ~np.isfinite(values) | (values != np.round(values)) | (values < 0)
-    rows = np.flatnonzero(bad.any(axis=1))
-    if not len(rows):
-        return None
-    r = int(rows[0])
-    v = values[r][bad[r]][0]
-    problem = "is negative" if np.isfinite(v) and v == np.round(v) else "is not an integer"
-    return ReaderError(path, lines[r], f"count {float(v):g} {problem}")
 
 
 def read_table(path: str) -> tuple[tuple[str, ...], list[str], np.ndarray]:
@@ -123,52 +102,8 @@ def read_table(path: str) -> tuple[tuple[str, ...], list[str], np.ndarray]:
     per fraction). Leaders are upper case with U as T. ReaderError (file and line) for a missing
     `utr` column, no fraction column, a wrong number of fields, an empty or repeated leader and
     a count that is not a non-negative integer."""
-    opener = gzip.open if path.endswith(".gz") else open
-    lines: list[int] = []
-    leaders: list[str] = []
-    rows: list[list[str]] = []
-    try:
-        with opener(path, "rt", encoding="utf-8", newline="") as fh:
-            reader = csv.reader(fh)
-            header = [c.strip() for c in next(reader, [])]
-            if LEADER_COLUMN not in header:
-                raise ReaderError(path, 1, f"missing column {LEADER_COLUMN!r}")
-            fractions = [k for k, c in enumerate(header) if c.isdigit()]
-            if not fractions:
-                raise ReaderError(path, 1, "no fraction column (a column named by digits)")
-            col = header.index(LEADER_COLUMN)
-            seen: dict[str, int] = {}
-            for n, row in enumerate(reader, start=2):
-                if not any(f.strip() for f in row):
-                    continue
-                if len(row) != len(header):
-                    raise ReaderError(path, n, f"{len(row)} fields, the header has "
-                                      f"{len(header)}")
-                seq = row[col].strip().upper().replace("U", "T")
-                if not seq:
-                    raise ReaderError(path, n, "empty leader")
-                if seq in seen:
-                    raise ReaderError(path, n, f"leader repeated from line {seen[seq]}")
-                seen[seq] = n
-                lines.append(n)
-                leaders.append(seq)
-                rows.append([row[k] for k in fractions])
-    except (OSError, EOFError, UnicodeDecodeError, csv.Error) as err:
-        raise ReaderError(path, None, f"cannot read: {err}") from None
-    try:
-        values = np.array(rows, dtype=np.float64).reshape(len(rows), len(fractions))
-    except ValueError:
-        for n, row in zip(lines, rows, strict=True):
-            for text in row:
-                try:
-                    float(text)
-                except ValueError:
-                    raise ReaderError(path, n, f"count {text!r} is not a number") from None
-        raise
-    bad = _bad_counts(path, lines, values)
-    if bad is not None:
-        raise bad
-    return tuple(header[k] for k in fractions), leaders, values.astype(np.int64)
+    return tables.read_wide(path, unit_column=LEADER_COLUMN, normalize="upper_t",
+                            unit_noun="leader", position_noun="fraction")
 
 
 def check_params(manifest: Manifest, params: Mapping[str, Any]) -> list[str]:
@@ -179,27 +114,8 @@ def check_params(manifest: Manifest, params: Mapping[str, Any]) -> list[str]:
     for name, low in (("min_reads", 0), ("max_units", 0), ("n_groups", 1), ("nt_window", 1)):
         if params[name] < low:
             problems.append(f"param {name} = {params[name]} is below {low}")
-    fmap = params["fraction_map"]
-    if fmap and len(fmap) != len(manifest.replicates):
-        problems.append(f"param fraction_map has {len(fmap)} lists for "
-                        f"{len(manifest.replicates)} replicates")
-    for k, positions in enumerate(fmap):
-        if not (isinstance(positions, list | tuple) and positions and all(
-                isinstance(p, int) and not isinstance(p, bool) and p >= 0 for p in positions)):
-            problems.append(f"param fraction_map[{k}] is not a non-empty list of integers >= 0")
-    return problems
-
-
-def _positions(params: Mapping[str, Any], k: int, n_columns: int, path: str) -> np.ndarray:
-    """The position of every fraction column of a file of the k-th replicate."""
-    fmap = params["fraction_map"]
-    if not fmap:
-        return np.arange(n_columns)
-    positions = np.asarray(fmap[k], dtype=np.int64)
-    if len(positions) != n_columns:
-        raise ReaderError(path, 1, f"{n_columns} fraction columns, fraction_map[{k}] has "
-                          f"{len(positions)} entries")
-    return positions
+    return problems + tables.check_position_map(params["fraction_map"],
+                                                len(manifest.replicates), "fraction_map")
 
 
 def count_tables_of(manifest: Manifest, params: Mapping[str, Any]) -> list[CountTable]:
@@ -211,20 +127,17 @@ def count_tables_of(manifest: Manifest, params: Mapping[str, Any]) -> list[Count
     for k, rep in enumerate(manifest.replicates):
         for f in rep.files:
             labels, leaders, values = read_table(f.path)
-            positions = _positions(params, k, len(labels), f.path)
+            positions = tables.file_positions(params["fraction_map"], k, len(labels), f.path,
+                                              "fraction_map", "fraction")
             ids = tuple(leader_id(s) for s in leaders)
             for uid, seq in zip(ids, leaders, strict=True):
                 if owner.setdefault(uid, seq) != seq:
                     raise ReaderError(f.path, None, f"leaders {owner[uid]!r} and {seq!r} share "
                                       f"the id {uid}")
-            aligned = values @ np.eye(int(positions.max()) + 1, dtype=np.int64)[positions]
             out.append(CountTable(replicate=rep.id, channel=f.channel, relpath=f.relpath,
-                                  unit_ids=ids, leaders=tuple(leaders), counts=aligned))
-    widths = {t.relpath: t.counts.shape[1] for t in out}
-    if len(set(widths.values())) > 1:
-        raise ManifestError(["the count files map onto different numbers of positions ("
-                             + ", ".join(f"{p}: {n}" for p, n in widths.items())
-                             + "); set param fraction_map"])
+                                  unit_ids=ids, leaders=tuple(leaders),
+                                  counts=tables.align(values, positions)))
+    tables.check_widths({t.relpath: t.counts.shape[1] for t in out}, "fraction_map")
     return out
 
 
@@ -270,8 +183,7 @@ def count_tables(manifest: Manifest) -> list[tuple[str, str, LongCounts]]:
 
 def group_of(seq: str, n_groups: int) -> str:
     """"g" + the bucket leader_hash("group", seq) mod n_groups, zero-padded."""
-    width = len(str(n_groups - 1))
-    return f"g{leader_hash('group', seq) % n_groups:0{width}d}"
+    return fk.hash_bucket("group", seq, n_groups)
 
 
 def units(raw: MpraRaw, params: Mapping[str, Any]) -> tuple[list[UnitRecord], list[Drop]]:
@@ -322,45 +234,6 @@ def orf_classes(seq: str) -> dict[str, bool]:
     return out
 
 
-def window_codes(seq: str, width: int) -> np.ndarray:
-    """Codes of the last `width` bases: 4 j + base for the j-th of them, -1 for an unknown base
-    or where the leader is shorter than the window."""
-    x = encode(seq)[-width:]
-    x = np.concatenate([np.full(width - len(x), -1, dtype=np.int64), x])
-    return np.where(x >= 0, 4 * np.arange(width) + x, -1)
-
-
-def crossed(codes: Sequence[np.ndarray], n_codes: int, n_positions: int,
-            unit_ids: Sequence[str]) -> Any:
-    """The leader codes (one array of m codes per unit) crossed with the fraction: level
-    code * P + fraction, -1 for a code of -1. CATEGORICAL for m = 1, else MULTI_CATEGORICAL
-    with (P, m) values."""
-    f = np.arange(n_positions)[:, None]
-    values = [np.where(np.asarray(c)[None, :] >= 0, np.asarray(c)[None, :] * n_positions + f, -1)
-              for c in codes]
-    levels = n_codes * n_positions
-    if values and values[0].shape[1] == 1:
-        return fk.categorical([v[:, 0] for v in values], levels, unit_ids)
-    return fk.multi_categorical(values, levels, unit_ids)
-
-
-def by_fraction(values: Sequence[float], n_positions: int, unit_ids: Sequence[str]) -> Any:
-    """A continuous leader property, standardised over the units, as CONTINUOUS(P): row f holds
-    the value in column f."""
-    z = fk.standardize([np.asarray(values, dtype=np.float64)])[0][0]
-    return fk.continuous([v * np.eye(n_positions) for v in z], unit_ids)
-
-
-def gc_fraction(seq: str) -> float:
-    return float(np.isin(encode(seq), (1, 2)).mean()) if seq else 0.0
-
-
-def mfe(seq: str) -> float:
-    """Minimum free energy (kcal/mol) of the leader folded alone (ViennaRNA)."""
-    import RNA
-    return float(RNA.fold(seq.replace("T", "U"))[1])
-
-
 def features(raw: MpraRaw, records: Sequence[UnitRecord],
              params: Mapping[str, Any]) -> FeatureSet:
     """Covariate fraction; hypotheses uaug, uorf, uaug_oof, uaug_if, shuffled, kozak, nt, gc,
@@ -388,27 +261,6 @@ def features(raw: MpraRaw, records: Sequence[UnitRecord],
 
 # --- Catalog -----------------------------------------------------------------------------------
 
-def _trend_plant(name: str, components: Sequence[str]):
-    """Per component, a shift of the reads towards the heavier fractions: column (code, f) gets
-    s_code * (f - (P - 1) / 2), s = 1 for a single code, else one standard normal value per code
-    from derive(0, "plant", name, component), centred within each window position's 4 bases;
-    scaled to a log-rate with population sd delta (featurekit.scale_effect)."""
-    def plant(ds: Any, delta: float) -> dict[str, np.ndarray]:
-        P = ds.units[0].length if ds.units else 1
-        trend = np.arange(P) - (P - 1) / 2
-        out = {}
-        for c in components:
-            f = ds.feature(c)
-            n_codes = f.n_columns // P
-            s = np.ones(1)
-            if n_codes > 1:
-                g = rng.derive(0, "plant", name, c).standard_normal(n_codes).reshape(-1, 4)
-                s = (g - g.mean(axis=1, keepdims=True)).ravel()
-            out[c] = fk.scale_effect(f, np.kron(s, trend), delta)
-        return out
-    return plant
-
-
 CATALOG: tuple[tuple[str, tuple, str], ...] = (
     ("UAUG", ("uaug",), "an upstream ATG anywhere in the leader"),
     ("UORF", ("uorf",), "an upstream ORF: an ATG with an in-frame stop inside the leader"),
@@ -425,7 +277,7 @@ CATALOG: tuple[tuple[str, tuple, str], ...] = (
 def catalog(params: Mapping[str, Any], available: Any) -> list[HypothesisDef]:
     """The catalog entries whose components are all `in` available (any container); no
     stratum (the null shuffles the fractions within each leader) and no extra baseline."""
-    return [HypothesisDef(name=name, components=comps, plant=_trend_plant(name, comps),
+    return [HypothesisDef(name=name, components=comps, plant=fk.trend_plant(name, comps),
                           description=text)
             for name, comps, text in CATALOG if all(c in available for c in comps)]
 

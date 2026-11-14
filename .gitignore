@@ -25,3 +25,4 @@ frontend/playwright-report/
 frontend/test-results/
 frontend/.vite/
 tmp/
+/adapter_store/

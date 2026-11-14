@@ -4,7 +4,8 @@ This log records every change made to *Data module: test specification for TDD* 
 while the data module (`src/data/`) and its tests were built. The core change requests CR-1 and
 CR-2 are logged in the core change log, `docs/SPEC_CHANGES.md` (SC-07, SC-08). Their test
 amendments are summarised here in DS-15. DS-17 records what the API spec changed in the data
-module. DS-18 adds a second adapter, for polysome-profiling MPRA.
+module. DS-18 adds a second adapter, for polysome-profiling MPRA. DS-19 summarises the stored
+adapters of the adapter builder spec, logged in `docs/ADAPTER_BUILDER_SPEC_CHANGES.md`.
 
 Each entry gives:
 
@@ -349,6 +350,29 @@ docstring gives the full rules.
   - the layering test lists `adapters.mpra` at layer 2.
 - **Affects:** `adapters/mpra.py` (new), `adapters/__init__.py`, `contracts.DROP_REASONS`,
   `featurekit` (`encode`, `scale_effect`), `adapters/ribo.py` (imports only).
+
+### DS-19 Stored adapters (adapter builder spec)
+
+*Adapter builder backend: specification for TDD* (Nov 14, 2026) adds stored adapters: an
+`adapter.yaml` plus Starlark files, loaded by name from an adapter store. Its change log is
+`docs/ADAPTER_BUILDER_SPEC_CHANGES.md`. What it changes in this spec's modules:
+
+- **New sub-packages** of `data.adapters`: `utils` and `load` at layer 2, `build` at layer 4.
+  `test_data_boundary.py` checks their own import rules too.
+- **Contracts.**
+  - A `Drop` reason is any upper-case code; DC-04 is changed (AB-07).
+  - `Manifest` gains `adapter_version` and `adapter_pinned` (AB-14).
+  - Every exception pickles with its fields (AB-06).
+- **Featurekit** receives the MPRA helpers; MPRA's behaviour is unchanged (AB-05).
+- **Registry and manifest.** `base.get(name, version)` serves built-in and stored adapters.
+  `manifest.load` resolves a stored adapter's version once, and the other modules use
+  `base.for_manifest` (AB-14).
+- **Provenance, fingerprint, cache key, run record.** These change for stored adapters only;
+  built-in values are unchanged (AB-15).
+- **Store.** New `with_catalog`, used by `load` (AB-11).
+- **Tests.**
+  - DA-05 (conformance) parametrises over `base.builtins()`.
+  - `test/conftest.py` gives the test session its own `ADAPTER_HOME`.
 
 ---
 

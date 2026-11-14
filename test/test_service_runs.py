@@ -17,15 +17,9 @@ from core import planner
 from core.types import TaskOutcome, Verdict
 from data import export, pipeline
 from service import convert, runner
-from service_helpers import API
+from service_helpers import API, problem
 
 TABLES = [*export.SCHEMAS, "qc_units", "qc_reads"]
-
-
-def _problem(response, status, code):
-    assert response.status_code == status, response.text
-    assert response.json()["code"] == code
-    return response.json()
 
 
 def _start(c, dataset_id, **settings):
@@ -103,7 +97,7 @@ def test_rn02_resume_with_after(tiny_run):
     assert sh.parse_sse(both.text) == events[7:]
     both = c.get(url, params={"after": 7}, headers={"Last-Event-ID": "3"})
     assert sh.parse_sse(both.text) == events[7:]
-    _problem(c.get(url, params={"after": -1}), 422, "REQUEST_INVALID")
+    problem(c.get(url, params={"after": -1}), 422, "REQUEST_INVALID")
 
 
 def test_rn03_table_pages(tiny_run):
@@ -114,12 +108,12 @@ def test_rn03_table_pages(tiny_run):
     assert [tuple(r) for r in page["rows"]] == full[2:5]
     assert (page["offset"], page["limit"], page["total"]) == (2, 3, len(full))
     assert c.get(f"{url}/transfer").json()["limit"] == 500
-    _problem(c.get(f"{url}/nope"), 404, "NOT_FOUND")
-    _problem(c.get(f"{url}/nope.tsv"), 404, "NOT_FOUND")
-    _problem(c.get(f"{url}/transfer", params={"limit": 0}), 422, "REQUEST_INVALID")
-    _problem(c.get(f"{url}/transfer", params={"limit": 5001}), 422, "REQUEST_INVALID")
-    _problem(c.get(f"{url}/transfer", params={"offset": -1}), 422, "REQUEST_INVALID")
-    _problem(c.get(f"{API}/runs/run_000000000000/tables"), 404, "NOT_FOUND")
+    problem(c.get(f"{url}/nope"), 404, "NOT_FOUND")
+    problem(c.get(f"{url}/nope.tsv"), 404, "NOT_FOUND")
+    problem(c.get(f"{url}/transfer", params={"limit": 0}), 422, "REQUEST_INVALID")
+    problem(c.get(f"{url}/transfer", params={"limit": 5001}), 422, "REQUEST_INVALID")
+    problem(c.get(f"{url}/transfer", params={"offset": -1}), 422, "REQUEST_INVALID")
+    problem(c.get(f"{API}/runs/run_000000000000/tables"), 404, "NOT_FOUND")
 
 
 def test_rn05_tsv_download_is_the_pipeline_file(tiny_run):
@@ -176,8 +170,8 @@ def test_rn07_failure(tmp_path, monkeypatch):
         events = sh.parse_sse(c.get(f"{API}/runs/{run['id']}/events").text)
         assert [(n, json.loads(d)) for _, n, d in events[-2:]] == [
             ("run.error", run["error"]), ("run.status", {"status": "FAILED"})]
-        _problem(c.get(f"{API}/runs/{run['id']}/verdicts"), 409, "RUN_NOT_FINISHED")
-        _problem(c.post(f"{API}/runs/{run['id']}/cancel"), 409, "CONFLICT")
+        problem(c.get(f"{API}/runs/{run['id']}/verdicts"), 409, "RUN_NOT_FINISHED")
+        problem(c.post(f"{API}/runs/{run['id']}/cancel"), 409, "CONFLICT")
 
 
 @pytest.fixture
@@ -204,8 +198,8 @@ def test_rn04_results_before_success(gated):
         url = f"{API}/runs/{run['id']}"
         for path in ("/verdicts", "/tables", "/tables/verdicts", "/tables/verdicts.tsv",
                      "/record"):
-            _problem(c.get(url + path), 409, "RUN_NOT_FINISHED")
-    _problem(c.post(f"{API}/runs/{first['id']}/cancel"), 409, "CONFLICT")   # inline: no cancel
+            problem(c.get(url + path), 409, "RUN_NOT_FINISHED")
+    problem(c.post(f"{API}/runs/{first['id']}/cancel"), 409, "CONFLICT")   # inline: no cancel
     gate.set()
     assert sh.wait(c, second["id"])["status"] == "SUCCEEDED"
     assert c.get(f"{API}/runs/{second['id']}/verdicts").status_code == 200
@@ -227,15 +221,15 @@ def test_rn11_delete_dataset_with_runs(gated):
     running = _start(c, dataset_id)
     queued = _start(c, dataset_id)
     sh.wait(c, running["id"], until=("RUNNING",))
-    _problem(c.delete(f"{API}/datasets/{dataset_id}"), 409, "CONFLICT")
+    problem(c.delete(f"{API}/datasets/{dataset_id}"), 409, "CONFLICT")
     cancelled = c.post(f"{API}/runs/{queued['id']}/cancel")
     assert cancelled.status_code == 200 and cancelled.json()["status"] == "CANCELLED"
-    _problem(c.delete(f"{API}/datasets/{dataset_id}"), 409, "CONFLICT")
+    problem(c.delete(f"{API}/datasets/{dataset_id}"), 409, "CONFLICT")
     gate.set()
     sh.wait(c, running["id"])
     assert c.delete(f"{API}/datasets/{dataset_id}").status_code == 204
     for run in (running, queued):
-        _problem(c.get(f"{API}/runs/{run['id']}"), 404, "NOT_FOUND")
+        problem(c.get(f"{API}/runs/{run['id']}"), 404, "NOT_FOUND")
     assert c.get(f"{API}/runs").json() == []
 
 
@@ -256,12 +250,12 @@ def test_dataset_counts_its_runs(gated):
 
 def test_create_run_errors(tmp_path):
     with sh.client(str(tmp_path / "workspace")) as c:
-        _problem(c.post(f"{API}/runs", json={"dataset": "ds_000000000000"}), 404, "NOT_FOUND")
+        problem(c.post(f"{API}/runs", json={"dataset": "ds_000000000000"}), 404, "NOT_FOUND")
         dataset_id = _dataset(c, str(tmp_path / "data"))
         r = c.post(f"{API}/runs", json={"dataset": dataset_id,
                                         "settings": {"hypotheses": ["XYZ"]}})
-        _problem(r, 422, "INVALID_SPEC")
-        _problem(c.post(f"{API}/runs", json={}), 422, "REQUEST_INVALID")
+        problem(r, 422, "INVALID_SPEC")
+        problem(c.post(f"{API}/runs", json={}), 422, "REQUEST_INVALID")
         assert c.get(f"{API}/runs").json() == []
 
 
@@ -298,8 +292,8 @@ def test_rn08_cancel_with_the_process_executor(tmp_path):
         r = c.post(f"{API}/runs/{running['id']}/cancel")
         assert r.status_code == 200 and r.json()["status"] == "CANCELLED"
         assert not handle.process.is_alive() and handle.process.exitcode is not None
-        _problem(c.get(f"{API}/runs/{running['id']}/verdicts"), 409, "RUN_NOT_FINISHED")
-        _problem(c.post(f"{API}/runs/{running['id']}/cancel"), 409, "CONFLICT")
+        problem(c.get(f"{API}/runs/{running['id']}/verdicts"), 409, "RUN_NOT_FINISHED")
+        problem(c.post(f"{API}/runs/{running['id']}/cancel"), 409, "CONFLICT")
 
         never = c.get(f"{API}/runs/{queued['id']}").json()
         assert never["started_at"] is None

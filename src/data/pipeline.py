@@ -29,7 +29,7 @@ def run(manifest_path: str, out_dir: str, cache_dir: str | None = None,
         raise DataError(f"output folder {out_dir} is not empty (pass overwrite to replace)")
     m = manifest.load(manifest_path)
     result, hit = store.cached_build(m, cache_dir)
-    adapter = base.get(m.adapter)
+    adapter = base.for_manifest(m)
     built = specs.build(result.dataset, result.catalog, adapter.analysis_defaults, m.analysis)
     results = [planner.run(result.dataset, spec) for spec in built]
     tables = export.run_tables([(specs.spec_id(s), rs) for s, rs in zip(built, results,

@@ -20,7 +20,12 @@ TERMINAL: tuple[str, ...] = ("SUCCEEDED", "FAILED", "CANCELLED")
 ErrorCode = Literal[
     "MANIFEST_INVALID", "READER_ERROR", "CONTRACT_VIOLATION", "UNKNOWN_ADAPTER",
     "INVALID_DATASET", "INVALID_SPEC", "REQUEST_INVALID", "UPLOAD_INVALID", "UPLOAD_TOO_LARGE",
-    "NOT_FOUND", "RUN_NOT_FINISHED", "CONFLICT", "LOCAL_PATHS_DISABLED", "INTERNAL"]
+    "NOT_FOUND", "RUN_NOT_FINISHED", "CONFLICT", "LOCAL_PATHS_DISABLED", "INTERNAL",
+    # the adapter builder (docs/ADAPTER_BUILDER_SPEC_CHANGES.md)
+    "SPEC_INVALID", "STARLARK_SYNTAX", "STARLARK_LOAD_FORBIDDEN", "STARLARK_RUNTIME",
+    "STARLARK_TYPE", "STARLARK_CONTRACT", "LIMIT_EXCEEDED", "WORKER_FAILED", "ADAPTER_EXISTS",
+    "DRAFT_NOT_VALIDATED", "DEFINITION_MODIFIED"]
+JobStatus = RunStatus
 
 # The core's codes (core.verdict, core.planner), as named schemas: a generated client gets one
 # type per enum. test_service_contract checks them against the core's source.
@@ -96,6 +101,26 @@ class AdapterInfo(Model):
     settings: list[SettingInfo]          # the AnalysisSpec fields a user may set, with defaults
 
 
+class StoredAdapterInfo(AdapterInfo):
+    """An adapter of `GET /adapters`: AdapterInfo plus what the builder shows. A built-in
+    adapter has no definition_hash, description, unit, positions or published_at."""
+    kind: Literal["builtin", "stored"]
+    definition_hash: str | None
+    description: str | None
+    unit: str | None
+    positions: str | None
+    published_at: str | None
+
+
+class Warning(Model):
+    """A finding that never blocks (adapter builder spec section 9.2)."""
+    code: Literal["FEATURE_CONSTANT_WITHIN_UNITS", "FEATURE_EQUALS_BASELINE", "LOW_SUPPORT",
+                  "SINGLETON_GROUPS", "LARGE_DESIGN", "FIXTURE_TOO_SMALL",
+                  "ADAPTER_VERSION_NOT_PINNED"]
+    message: str
+    feature: str | None
+
+
 # --- Datasets ----------------------------------------------------------------------------------
 
 class RegisterDataset(Model):
@@ -164,6 +189,7 @@ class Dataset(Model):
     hypotheses: list[HypothesisInfo]     # the catalog available in this dataset
     manifest_analysis: dict[str, Json]   # the manifest's [analysis] table, as written
     qc: QCInfo
+    warnings: list[Warning]              # ADAPTER_VERSION_NOT_PINNED for a stored adapter
     created_at: str
     n_runs: int                          # the dataset's runs, at the time of the response
     latest_run: RunRef | None            # the most recently created of them
@@ -286,6 +312,153 @@ EVENTS: dict[str, type[Model]] = {"run.status": EventRunStatus,
                                   "task.finished": EventTaskFinished,
                                   "spec.finished": EventSpecFinished,
                                   "run.error": EventRunError}
+
+
+# --- Adapter builder (docs/ADAPTER_BUILDER_SPEC_CHANGES.md) --------------------------------------
+
+class CreateDraft(Model):
+    name: str
+    version: str
+    base: AdapterRef | None = None       # copy this published stored adapter
+
+
+class FileInfo(Model):
+    path: str
+    size: int
+
+
+class ValidationSummary(Model):
+    job_id: str
+    content_hash: str
+    ok: bool
+    finished_at: str
+
+
+class DraftInfo(Model):
+    id: str
+    name: str
+    version: str
+    base: AdapterRef | None
+    created_at: str
+    updated_at: str
+    files: list[FileInfo]
+    content_hash: str                    # of every file; a publish needs a passed validation
+    last_validation: ValidationSummary | None   # of exactly this content
+    problems: list[Problem]              # layout and fast checks (V-01 .. V-05) of the files
+
+
+class FileContent(Model):
+    path: str
+    text: str
+
+
+class WriteFile(Model):
+    text: str
+
+
+class StageInfo(Model):
+    stage: Literal["spec", "logic", "build", "conformance"]
+    status: Literal["OK", "FAILED", "SKIPPED"]
+    duration_ms: int
+
+
+class CheckInfo(Model):
+    check: str                           # CF-01 .. CF-07
+    passed: bool
+    detail: str
+
+
+class FeatureSummary(Model):
+    name: str
+    role: Literal["covariate", "hypothesis", "stratum"]
+    kind: str
+    n_columns: int
+
+
+class CatalogEntry(Model):
+    name: str
+    components: list[str]
+
+
+class DatasetSummary(Model):
+    n_units: int
+    n_positions: int
+    replicates: list[str]
+    channels: list[str]
+    features: list[FeatureSummary]
+    catalog: list[CatalogEntry]
+
+
+class ValidationReport(Model):
+    content_hash: str
+    ok: bool
+    problems: list[Problem]
+    warnings: list[Warning]
+    stages: list[StageInfo]
+    conformance: list[CheckInfo]
+    dataset: DatasetSummary | None
+    qc: QCInfo | None
+
+
+class JobRef(Model):
+    job_id: str
+
+
+class PreviewRequest(Model):
+    feature: str
+    n_units: int = Field(default=20, ge=1, le=200)
+
+
+class PreviewUnit(Model):
+    id: str
+    fields: dict[str, Json]              # the unit fields the hooks see
+    value: Json                          # as the hook returned it
+
+
+class Distribution(Model):
+    n_units: int
+    n_missing: int
+    levels_used: int | None              # flag and categorical features
+    mean: Real | None                    # continuous features
+    sd: Real | None
+
+
+class FeaturePreview(Model):
+    feature: str
+    role: Literal["covariate", "hypothesis", "stratum"]
+    kind: str
+    n_columns: int
+    units: list[PreviewUnit]
+    distribution: Distribution
+    warnings: list[Warning]
+
+
+class EventJobStatus(Model):
+    """`job.status`: on every status change of a builder job."""
+    status: JobStatus
+
+
+class EventStageFinished(Model):
+    """`stage.finished`: after each validation stage."""
+    stage: Literal["spec", "logic", "build", "conformance"]
+    status: Literal["OK", "FAILED", "SKIPPED"]
+    duration_ms: int
+
+
+class EventCheckFinished(Model):
+    """`check.finished`: after each conformance check."""
+    check: str
+    passed: bool
+
+
+class EventJobError(Problem):
+    """`job.error`: the job's Problem, sent before `job.status` FAILED."""
+
+
+JOB_EVENTS: dict[str, type[Model]] = {"job.status": EventJobStatus,
+                                      "stage.finished": EventStageFinished,
+                                      "check.finished": EventCheckFinished,
+                                      "job.error": EventJobError}
 
 
 # --- Results -----------------------------------------------------------------------------------
