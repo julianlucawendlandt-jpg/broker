@@ -139,6 +139,20 @@ describe('DatasetDetail', () => {
     );
     expect(await screen.findByRole('link', { name: tiny.runFinished.id })).toBeInTheDocument();
   });
+
+  it('lists at most 20 unit ids per drop reason (FC-17)', async () => {
+    const drops = Array.from({ length: 25 }, (_, k) => ({
+      unit_id: `u${String(k).padStart(2, '0')}`,
+      reason: 'SUBSAMPLED',
+    }));
+    const ds = { ...tiny.dataset, qc: { ...tiny.dataset.qc, drops } };
+    renderApp(FakeAnalysisService.withDatasets(ds), `/datasets/${ds.id}`);
+    const row = (await screen.findByRole('cell', { name: 'SUBSAMPLED' })).closest('tr');
+    const cells = within(row as HTMLElement).getAllByRole('cell');
+    expect(cells[1]).toHaveTextContent('25');
+    expect(cells[2]).toHaveTextContent(/^u00, u01, .*, u19, … and 5 more$/);
+    expect(cells[2]).not.toHaveTextContent('u20');
+  });
 });
 
 describe('NotFound', () => {

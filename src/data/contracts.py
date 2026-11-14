@@ -15,7 +15,7 @@ from core.types import FrozenMap, Record, readonly
 
 REPLICATE_KINDS = ("INDEPENDENT", "PSEUDO")
 DROP_REASONS = ("NO_SEQUENCE", "BAD_START", "SHORT_LEADER", "SEQ_TOO_SHORT", "EXCLUDED_GROUP",
-                "NO_STRUCTURE", "NO_READS")
+                "NO_STRUCTURE", "NO_READS", "MISSING_REPLICATE", "LOW_READS", "SUBSAMPLED")
 ACCOUNT_FIELDS = ("total", "assigned", "out_of_window", "unknown_unit", "dropped_unit")
 
 

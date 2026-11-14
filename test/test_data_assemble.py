@@ -9,7 +9,7 @@ import pytest
 import data_inputs as di
 from core.types import InvalidDataset
 from data import assemble, conformance, manifest
-from data.adapters import base, ribo
+from data.adapters import base, mpra, ribo
 from data.contracts import (ContractViolation, FeatureSet, HypothesisDef, ManifestError,
                             ReadAccount, UnitRecord)
 
@@ -116,7 +116,7 @@ def test_as06_invalid_dataset_passes_through(monkeypatch, tiny_manifest):
 
 # --- Layer 3: conformance (DA-05: every registered adapter passes every check) ------------------
 
-ADAPTER_MODULES = {"ribo": ribo}
+ADAPTER_MODULES = {"mpra_polysome": mpra, "ribo": ribo}
 
 
 @pytest.mark.parametrize("check", sorted(conformance.CHECKS))

@@ -4,7 +4,7 @@ This log records every change made to *Data module: test specification for TDD* 
 while the data module (`src/data/`) and its tests were built. The core change requests CR-1 and
 CR-2 are logged in the core change log, `docs/SPEC_CHANGES.md` (SC-07, SC-08). Their test
 amendments are summarised here in DS-15. DS-17 records what the API spec changed in the data
-module.
+module. DS-18 adds a second adapter, for polysome-profiling MPRA.
 
 Each entry gives:
 
@@ -30,7 +30,8 @@ Entries are in three groups:
   - `test/test_data_specs_export.py`: SP, EX (with EX-08 of the API spec, DS-17);
   - `test/test_data_store_pipeline.py`: ST, PI;
   - `test/test_data_acceptance.py`: DA-01 to DA-04, and the TinyRibo version of CR2-02;
-  - `test/test_data_boundary.py`: the core/data boundary and the layering.
+  - `test/test_data_boundary.py`: the core/data boundary and the layering;
+  - `test/test_data_mpra.py`: MP, the polysome MPRA adapter (DS-18).
 - **DA-03 passes.** By the spec, the legacy files may now be deleted:
   `analysis/recoverability/features.py`, `panel.py`, `src/data/features.py` and
   `src/data/synthetic.py`, together with DA-03. They are **not** deleted. That is the owner's
@@ -276,6 +277,78 @@ export and catalog code. Its own log is `docs/API_SPEC_CHANGES.md`.
 - **Affects:** `export.run_tables`, `tsv_text`, `write`, `jsonable`, `spec_record`,
   `run_record`, `write_run_record`; `pipeline.run`; `adapters.base.Adapter.catalog`
   (docstring); `adapters.ribo.catalog`.
+
+### DS-18 A second adapter: polysome-profiling MPRA (`mpra_polysome`)
+
+The spec defines one adapter, Ribo-seq. A second one is added for designed 5' leader libraries
+measured by polysome profiling, first used on GEO GSE114002 (mCherry pair). Nothing else in
+the data module changes its behaviour. The adapter is `src/data/adapters/mpra.py`; its module
+docstring gives the full rules.
+
+- **Units and positions.**
+  - A unit is one leader. Its positions are the polysome fractions in order of ribosome load,
+    so unit length = P, the number of aligned fractions, and anchor = 0.
+  - **Why:** the core's GLM is a multinomial over a unit's positions given its total. With the
+    fractions as positions it models exactly how a leader's reads spread over the gradient. T8
+    then sweeps bin widths over neighbouring fractions (defaults 1 and 3).
+- **Features are leader properties crossed with the fraction.**
+  - A property with c codes becomes a feature with c × P columns, level code × P + fraction
+    (CATEGORICAL for one code per leader, MULTI\_CATEGORICAL for several). A continuous
+    property, standardised over the kept leaders, is CONTINUOUS(P), its value in the column of
+    the row's fraction.
+  - **Why:** a property that is constant over a unit's positions cancels in the normaliser, so
+    it could never move reads. No core change is needed.
+  - Baseline covariate `fraction` (CATEGORICAL(P)). No strata: the permutation null shuffles
+    the fractions within each leader. Every catalog entry has `stratum` None.
+  - Hypotheses: UAUG, UORF, UAUG\_OOF, UAUG\_IF, KOZAK (bases −5 .. −1), NT (the last
+    `nt_window` bases), GC, STRUCTURE (the MFE of the leader from ViennaRNA, when `structure`
+    is "vienna") and SHUFFLED. SHUFFLED is a negative control: the UAUG labels permuted among
+    the leaders by `derive(0, "mpra", "shuffled")`.
+  - Plants: a shift of the reads towards heavier fractions. Column (code, f) gets
+    s\_code × (f − (P − 1)/2), then the vector is scaled to sd δ. s is 1 for a single code;
+    otherwise s is standard normal per code, centred within each position's 4 bases.
+- **Counts files are read by the adapter itself, twice.**
+  - The files are the GEO CSVs, gzipped when the name ends in ".gz". The columns used are
+    `utr` and the columns named by digits; every other column is ignored.
+  - The leaders are in the count files. So `read` reads them for the sequences and the read
+    totals, and `count_tables` reads them again for the counts.
+  - Zero cells are not emitted as LongCounts rows.
+- **`count_tables(manifest)` needs a parameter.**
+  - It needs `fraction_map`, and the protocol passes no parameters. It therefore takes the
+    manifest's `[params]` over the adapter defaults. `assemble.build` has resolved and checked
+    them before.
+- **`fraction_map` is a list.** It holds one list per replicate, in manifest order, mapping
+  each fraction column to a position.
+  - **Why:** the service's `ParamInfo.type` allows only int, float, bool, str and list. A
+    mapping by replicate id would have needed an API change.
+- **Unit ids are hashes.**
+  - The id is 16 hex digits of BLAKE2b-64 of the leader, personalised "id". Groups are
+    "g" + BLAKE2b("group") mod `n_groups`. Subsampling keeps the `max_units` smallest
+    BLAKE2b("sample").
+  - **Why:** LongCounts stores ids as a NumPy unicode array. 50-nt ids would take 200 bytes
+    per row, about 440 MB for one GSE114002 file. `core.rng.stable_hash` is not used, because
+    its JSON encoding is about five times slower over a million leaders.
+- **Three new drop reasons** in `contracts.DROP_REASONS`. The first that applies wins:
+  - MISSING\_REPLICATE: an INDEPENDENT replicate does not list the leader.
+  - LOW\_READS: fewer than `min_reads` reads in an INDEPENDENT replicate.
+  - SUBSAMPLED: more than `max_units` (> 0) leaders remain, and this leader is not among the
+    ones kept.
+
+  The reads of these leaders are counted as `dropped_unit`.
+  - **Why:** these are unit filters of the assay. They use read totals, so here the units
+    depend on the counts. Features still never do. CF-04 passes because doubling only raises
+    totals.
+- **Shared helpers moved into `featurekit`.**
+  - `BASES`, `STOP_CODONS` and `encode` moved there from `adapters.ribo`, which imports them,
+    so `ribo.encode` still exists.
+  - `scale_effect(feature, b, delta)` is the scaling step of `pattern`, now shared with the
+    trend plants. Behaviour is unchanged.
+- **Tests:**
+  - MP-01 to MP-13 in `test/test_data_mpra.py`;
+  - DA-05 (conformance) runs for `mpra_polysome` too;
+  - the layering test lists `adapters.mpra` at layer 2.
+- **Affects:** `adapters/mpra.py` (new), `adapters/__init__.py`, `contracts.DROP_REASONS`,
+  `featurekit` (`encode`, `scale_effect`), `adapters/ribo.py` (imports only).
 
 ---
 

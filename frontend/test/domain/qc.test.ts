@@ -45,6 +45,21 @@ describe('qc', () => {
     expect(dropsByReason(twice)[0]).toEqual({ reason: 'NO_READS', count: 2, units: ['t6', 't9'] });
   });
 
+  it('QC-02 dropsByReason is linear in the drops (FC-17)', () => {
+    const drops = Array.from({ length: 200_000 }, (_, k) => ({
+      unit_id: `u${k}`,
+      reason: k % 4 === 0 ? 'LOW_READS' : 'SUBSAMPLED',
+    }));
+    const start = performance.now();
+    const groups = dropsByReason({ ...qc, drops });
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect(groups.map((g) => [g.reason, g.count])).toEqual([
+      ['SUBSAMPLED', 150_000],
+      ['LOW_READS', 50_000],
+    ]);
+    expect(groups[1]?.units.slice(0, 2)).toEqual(['u0', 'u4']);
+  });
+
   it('keptShare', () => {
     expect(keptShare(qc)).toBeCloseTo(2 / 6, 12);
     expect(keptShare({ ...qc, units_annotated: 0, units_kept: 0 })).toBeNull();

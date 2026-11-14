@@ -1,2 +1,2 @@
 """Assay adapters. Importing this package registers every built-in adapter."""
-from . import base, ribo  # noqa: F401  (ribo registers itself)
+from . import base, mpra, ribo  # noqa: F401  (each adapter module registers itself)

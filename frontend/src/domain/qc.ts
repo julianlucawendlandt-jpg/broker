@@ -38,8 +38,13 @@ export interface DropGroup {
 
 /** Dropped units grouped by reason, most frequent first, ties by reason. */
 export function dropsByReason(qc: QcInfo): DropGroup[] {
+  // Linear in the drops: a dataset may drop hundreds of thousands of units.
   const groups = new Map<string, string[]>();
-  for (const d of qc.drops) groups.set(d.reason, [...(groups.get(d.reason) ?? []), d.unit_id]);
+  for (const d of qc.drops) {
+    const units = groups.get(d.reason);
+    if (units === undefined) groups.set(d.reason, [d.unit_id]);
+    else units.push(d.unit_id);
+  }
   return [...groups]
     .map(([reason, units]) => ({ reason, count: units.length, units }))
     .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));

@@ -115,10 +115,12 @@ function Overview({ ds }: { ds: Dataset }) {
   );
 }
 
+const SHOWN_IDS = 20; // unit ids listed per drop reason
+
 function Qc({ ds }: { ds: Dataset }) {
   const { qc } = ds;
   const share = keptShare(qc);
-  const drops = dropsByReason(qc);
+  const drops = useMemo(() => dropsByReason(qc), [qc]);
   const chart = useMemo(() => readAccounting(qc.reads), [qc.reads]);
   const reads = useMemo(() => qc.reads.map(readRecord), [qc.reads]);
   return (
@@ -146,7 +148,10 @@ function Qc({ ds }: { ds: Dataset }) {
                 <tr key={d.reason}>
                   <td>{d.reason}</td>
                   <td className="num">{d.count}</td>
-                  <td>{d.units.join(', ')}</td>
+                  <td>
+                    {d.units.slice(0, SHOWN_IDS).join(', ')}
+                    {d.count > SHOWN_IDS ? `, … and ${d.count - SHOWN_IDS} more` : ''}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -15,8 +15,8 @@ import os
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
 
 LAYER = {"contracts": 0, "manifest": 1, "counts": 1, "featurekit": 1, "qc": 1,
-         "adapters.base": 2, "adapters.ribo": 2, "adapters": 2, "assemble": 3, "conformance": 3,
-         "specs": 4, "export": 5, "store": 6, "pipeline": 6}
+         "adapters.base": 2, "adapters.ribo": 2, "adapters.mpra": 2, "adapters": 2,
+         "assemble": 3, "conformance": 3, "specs": 4, "export": 5, "store": 6, "pipeline": 6}
 CORE_ALLOWED = {"core.types", "core.rng"}
 CORE_EXTRA = {"pipeline": {"core.planner"}, "export": {"core"}}
 # manifest.load reads the adapter registry inside the function (DS-02), never at import time.

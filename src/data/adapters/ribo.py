@@ -22,11 +22,10 @@ from core import rng
 from .. import featurekit as fk
 from ..contracts import (Drop, FeatureSet, HypothesisDef, LongCounts, Manifest, ManifestError,
                          ReaderError, UnitRecord)
+from ..featurekit import STOP_CODONS, encode
 from . import base
 
-BASES = {"A": 0, "C": 1, "G": 2, "T": 3}
 START_CODONS = ("ATG", "TTG", "CTG", "GTG", "ACG", "AAG", "AGG", "ATA", "ATC", "ATT")
-STOP_CODONS = ("TAA", "TAG", "TGA")
 START_HALF = 2                     # a start codon at s marks positions s-2 .. s+2
 AHEAD = (5, 20)                    # paired column 1: mean of p[i+5 .. i+20]
 DG_AHEAD = 12                      # dG column 1: g[i + 12]
@@ -275,11 +274,6 @@ def units(raw: RiboRaw, params: Mapping[str, Any]) -> tuple[list[UnitRecord], li
 
 
 # --- Features (per unit) -----------------------------------------------------------------------
-
-def encode(seq: str) -> np.ndarray:
-    """Base codes: A 0, C 1, G 2, T 3, anything else -1."""
-    return np.array([BASES.get(c, -1) for c in seq], dtype=np.int64)
-
 
 def positional(msi: int, L: int, params: Mapping[str, Any]) -> tuple[np.ndarray, np.ndarray]:
     """(dist_aug, dist_5p): clip(msi - i, -(2 + E), pos_max) + 2 + E and min(i, pos_max)."""

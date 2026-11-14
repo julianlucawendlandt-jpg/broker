@@ -61,6 +61,13 @@ export class FakeAnalysisService implements AnalysisService {
     return new FakeAnalysisService();
   }
 
+  /** These datasets registered, no runs. */
+  static withDatasets(...datasets: Dataset[]): FakeAnalysisService {
+    const fake = new FakeAnalysisService();
+    for (const ds of datasets) fake.datasets.set(ds.id, copy(ds));
+    return fake;
+  }
+
   /** TinyRibo registered, with its succeeded run (fixture ids). */
   static tinyRibo(): FakeAnalysisService {
     const fake = new FakeAnalysisService();

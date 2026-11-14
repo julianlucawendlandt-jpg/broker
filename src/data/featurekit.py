@@ -1,5 +1,6 @@
-"""Layer 1: helpers every adapter uses to build core Features, standardise continuous columns,
-derive stratum codes and plant effects. Per-unit inputs are sequences of arrays, one per unit."""
+"""Layer 1: helpers every adapter uses to encode sequences, build core Features, standardise
+continuous columns, derive stratum codes and plant effects. Per-unit inputs are sequences of
+arrays, one per unit."""
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -10,6 +11,14 @@ import numpy as np
 from core.types import Feature
 
 from .contracts import ContractViolation
+
+BASES = {"A": 0, "C": 1, "G": 2, "T": 3}
+STOP_CODONS = ("TAA", "TAG", "TGA")
+
+
+def encode(seq: str) -> np.ndarray:
+    """Base codes: A 0, C 1, G 2, T 3, anything else -1."""
+    return np.array([BASES.get(c, -1) for c in seq], dtype=np.int64)
 
 
 def _name(unit_ids: Sequence[str] | None, k: int) -> str:
@@ -148,6 +157,13 @@ def pattern(feature: Feature, delta: float, gen: np.random.Generator,
         b = (g - g.mean(axis=1, keepdims=True)).ravel()
     else:
         b = b - b.mean()
+    return scale_effect(feature, b, delta)
+
+
+def scale_effect(feature: Feature, coefficients: Any, delta: float) -> np.ndarray:
+    """The coefficients scaled so that the log-rate they add through the feature has population
+    sd `delta` over all positions of the feature; the zero vector if that log-rate is constant."""
+    b = np.asarray(coefficients, dtype=np.float64).reshape(-1)
     effect = np.concatenate(linear_effect(feature, b)) if feature.values else np.zeros(0)
     sd = float(effect.std()) if len(effect) else 0.0
     constant = sd <= 1e-12 * max(1.0, float(np.abs(effect).max(initial=0.0)))   # rounding only

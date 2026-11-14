@@ -281,6 +281,24 @@ Entries are in four groups:
     format) and `src/screens/RouteError.tsx`.
 - **Why:** a folder per single-file screen adds only nesting.
 
+### FC-17 Dropped units at scale
+
+- **Section:** 7.4, the dataset's QC ("dropped units grouped by reason").
+- **Was:**
+  - `dropsByReason` copied a reason's id list on every drop. That is quadratic in the drops.
+  - The table listed every unit id of a reason in one cell.
+- **Now:**
+  - Grouping is linear, and the screen memoises it.
+  - At most 20 ids are listed per reason, then "… and N more". The count column still gives
+    the total.
+- **Why:** the GSE114002 MPRA dataset drops about 270,000 leaders, 166,851 of them as
+  SUBSAMPLED. After a successful upload, the dataset page froze the browser tab while
+  grouping, so the upload screen seemed to hang at "Uploading…".
+- **Code:** `src/domain/qc.ts`, `src/screens/DatasetDetail.tsx`; the test fake gained
+  `FakeAnalysisService.withDatasets`.
+- **Tests:** QC-02 (200,000 drops are grouped in under a second); DatasetDetail "lists at
+  most 20 unit ids per drop reason".
+
 ---
 
 ## B. Additions
