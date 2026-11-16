@@ -339,6 +339,11 @@ class CreateDraft(Model):
     base: AdapterRef | None = None       # copy this published stored adapter
 
 
+class RenameDraft(Model):
+    name: str
+    version: str
+
+
 class FileInfo(Model):
     path: str
     size: int

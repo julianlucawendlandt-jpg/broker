@@ -9,6 +9,7 @@ import {
   type ApplyDiscovery,
   type AnalysisSettings,
   type CreateDraft,
+  type RenameDraft,
   type Dataset,
   type DiscoveryModuleInfo,
   type DiscoveryRequest,
@@ -444,17 +445,7 @@ export class FakeAnalysisService implements AnalysisService {
   async createDraft(request: CreateDraft) {
     this.enter('createDraft', request);
     const { name, version, base } = request;
-    const problems = [
-      ...(NAME.test(name) ? [] : [`name '${name}' does not match ${NAME.source}`]),
-      ...(VERSION.test(version) ? [] : [`version '${version}' is not X.Y.Z`]),
-    ];
-    if (problems.length > 0) throw invalid(problems);
-    if (tiny.adapters.some((a) => a.name === name)) {
-      throw problem(409, 'ADAPTER_EXISTS', `adapter ${name} (built-in) already exists`);
-    }
-    if (this.stored.some((s) => s.info.name === name && s.info.version === version)) {
-      throw problem(409, 'ADAPTER_EXISTS', `adapter ${name} ${version} already exists`);
-    }
+    this.checkFree(name, version);
     if (base === null || base === undefined) {
       const texts = renamed(builder.draftNewFiles, builder.draftNew, name, version);
       return this.newDraft({ ...builder.draftNew, name, version }, texts);
@@ -467,6 +458,37 @@ export class FakeAnalysisService implements AnalysisService {
     }
     const texts = renamed(source.texts, source.info, name, version);
     return this.newDraft({ ...builder.draft, name, version, base: copy(base) }, texts);
+  }
+
+  /** SPEC_INVALID for a malformed name or version; ADAPTER_EXISTS for a built-in name or a
+   * published (name, version). */
+  private checkFree(name: string, version: string): void {
+    const problems = [
+      ...(NAME.test(name) ? [] : [`name '${name}' does not match ${NAME.source}`]),
+      ...(VERSION.test(version) ? [] : [`version '${version}' is not X.Y.Z`]),
+    ];
+    if (problems.length > 0) throw invalid(problems);
+    if (tiny.adapters.some((a) => a.name === name)) {
+      throw problem(409, 'ADAPTER_EXISTS', `adapter ${name} (built-in) already exists`);
+    }
+    if (this.stored.some((s) => s.info.name === name && s.info.version === version)) {
+      throw problem(409, 'ADAPTER_EXISTS', `adapter ${name} ${version} already exists`);
+    }
+  }
+
+  async renameDraft(id: string, request: RenameDraft) {
+    this.enter('renameDraft', id, request);
+    const draft = this.draftState(id);
+    this.checkFree(request.name, request.version);
+    const texts = renamed(
+      Object.fromEntries(draft.texts),
+      draft.info,
+      request.name,
+      request.version,
+    );
+    draft.texts = new Map(Object.entries(texts));
+    draft.info = { ...draft.info, name: request.name, version: request.version };
+    return this.written(draft);
   }
 
   async getDraft(id: string) {

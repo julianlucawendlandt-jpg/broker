@@ -1271,6 +1271,20 @@ export type RegisterDataset = {
 };
 
 /**
+ * RenameDraft
+ */
+export type RenameDraft = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Version
+     */
+    version: string;
+};
+
+/**
  * ReplicateInfo
  */
 export type ReplicateInfo = {
@@ -2023,6 +2037,48 @@ export type GetDraftResponses = {
 };
 
 export type GetDraftResponse = GetDraftResponses[keyof GetDraftResponses];
+
+export type RenameDraftData = {
+    body: RenameDraft;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/adapter-drafts/{draft_id}';
+};
+
+export type RenameDraftErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type RenameDraftError = RenameDraftErrors[keyof RenameDraftErrors];
+
+export type RenameDraftResponses = {
+    /**
+     * Successful Response
+     */
+    200: DraftInfo;
+};
+
+export type RenameDraftResponse = RenameDraftResponses[keyof RenameDraftResponses];
 
 export type DiscoverDraftData = {
     body: DiscoveryRequest;

@@ -23,6 +23,7 @@ import {
   type JobEvent,
   type JobRef,
   type OnProgress,
+  type RenameDraft,
   type UploadFile,
 } from '../api/service';
 import {
@@ -130,6 +131,16 @@ export function useCreateDraft() {
       storeDraft(queryClient, draft);
       return refreshDrafts(queryClient);
     },
+  });
+}
+
+/** Rename the draft; the server rewrites adapter.yaml, so the cached texts are read again. */
+export function useRenameDraft(id: string) {
+  const service = useService();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (request: RenameDraft) => service.renameDraft(id, request),
+    onSuccess: (draft) => filesRewritten(queryClient, draft),
   });
 }
 
@@ -561,12 +572,21 @@ export function useDiscoveryRun(id: string, runId: string | null, contentHash: s
 
 /** After a discovery write: the draft, its discovery state and runs, and (apply, clear) its
  * files, which the open editor reloads when it holds nothing unsaved. */
+/** The server rewrote the draft's files: their cached texts are read again (an open buffer
+ * without unsaved text takes the new one). */
+function filesRewritten(queryClient: QueryClient, draft: DraftInfo) {
+  storeDraft(queryClient, draft);
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: keys.draftFiles(draft.id) }),
+    refreshDrafts(queryClient),
+  ]);
+}
+
 function discoveryChanged(queryClient: QueryClient, draft: DraftInfo, files: boolean) {
   storeDraft(queryClient, draft);
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: keys.discovery(draft.id) }),
-    ...(files ? [queryClient.invalidateQueries({ queryKey: keys.draftFiles(draft.id) })] : []),
-    refreshDrafts(queryClient),
+    files ? filesRewritten(queryClient, draft) : refreshDrafts(queryClient),
   ]);
 }
 

@@ -565,3 +565,12 @@ routes and the job kind `discover`. Its change log is `docs/DISCOVERY_SPEC_CHANG
 - **Tests.** API-01 lists five modules with the test modules on and checks
   `score_description`. `frontend/openapi.json` and `frontend/src/api/generated` are
   regenerated.
+
+### AC-49 Renaming a draft
+
+- **New route:** `PATCH /adapter-drafts/{draft_id}`, body `RenameDraft {name, version}`,
+  response `DraftInfo`; errors 404, 409 `ADAPTER_EXISTS`, 422 `SPEC_INVALID`. The server
+  rewrites `name:` and `version:` in the draft's `adapter.yaml` (builder log AB-25).
+- **Unchanged:** `api_version` stays 0.2.0 (an addition).
+- **Tests.** AP-11; `test_service_contract.py` lists the route and its body.
+  `frontend/openapi.json` and `frontend/src/api/generated` are regenerated.

@@ -218,6 +218,30 @@ def test_ap01_draft_lifecycle(svc):
                                                   "version": "1.0.0"}), 409, "ADAPTER_EXISTS")
 
 
+def test_ap11_rename(svc, session):
+    """A draft takes another name and version: adapter.yaml and its record follow, and a
+    published or built-in (name, version) is refused."""
+    c = svc.c
+    draft = new_draft(c, "old_name", "0.1.0")
+    r = c.patch(f"{API}/adapter-drafts/{draft['id']}", json={"name": "new_name",
+                                                             "version": "0.2.0"})
+    assert r.status_code == 200, r.text
+    assert (r.json()["name"], r.json()["version"], r.json()["problems"]) == (
+        "new_name", "0.2.0", draft["problems"])
+    text = c.get(f"{API}/adapter-drafts/{draft['id']}/files/adapter.yaml").json()["text"]
+    assert "\nname: new_name\n" in text and "\nversion: 0.2.0\n" in text
+    for name, version in ((NAME, "1.0.0"), ("mpra_polysome", "9.0.0")):   # published, built-in
+        problem(c.patch(f"{API}/adapter-drafts/{draft['id']}",
+                        json={"name": name, "version": version}), 409, "ADAPTER_EXISTS")
+    problem(c.patch(f"{API}/adapter-drafts/{draft['id']}", json={"name": "Bad Name",
+                                                                 "version": "0.2.0"}),
+            422, "SPEC_INVALID")
+    problem(c.patch(f"{API}/adapter-drafts/0123456789abcdef", json={"name": "any_name",
+                                                                    "version": "0.1.0"}),
+            404, "NOT_FOUND")
+    assert c.get(f"{API}/adapter-drafts/{draft['id']}").json()["name"] == "new_name"
+
+
 def test_ap02_a_bad_file_is_stored_with_its_problems(svc):
     c = svc.c
     draft = new_draft(c, "bad_assay", "0.1.0")

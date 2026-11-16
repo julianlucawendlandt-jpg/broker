@@ -50,6 +50,8 @@ describe('CB-01 builder requests', () => {
       base: { name: STORED, version: '1.0.0' },
     });
     expect(created).toMatchObject({ name: STORED, version: '1.0.1', active_job: null });
+    const renamed = await s.renameDraft(created.id, { name: 'renamed_adapter', version: '1.0.2' });
+    expect(renamed).toMatchObject({ id: created.id, name: 'renamed_adapter', version: '1.0.2' });
     expect(await s.getDraftFile(DRAFT, 'adapter.yaml')).toEqual({
       path: 'adapter.yaml',
       text: builder.files['adapter.yaml'],
@@ -74,6 +76,7 @@ describe('CB-01 builder requests', () => {
       'GET /api/v1/adapter-drafts',
       `GET ${draft}`,
       'POST /api/v1/adapter-drafts',
+      `PATCH /api/v1/adapter-drafts/${created.id}`,
       `GET ${draft}/files/adapter.yaml`,
       `PUT ${draft}/files/logic%2Fextra.star`,
       `DELETE ${draft}/files/logic%2Fextra.star`,
@@ -90,6 +93,9 @@ describe('CB-01 builder requests', () => {
       [{ name: STORED, version: '1.0.1', base: { name: STORED, version: '1.0.0' } }],
     ]);
     expect(backend.fake.callsOf('putDraftFile')).toEqual([[DRAFT, 'logic/extra.star', 'x = 1\n']]);
+    expect(backend.fake.callsOf('renameDraft')).toEqual([
+      [created.id, { name: 'renamed_adapter', version: '1.0.2' }],
+    ]);
     expect(backend.fake.callsOf('previewFeature')).toEqual([[DRAFT, 'uaug_oof', 3]]);
   });
 });
@@ -103,6 +109,8 @@ describe('CB-02 builder errors', () => {
     ['delete built-in', () => backend.http.deleteAdapter('ribo', '1.0.0'), 409, 'CONFLICT'],
     ['create taken', () => backend.http.createDraft(blank(STORED)), 409, 'ADAPTER_EXISTS'],
     ['create bad name', () => backend.http.createDraft(blank('Bad')), 422, 'SPEC_INVALID'],
+    ['rename taken', () => backend.http.renameDraft(DRAFT, blank(STORED)), 409, 'ADAPTER_EXISTS'],
+    ['rename bad name', () => backend.http.renameDraft(DRAFT, blank('Bad')), 422, 'SPEC_INVALID'],
     ['getDraft unknown', () => backend.http.getDraft('nope'), 404, 'NOT_FOUND'],
     ['file unknown', () => backend.http.getDraftFile(DRAFT, 'logic/x.star'), 404, 'NOT_FOUND'],
     ['bad path', () => backend.http.putDraftFile(DRAFT, '../x', ''), 422, 'SPEC_INVALID'],

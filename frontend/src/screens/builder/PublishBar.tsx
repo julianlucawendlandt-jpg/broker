@@ -1,4 +1,4 @@
-// The draft editor's header (builder spec 7.5, 7.9): name, version and base; the save status
+// The draft editor's header (builder spec 7.5, 7.9): the name (editable), version and base; the save status
 // and the job in one live region; Validate, Publish and Delete draft.
 import { useId, useState } from 'react';
 
@@ -7,7 +7,12 @@ import { PUBLISH_TEXT, publishState } from '../../domain/drafts';
 import type { BufferStatus } from '../../domain/editorBuffer';
 import { isJobTerminal, type JobProgress } from '../../domain/jobProgress';
 import { problemHint } from '../../domain/validation';
-import { useDeleteDraft, useLatestDraft, usePublishDraft } from '../../state/builder-hooks';
+import {
+  useDeleteDraft,
+  useLatestDraft,
+  usePublishDraft,
+  useRenameDraft,
+} from '../../state/builder-hooks';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { ProblemPanel } from '../../ui/ProblemPanel';
 import { useToast } from '../../ui/Toast';
@@ -28,6 +33,47 @@ export function jobText(progress: JobProgress | null): string | null {
   if (isJobTerminal(progress.status)) return 'Validation finished';
   const stage = progress.stages.find((s) => s.status === 'RUNNING');
   return stage === undefined ? 'Validation queued' : `Validating: ${stage.stage}`;
+}
+
+/** The draft's name, edited in place: leaving the field (or Enter) saves the editor's text,
+ * then renames the draft; Escape restores the name. */
+function NameField({
+  draft,
+  flush,
+  rename,
+}: {
+  draft: DraftInfo;
+  flush: () => Promise<void>;
+  rename: ReturnType<typeof useRenameDraft>;
+}) {
+  const [name, setName] = useState(draft.name);
+
+  async function commit() {
+    const next = name.trim();
+    if (next === draft.name || rename.isPending) return;
+    try {
+      await flush();
+    } catch {
+      return; // the save error shows under the editor
+    }
+    rename.mutate({ name: next, version: draft.version });
+  }
+
+  return (
+    <input
+      className="name-input"
+      aria-label="Adapter name"
+      value={name}
+      size={Math.max(name.length, 8)}
+      spellCheck={false}
+      onChange={(e) => setName(e.target.value)}
+      onBlur={() => void commit()}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+        if (e.key === 'Escape') setName(draft.name);
+      }}
+    />
+  );
 }
 
 export interface PublishBarProps {
@@ -53,6 +99,7 @@ export function PublishBar({
 }: PublishBarProps) {
   const publish = usePublishDraft(draft.id);
   const remove = useDeleteDraft();
+  const rename = useRenameDraft(draft.id);
   const latest = useLatestDraft(draft.id);
   const toast = useToast();
   const reasonId = useId();
@@ -94,7 +141,9 @@ export function PublishBar({
       <div className="row spread">
         <div>
           <h1 style={{ margin: 0 }}>
-            {draft.name} {draft.version}
+            {/* A new name (from the server) starts the field afresh. */}
+            <NameField key={draft.name} draft={draft} flush={flush} rename={rename} />{' '}
+            {draft.version}
           </h1>
           <span className="note">
             {draft.base ? `Based on ${draft.base.name} ${draft.base.version}` : 'A new adapter'}
@@ -132,6 +181,9 @@ export function PublishBar({
       </p>
       {publish.isError && publish.error.code !== 'DRAFT_NOT_VALIDATED' ? (
         <ProblemPanel error={publish.error} hint={problemHint(publish.error.code)} />
+      ) : null}
+      {rename.isError ? (
+        <ProblemPanel error={rename.error} hint={problemHint(rename.error.code)} />
       ) : null}
       {remove.isError && remove.error.code !== 'CONFLICT' ? (
         <ProblemPanel error={remove.error} />

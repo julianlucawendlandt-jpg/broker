@@ -283,17 +283,7 @@ class DraftRepository:
         """A new draft: a copy of the published `base` (adapter.yaml's name and version
         rewritten), or the minimal template. SpecError for a malformed name or version;
         AdapterExists for a built-in name or a published (name, version)."""
-        problems = []
-        if not (isinstance(name, str) and s.NAME.match(name)):
-            problems.append(f"name {name!r} does not match {s.NAME.pattern}")
-        if not (isinstance(version, str) and s.VERSION.match(version)):
-            problems.append(f"version {version!r} is not X.Y.Z")
-        if problems:
-            raise SpecError(problems)
-        if name in self.reserved:
-            raise AdapterExists(name, "(built-in)")
-        if any(r.version == version for r in store.versions(name)):
-            raise AdapterExists(name, version)
+        self._check_free(name, version, store)
         source = None if base is None else store.open(*base)
         with self.lock, self.staging() as tmp:
             draft_id = secrets.token_hex(8)
@@ -309,6 +299,37 @@ class DraftRepository:
                       newline="\n") as fh:
                 fh.write(text)
             return self._adopt(folder, draft_id, name, version, base)
+
+    def _check_free(self, name: str, version: str, store: AdapterRepository) -> None:
+        """SpecError for a malformed name or version; AdapterExists for a built-in name or a
+        published (name, version)."""
+        problems = []
+        if not (isinstance(name, str) and s.NAME.match(name)):
+            problems.append(f"name {name!r} does not match {s.NAME.pattern}")
+        if not (isinstance(version, str) and s.VERSION.match(version)):
+            problems.append(f"version {version!r} is not X.Y.Z")
+        if problems:
+            raise SpecError(problems)
+        if name in self.reserved:
+            raise AdapterExists(name, "(built-in)")
+        if any(r.version == version for r in store.versions(name)):
+            raise AdapterExists(name, version)
+
+    def rename(self, draft_id: str, name: str, version: str, *,
+               store: AdapterRepository) -> Draft:
+        """Give the draft another name and version: adapter.yaml's top-level `name:` and
+        `version:` rewritten (as `create` does for a copy) and the draft's record. Errors as
+        `create`'s; DraftNotFound for an unknown draft. Discovery is not affected: the data
+        contract holds neither."""
+        self._check_free(name, version, store)
+        with self.lock:
+            path = os.path.join(self.path(draft_id), SPEC_FILE)
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+            _write_atomic(path, _renamed(text, name, version).encode("utf-8"))
+            self._save_meta(draft_id, {**self._meta(draft_id), "name": name, "version": version,
+                                       "updated_at": _now()})
+            return self.get(draft_id)
 
     def adopt(self, folder: str, name: str, version: str) -> Draft:
         """Move a definition directory (on the same volume) in as a new draft."""

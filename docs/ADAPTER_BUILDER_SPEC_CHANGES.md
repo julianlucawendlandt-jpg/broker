@@ -447,6 +447,24 @@ Entries are in three groups:
 - **`StarlarkError(kind)`** is `STARLARK_<kind>`. Its Problem lists file, line, function and
   unit id where known.
 
+### AB-25 Renaming a draft (added Nov 16, 2026)
+
+- **Sections 7.5, 8.2.** The spec fixes a draft's name and version when it is created. A draft
+  could therefore not be published once its (name, version) was published, short of deleting
+  the published version.
+- **Now:** `PATCH /adapter-drafts/{id}` with `RenameDraft {name, version}` returns the
+  `DraftInfo`. `DraftRepository.rename` rewrites the top-level `name:` and `version:` of
+  `adapter.yaml`, as a draft copied from a published adapter is rewritten, and updates the
+  draft's record.
+  - **Refused** as `create` refuses: a malformed name or version (422 `SPEC_INVALID`), a
+    built-in name or a published (name, version) (409 `ADAPTER_EXISTS`); an unknown draft is
+    404 `NOT_FOUND`.
+  - **Validation.** The content changes, so the last validation no longer covers it.
+  - **Discovery** is unaffected: the data-contract hash holds neither name nor version, so
+    applied runs do not go STALE.
+- **App:** frontend log E-8. **API:** API log AC-49.
+- **Tests:** AP-11 (`test_stored_service.py`); the contract lists the route.
+
 ## C. Test suite
 
 ### AB-24 Notes on individual tests

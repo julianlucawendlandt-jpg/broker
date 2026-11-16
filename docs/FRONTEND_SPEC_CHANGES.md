@@ -815,6 +815,22 @@ The builder spec's sections are cited as "builder 7.5" and so on. Its backend ad
   - **Cleanup:** `deleteBuilderState` deletes every dataset, every draft and every published
     version of the test adapter, before each builder test and after the file.
 
+### E-8 Renaming a draft
+
+- **Section:** builder 7.5 (the header shows the name and version).
+- **Now:** the name in the draft editor's header is a text field. Leaving it, or Enter, saves
+  the editor's unsaved text first, then renames the draft (`renameDraft`, AC-49) with the same
+  version. Escape restores the name. The server rewrites `adapter.yaml`, so the open buffer
+  reloads it (as after an apply or clear of discovery). A refused name keeps what was typed
+  and shows the Problem (for example `ADAPTER_EXISTS`) under the bar.
+- **Code:** `screens/builder/PublishBar.tsx` (`NameField`), `state/builder-hooks.ts`
+  (`useRenameDraft`; `filesRewritten` shared with the discovery mutations), the port, the HTTP
+  service, the fake and the MSW handlers.
+- **Tests:** CB-01 and CB-02 (the request and its errors); two builder screen tests (rename
+  after saving, and a taken name with Escape).
+- **Not editable:** the version. The API takes it, so a version field can be added the same
+  way.
+
 ## F. Feature discovery
 
 ### F-1 The port, the domain and the panel

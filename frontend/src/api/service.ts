@@ -5,6 +5,7 @@ import type {
   AnalysisSettings,
   ApplyDiscovery,
   CreateDraft,
+  RenameDraft,
   Dataset,
   DiscoveryModuleInfo,
   DiscoveryRequest,
@@ -53,6 +54,7 @@ export type {
   CatalogEntry,
   CheckInfo,
   CreateDraft,
+  RenameDraft,
   Consumption,
   Dataset,
   DatasetSummary,
@@ -180,6 +182,8 @@ export interface BuilderService {
   listDrafts(): Promise<DraftInfo[]>;
   createDraft(request: CreateDraft): Promise<DraftInfo>;
   getDraft(id: string): Promise<DraftInfo>;
+  /** Another name and version: the server rewrites them in adapter.yaml. */
+  renameDraft(id: string, request: RenameDraft): Promise<DraftInfo>;
   deleteDraft(id: string): Promise<void>;
   /** `path` is relative to the draft ("logic/features.star"). */
   getDraftFile(id: string, path: string): Promise<FileContent>;

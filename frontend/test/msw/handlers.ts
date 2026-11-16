@@ -7,6 +7,7 @@ import {
   type AnalysisSettings,
   type ApplyDiscovery,
   type CreateDraft,
+  type RenameDraft,
   type DiscoveryRequest,
   type TableName,
 } from '../../src/api/service';
@@ -130,6 +131,10 @@ function builderHandlers(fake: FakeAnalysisService) {
       return respond(() => fake.createDraft(body), 201);
     }),
     http.get(draft, ({ params }) => respond(() => fake.getDraft(param(params.id)))),
+    http.patch(draft, async ({ params, request }) => {
+      const body = await json<RenameDraft>(request);
+      return respond(() => fake.renameDraft(param(params.id), body));
+    }),
     http.delete(draft, ({ params }) => respond(() => fake.deleteDraft(param(params.id)), 204)),
     http.get(file, ({ params }) => {
       const { id, path } = ids(params);

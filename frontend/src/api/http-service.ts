@@ -22,6 +22,7 @@ import type {
   JobRef,
   OnClosed,
   OnProgress,
+  RenameDraft,
   Run,
   RunDetail,
   RunEvent,
@@ -215,6 +216,12 @@ export class HttpAnalysisService implements AnalysisService {
 
   getDraft(id: string) {
     return unwrap<DraftInfo>(sdk.getDraft({ client: this.client, path: { draft_id: id } }));
+  }
+
+  renameDraft(id: string, request: RenameDraft) {
+    return unwrap<DraftInfo>(
+      sdk.renameDraft({ client: this.client, path: { draft_id: id }, body: request }),
+    );
   }
 
   async deleteDraft(id: string) {

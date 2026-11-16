@@ -204,6 +204,39 @@ describe('DraftEditor: files and autosave', () => {
     await editorOf('adapter.yaml');
     expect(router.state.location.search).toBe('');
   });
+
+  it('the name in the header renames the draft: unsaved text is saved first, then adapter.yaml reloads with the new name', async () => {
+    const fake = FakeAnalysisService.tinyBuilder();
+    const { user, editor } = await openEditor(fake);
+    typeText(editor, `${SPEC}# unsaved\n`);
+    const name = screen.getByRole('textbox', { name: 'Adapter name' });
+    await user.clear(name);
+    await user.type(name, 'renamed_adapter{Enter}');
+    await waitFor(() => expect(fake.callsOf('renameDraft')).toHaveLength(1));
+    const order = fake.calls.map((c) => c.method).filter((m) => /putDraftFile|renameDraft/.test(m));
+    expect(order).toEqual(['putDraftFile', 'renameDraft']);
+    expect(fake.callsOf('renameDraft')[0]).toEqual([
+      ID,
+      { name: 'renamed_adapter', version: builder.draft.version },
+    ]);
+    await waitFor(() => expect(editor.state.doc.toString()).toContain('\nname: renamed_adapter\n'));
+    expect(editor.state.doc.toString()).toContain('# unsaved');
+    expect(screen.getByRole('textbox', { name: 'Adapter name' })).toHaveValue('renamed_adapter');
+  });
+
+  it('a taken name shows its problem and keeps what was typed; Escape restores the name', async () => {
+    const fake = FakeAnalysisService.tinyBuilder();
+    const { user } = await openEditor(fake);
+    const name = screen.getByRole('textbox', { name: 'Adapter name' });
+    await user.clear(name);
+    await user.type(name, 'ribo{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'adapter ribo (built-in) already exists',
+    );
+    expect(name).toHaveValue('ribo');
+    await user.type(name, '{Escape}');
+    expect(name).toHaveValue(builder.draft.name);
+  });
 });
 
 describe('DraftEditor: validation, preview and publish', () => {

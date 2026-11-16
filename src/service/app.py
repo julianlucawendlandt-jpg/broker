@@ -502,6 +502,12 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
     def get_draft(draft_id: str) -> m.DraftInfo:
         return draft_info(drafts.get(draft_id))
 
+    @router.patch("/adapter-drafts/{draft_id}", response_model=m.DraftInfo,
+                  responses=_errors(404, 409, 422))
+    def rename_draft(draft_id: str, body: m.RenameDraft) -> m.DraftInfo:
+        return draft_info(drafts.rename(draft_id, body.name, body.version,
+                                        store=base.repository()))
+
     @router.delete("/adapter-drafts/{draft_id}", status_code=204, response_class=Response,
                    responses=_errors(404, 409, 422))
     def delete_draft(draft_id: str) -> Response:
