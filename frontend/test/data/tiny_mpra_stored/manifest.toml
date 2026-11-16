@@ -1,0 +1,19 @@
+[dataset]
+id = "tiny_mpra"
+adapter = "mpra_polysome_stored"
+
+[params]
+fraction_map = [[0, 1, 2, 2], [0, 1, 2]]
+min_reads = 5
+n_groups = 4
+nt_window = 4
+
+[[replicates]]
+id = "R1"
+kind = "INDEPENDENT"
+files = [{ path = "r1.csv" }]
+
+[[replicates]]
+id = "R2"
+kind = "INDEPENDENT"
+files = [{ path = "r2.csv" }]

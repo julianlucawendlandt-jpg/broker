@@ -5,7 +5,7 @@
     "bytes": 152872
   },
   "applied": {
-    "run": "r_f47c424b292c",
+    "run": "r_0b4efcbf1ba5",
     "applied_keys": [
       "kmer:ATGAT",
       "kmer:CTGAC",
@@ -15,7 +15,7 @@
   },
   "runs": [
     {
-      "run_id": "r_f47c424b292c",
+      "run_id": "r_0b4efcbf1ba5",
       "module": {
         "name": "test_fixed",
         "version": "0.1.0"

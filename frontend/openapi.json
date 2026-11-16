@@ -278,7 +278,8 @@
                 "enum": [
                   "INVALID_ARTIFACT",
                   "NON_FINITE",
-                  "CONSTANT"
+                  "CONSTANT",
+                  "REDUNDANT"
                 ],
                 "type": "string"
               },
@@ -853,6 +854,10 @@
             "title": "Params Schema",
             "type": "object"
           },
+          "score_description": {
+            "title": "Score Description",
+            "type": "string"
+          },
           "uses_profiles": {
             "title": "Uses Profiles",
             "type": "boolean"
@@ -870,6 +875,7 @@
           "params_schema",
           "defaults",
           "description",
+          "score_description",
           "certified_schemes",
           "allowed_schemes"
         ],
@@ -2781,6 +2787,11 @@
           "cap": {
             "default": 0.5,
             "title": "Cap",
+            "type": "number"
+          },
+          "redundancy_rho": {
+            "default": 0.9,
+            "title": "Redundancy Rho",
             "type": "number"
           },
           "saturation_tol": {

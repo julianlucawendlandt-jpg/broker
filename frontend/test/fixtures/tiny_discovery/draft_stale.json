@@ -8,7 +8,7 @@
   "files": [
     {
       "path": "adapter.yaml",
-      "size": 3780
+      "size": 3804
     },
     {
       "path": "fixture/manifest.toml",
@@ -35,18 +35,18 @@
       "size": 336
     },
     {
-      "path": "learned/_runs/r_f47c424b292c/run.json",
-      "size": 1054
+      "path": "learned/_runs/r_0b4efcbf1ba5/run.json",
+      "size": 1075
     },
     {
-      "path": "learned/_runs/r_f47c424b292c/units.u64",
+      "path": "learned/_runs/r_0b4efcbf1ba5/units.u64",
       "size": 10880
     }
   ],
-  "content_hash": "56508d2e0946ef26e300c076c3c048d679d1c505b56add210ed5e21105d185b0",
+  "content_hash": "7079cafc6fcf685cadc49cf985887087eba62b6a66041d8c63b4aaad9d08e8cb",
   "last_validation": {
     "job_id": "job_000000000004",
-    "content_hash": "9ff4cae572d9d254d29f1cdf37c843aefeee2d40c33d200b79810764cf2ec6a5",
+    "content_hash": "2e09cb2144bd9bc4ac3d872168f37837517705dab324bb8a9e03e0b7aa7cac86",
     "ok": true,
     "finished_at": "2026-01-01T00:00:15.000000Z"
   },
@@ -70,7 +70,7 @@
     "bytes": 152872
   },
   "discovery": {
-    "run": "r_f47c424b292c",
+    "run": "r_0b4efcbf1ba5",
     "applied_keys": [
       "kmer:ATGAT",
       "kmer:CTGAC",

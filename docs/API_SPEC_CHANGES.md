@@ -548,3 +548,20 @@ routes and the job kind `discover`. Its change log is `docs/DISCOVERY_SPEC_CHANG
 - **Tests.** `test/test_discovery_api.py` (API-01 to API-12); `test_service_contract.py` lists
   the routes, bodies and the multipart PUT; the AP-10 `active_job` assertion gains `kind`.
   `frontend/openapi.json` and `frontend/src/api/generated` are regenerated.
+
+### AC-48 The first discovery modules
+
+*Discovery modules v1: test specification* (Nov 16, 2026); its change log is
+`docs/DISCOVERY_MODULES_SPEC_CHANGES.md`. What it changes in this spec's API (all additions):
+
+- **`DiscoveryModuleInfo.score_description`** (string, 1 .. 120 characters; DM-08).
+- **`SchemeRequest.redundancy_rho`** (number, default 0.9, 0.5 .. 1.0; 1.0 turns EC-08 off;
+  DM-07). It is part of a run's scheme, so run ids change.
+- **`CandidateRow.drop_reason`** gains `REDUNDANT`. The kept candidate a row is redundant with
+  (`of`) is recorded in the run's `candidates.json`, not in the API.
+- **Modules.** With `--discovery-test-modules`, `GET /discovery/modules` also lists
+  `kmer_assoc` and `gapped_pair` (pending their gate, DM-14).
+- **Unchanged:** `api_version` stays 0.2.0.
+- **Tests.** API-01 lists five modules with the test modules on and checks
+  `score_description`. `frontend/openapi.json` and `frontend/src/api/generated` are
+  regenerated.

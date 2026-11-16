@@ -3,14 +3,15 @@
 The adapter reads wide polysome tables (any number of fractions, two independent replicates) of
 random leaders; `dataset` writes such a table set with a manifest, optionally with a planted
 motif that shifts reads toward the last fraction; `synthetic` writes the calibration data of
-discovery spec 11.2 and 11.3.
+discovery spec 11.2 and 11.3, made by `discovery_synth.make_dataset`.
 """
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 import numpy as np
+from discovery_synth import Effect, make_dataset
 
 from data.adapters.build import discover
 from data.adapters.build.drafts import DraftRepository
@@ -81,24 +82,32 @@ def random_leaders(rng: np.random.Generator, n: int, lengths: tuple[int, int]) -
     return list(dict.fromkeys(seqs))
 
 
-def tables(seqs: list[str], alpha: np.ndarray, rng: np.random.Generator,
-           depth: Callable[[np.random.Generator, int], np.ndarray], *, name: str,
+def tables(seqs: Sequence[str], counts: np.ndarray, *, name: str,
            dataset_id: str) -> list[tuple[str, bytes]]:
-    """(relative path, bytes) of a manifest and two replicate wide tables: per replicate the
-    leaders' depths `depth(rng, n)`, then leader k's reads multinomial over the fractions with
-    propensities alpha[k]."""
+    """(relative path, bytes) of a manifest and one wide table per replicate of `counts`
+    (replicates, leaders, fractions), the replicates INDEPENDENT R1, R2, ..."""
+    reps = range(1, len(counts) + 1)
     files = [("manifest.toml", (f'[dataset]\nid = "{dataset_id}"\nadapter = "{name}"\n\n'
                                 + "".join(f'[[replicates]]\nid = "R{r}"\nkind = "INDEPENDENT"\n'
                                           f'files = [{{ path = "r{r}.csv" }}]\n\n'
-                                          for r in (1, 2))).encode())]
-    header = ",utr," + ",".join(f"{b:02d}" for b in range(alpha.shape[1]))
-    for r in (1, 2):
-        depths = depth(rng, len(seqs))
-        rows = [header] + [
-            f"{k},{s}," + ",".join(str(int(x)) for x in rng.multinomial(d, p))
-            for k, (s, d, p) in enumerate(zip(seqs, depths, alpha, strict=True))]
-        files.append((f"r{r}.csv", ("\n".join(rows) + "\n").encode()))
+                                          for r in reps)).encode())]
+    header = ",utr," + ",".join(f"{b:02d}" for b in range(counts.shape[2]))
+    for r, rows in zip(reps, counts, strict=True):
+        lines = [header] + [f"{k},{s}," + ",".join(str(int(x)) for x in row)
+                            for k, (s, row) in enumerate(zip(seqs, rows, strict=True))]
+        files.append((f"r{r}.csv", ("\n".join(lines) + "\n").encode()))
     return files
+
+
+def sample_counts(alpha: np.ndarray, rng: np.random.Generator,
+                  depth: Callable[[np.random.Generator, int], np.ndarray]) -> np.ndarray:
+    """(2, leaders, fractions): per replicate the leaders' depths `depth(rng, n)`, then leader
+    k's reads multinomial over the fractions with propensities alpha[k]."""
+    out = []
+    for _ in (1, 2):
+        depths = depth(rng, len(alpha))
+        out.append([rng.multinomial(d, p) for d, p in zip(depths, alpha, strict=True)])
+    return np.array(out, dtype=np.int64)
 
 
 def dataset(n: int, seed: int, *, name: str = NAME, delta: float = 0.0,
@@ -111,25 +120,21 @@ def dataset(n: int, seed: int, *, name: str = NAME, delta: float = 0.0,
     tilt = np.exp(delta * np.arange(4) / 3)
     alpha = np.where([[MOTIF in s] for s in seqs], alpha * tilt, alpha)
     alpha /= alpha.sum(axis=1, keepdims=True)
-    return tables(seqs, alpha, rng, lambda g, k: g.poisson(30, k) + 4, name=name,
-                  dataset_id=f"discovery_{seed}")
+    counts = sample_counts(alpha, rng, lambda g, k: g.poisson(30, k) + 4)
+    return tables(seqs, counts, name=name, dataset_id=f"discovery_{seed}")
 
 
 def synthetic(n: int, seed: int, *, name: str = NAME, delta: float = 0.0
               ) -> list[tuple[str, bytes]]:
-    """The calibration data (discovery spec 11.2, 11.3): `tables` of n random leaders of 50 ..
-    200 nt in six fractions; per leader Dirichlet(20) propensities shared by both replicates;
-    depth per leader and replicate log-normal (median 200, sigma 1). A leader with MOTIF in its
-    first 40 nt has the log-odds of the last fraction raised by `delta`."""
-    rng = np.random.default_rng(seed)
-    seqs = random_leaders(rng, n, (50, 200))
-    alpha = rng.dirichlet(np.full(6, 20.0), size=len(seqs))
-    planted = np.array([MOTIF in s[:40] for s in seqs])
-    alpha[planted, -1] *= np.exp(delta)
-    alpha /= alpha.sum(axis=1, keepdims=True)
-    return tables(seqs, alpha, rng,
-                  lambda g, k: np.rint(np.exp(g.normal(np.log(200.0), 1.0, k))).astype(int),
-                  name=name, dataset_id=f"synthetic_{seed}")
+    """The calibration data (discovery spec 11.2, 11.3): `tables` of `make_dataset` with n
+    random leaders of 50 .. 200 nt in six fractions (per leader Dirichlet(20) propensities
+    shared by both replicates, depth per leader and replicate log-normal with median 200 and
+    sigma 1); a leader with MOTIF in its first 40 nt has its propensities shifted toward the
+    last fraction by `delta` in log-odds."""
+    synth = make_dataset(n, (50, 200), "ACGT", seed=seed,
+                         effects=[Effect(lambda s: MOTIF in s[:40], delta)])
+    return tables(synth.data.sequences, synth.data.counts, name=name,
+                  dataset_id=f"synthetic_{seed}")
 
 
 def make_draft(home: str, *, n_data: int = 400, seed: int = 1, n_fixture: int = 40,

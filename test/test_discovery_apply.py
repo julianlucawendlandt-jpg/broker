@@ -7,6 +7,7 @@ import dataclasses
 import json
 import os
 import random
+import re
 import sys
 
 import numpy as np
@@ -160,6 +161,19 @@ def test_ap06_a_name_clash_changes_nothing(applied):
         D.apply_run(drafts, did, clash, D.AllStrong(), name_prefix="last")
     assert err.value.code == "FEATURE_NAME_CLASH"
     assert tree_hash(drafts.path(did)) == before
+
+
+def test_feature_names_slug_keys_and_number_collisions():
+    """Discovery modules spec IA-5: prefix + slug, at most 63 characters, collisions _2, _3."""
+    keys = ["kmer:CTGAC@start[0,50]#presence", "kmer:ctgac@start[0,50]#presence",
+            "KMER:CTGAC@START[0,50]#PRESENCE", "gpair:ACG>TTA[0,30]%3=0@all#presence",
+            "x" * 128, "x" * 127 + "y"]
+    names = D.feature_names(keys, "disc_")
+    assert list(names.values()) == [
+        "disc_kmer_ctgac_start_0_50_presence", "disc_kmer_ctgac_start_0_50_presence_2",
+        "disc_kmer_ctgac_start_0_50_presence_3", "disc_gpair_acg_tta_0_30_3_0_all_presence",
+        "disc_" + "x" * 58, "disc_" + "x" * 56 + "_2"]
+    assert all(re.fullmatch(r"[a-z][a-z0-9_]{0,62}", n) for n in names.values())
 
 
 def test_ap07_clear_removes_every_owned_part(applied):

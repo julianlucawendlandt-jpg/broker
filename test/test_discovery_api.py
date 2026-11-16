@@ -10,6 +10,7 @@ import pytest
 from data.adapters import base
 from data.adapters.utils.discovery import BudgetExceeded, DiscoveryError
 from data.discovery import registry as discovery_modules
+from data.discovery.kmer_assoc import KmerAssocModule
 from discovery_draft import NAME, SPEC, dataset, make_draft
 from service import convert
 from service import models as m
@@ -93,8 +94,10 @@ def session(svc):
 
 def test_api01_modules(svc):
     found = {x["name"]: x for x in svc.get(f"{API}/discovery/modules").json()}
-    assert set(found) == {"test_fixed", "test_random_kmer", "test_planted_oracle"}
+    assert set(found) == {"test_fixed", "test_random_kmer", "test_planted_oracle", "kmer_assoc",
+                          "gapped_pair"}
     assert found["test_fixed"]["allowed_schemes"] == ["adaptive"]
+    assert found["kmer_assoc"]["score_description"] == KmerAssocModule().info.score_description
     assert found["test_random_kmer"]["allowed_schemes"] == ["adaptive", "blind"]
     assert found["test_planted_oracle"]["params_schema"]["properties"]["k"]["maximum"] == 8
     assert discovery_modules.modules() == {}         # the doubles need the flag; none in production

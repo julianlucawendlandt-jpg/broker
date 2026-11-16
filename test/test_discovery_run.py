@@ -1,6 +1,8 @@
 """Discovery runs: the unit order (OR-01 .. OR-05), the output checks (EC-01 .. EC-07), strength
 and stopping (ST-01 .. ST-07) and run_discovery (DS-01 .. DS-07); discovery spec section 7,
-deviations in docs/DISCOVERY_SPEC_CHANGES.md. DS-08 (apply "auto") is a service test."""
+deviations in docs/DISCOVERY_SPEC_CHANGES.md. DS-08 (apply "auto") is a service test. The
+redundancy check EC-08 (RD-01 .. RD-07): discovery modules spec 5.1,
+docs/DISCOVERY_MODULES_SPEC_CHANGES.md."""
 from __future__ import annotations
 
 import dataclasses
@@ -15,7 +17,7 @@ from discovery_draft import dataset, make_draft
 
 from data.adapters.build import discover as D
 from data.adapters.utils.discovery import (BudgetExceeded, CandidateSet, DiscoveryData,
-                                           DiscoveryError, MergedCandidate)
+                                           DiscoveryError, MergedCandidate, drop_redundant)
 from data.adapters.utils.unitset import UnitSet, unit_ids64
 from data.discovery.testing import (FIXED_SET, FixedDiscoveryModule, RandomKmerDiscoveryModule,
                                     kmer_candidate)
@@ -224,6 +226,91 @@ def test_st07_a_module_merge_matches_candidates():
     assert strength == {"kmer:CTGAC": 1.0}
 
 
+# --- RD: the redundancy check (EC-08) ---------------------------------------------------------
+
+def correlated(n: int = 20_000, seed: int = 0) -> dict[str, np.ndarray]:
+    """Values with Spearman rho A-B and B-C about 0.95, A-C about 0.8 (normal scores: Spearman
+    rho = 6 / pi * asin(r / 2)), and D about 0.5 with A."""
+    rng = np.random.default_rng(seed)
+    z1, z2, z3 = rng.normal(size=(3, n))
+    theta = np.arccos(2 * np.sin(0.8 * np.pi / 6))            # Pearson r for Spearman 0.8
+    half = 2 * np.sin(0.5 * np.pi / 6)                        # Pearson r for Spearman 0.5
+    return {"A": z1, "B": np.cos(theta / 2) * z1 + np.sin(theta / 2) * z2,
+            "C": np.cos(theta) * z1 + np.sin(theta) * z2,
+            "D": half * z1 + np.sqrt(1 - half ** 2) * z3}
+
+
+def walk(values: dict, scores: dict, rho: float = 0.9, seed: int = 0) -> dict:
+    keys = list(values)
+    found = drop_redundant(np.array([values[k] for k in keys]),
+                           np.array([scores[k] for k in keys]), keys, rho,
+                           np.random.default_rng(seed))
+    return {r.key: (r.kept, r.of) for r in found}
+
+
+def test_rd01_identical_values_keep_the_higher_score():
+    x = np.random.default_rng(1).normal(size=500)
+    assert walk({"low": x, "high": x.copy()}, {"low": 0.01, "high": 0.02}) == {
+        "high": (True, None), "low": (False, "high")}
+
+
+def test_rd02_anticorrelation_counts():
+    v = correlated()
+    out = walk({"A": v["A"], "negB": -v["B"]}, {"A": 2.0, "negB": 1.0})
+    assert out == {"A": (True, None), "negB": (False, "A")}
+
+
+def test_rd03_moderate_correlation_keeps_both():
+    v = correlated()
+    assert walk({"A": v["A"], "D": v["D"]}, {"A": 2.0, "D": 1.0}) == {
+        "A": (True, None), "D": (True, None)}
+
+
+def test_rd04_only_kept_candidates_are_compared():
+    v = correlated()
+    out = walk({k: v[k] for k in "ABC"}, {"A": 3.0, "B": 2.0, "C": 1.0})
+    assert out == {"A": (True, None), "B": (False, "A"), "C": (True, None)}
+
+
+def test_rd05_rho_one_keeps_everything():
+    x = np.arange(100.0)
+    assert all(kept for kept, _ in walk({"a": x, "b": x, "c": -x}, dict.fromkeys("abc", 1.0),
+                                        rho=1.0).values())
+
+
+def test_rd06_deterministic_and_ties_ordered_by_key():
+    v = correlated(n=30_000)
+    scores = {"B": 1.0, "A": 1.0, "C": 1.0}
+    first = drop_redundant(np.array([v[k] for k in "BAC"]), np.array([1.0] * 3), list("BAC"),
+                           0.9, np.random.default_rng(3))
+    again = drop_redundant(np.array([v[k] for k in "BAC"]), np.array([1.0] * 3), list("BAC"),
+                           0.9, np.random.default_rng(3))
+    assert first == again and [r.key for r in first] == ["A", "B", "C"]
+    assert walk({k: v[k] for k in "BAC"}, scores, seed=3) == {
+        "A": (True, None), "B": (False, "A"), "C": (True, None)}
+
+
+def test_rd07_strength_is_measured_for_kept_candidates_only(draft, monkeypatch):
+    drafts, did = draft
+    seen = []
+    measure = D.measure_strength
+
+    def spy(module, prefix, reference, *args, **kw):
+        seen.append({c.canonical_key for c in reference.candidates})
+        return measure(module, prefix, reference, *args, **kw)
+
+    monkeypatch.setattr(D, "measure_strength", spy)
+    twin = dataclasses.replace(kmer_candidate("CTGAC", score=0.5), canonical_key="twin")
+    module = FixedDiscoveryModule([CandidateSet((kmer_candidate("CTGAC", score=1.0), twin,
+                                                 kmer_candidate("ATGAT")))])
+    info = run(drafts, did, module)
+    assert seen and all(keys == {"kmer:CTGAC", "kmer:ATGAT"} for keys in seen)
+    found = candidates(drafts, did, info.run_id)
+    assert [(d["key"], d["drop_reason"], d["of"]) for d in found["dropped"]] == [
+        ("twin", "REDUNDANT", "kmer:CTGAC")]
+    assert {c["key"] for c in found["candidates"]} == {"kmer:CTGAC", "kmer:ATGAT"}
+
+
 # --- DS: run_discovery -------------------------------------------------------------------------
 
 def test_ds01_runs_are_reproducible(draft):
@@ -243,6 +330,7 @@ def test_ds02_every_input_changes_the_run_id(draft):
     variants = [(FixedDiscoveryModule([A], name="test_other"), {}),
                 (FixedDiscoveryModule([A], version="0.2.0"), {}),
                 (module, {"scheme": dataclasses.replace(SCHEME, seed=8)}),
+                (module, {"scheme": dataclasses.replace(SCHEME, redundancy_rho=0.95)}),
                 (module, {"max_candidates": 100})]
     for mod, kw in variants:
         ids.add(run(drafts, did, mod, request(mod, **kw)).run_id)
@@ -255,7 +343,7 @@ def test_ds02_every_input_changes_the_run_id(draft):
     ids.add(run(drafts, did, module).run_id)                  # the data-contract hash
     D.replace_data(drafts, did, dataset(400, 2), 1 << 30)
     ids.add(run(drafts, did, module).run_id)                  # the data
-    assert len(ids) == 9
+    assert len(ids) == 10
 
 
 def test_ds03_a_module_without_profiles_never_sees_counts(draft):

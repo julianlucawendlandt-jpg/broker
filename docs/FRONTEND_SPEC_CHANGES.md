@@ -859,3 +859,21 @@ The builder spec's sections are cited as "builder 7.5" and so on. Its backend ad
   - **Windows.** Vitest must run from a path with an upper-case drive letter (`C:\…`). Started
     from `c:\…` (as VS Code's terminal may), it loads two copies of itself and every suite
     fails with "Cannot read properties of undefined (reading 'config')".
+
+### F-3 The first discovery modules
+
+- **Section:** discovery modules spec 2 (IA-2, IA-4); its change log is
+  `docs/DISCOVERY_MODULES_SPEC_CHANGES.md`, and the API changes are AC-48.
+- **Now:**
+  - **Score.** A run's review shows "Score: <the module's score_description>." under the
+    consumption note (`scoreText`). Nothing is shown for a module the service no longer
+    offers.
+  - **Re-run.** `rerunRequest` repeats the run's `redundancy_rho`. A run recorded before EC-08
+    has none, and its request leaves it to the default.
+  - **REDUNDANT** shows as "DROPPED (REDUNDANT)" through the existing status text.
+- **Code:** `domain/discovery.ts` (`scoreText`, `rerunRequest`),
+  `screens/builder/DiscoveryPanel.tsx` (`RunReview`).
+- **Tests:** DD-08 (`redundancy_rho` in the request), a `scoreText` unit test, SC-27 (the score
+  line). `tiny_discovery` is recaptured: the modules list has five modules with their
+  `score_description`, and run ids change. `tiny_builder` changed by durations only and was
+  left as it was.

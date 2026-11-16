@@ -1,18 +1,22 @@
 """Learned artifacts and learned features (discovery spec section 5): the closed set of artifact
 kinds, their checks, the deterministic scorers and the exclusion rule (invariant I-1).
 
-An artifact is JSON data: `kmer_set`, `pwm` or `shapelet`, each with `kind`, `schema: 1` and an
-optional `window`. A first-party scorer turns it into one float per unit sequence; nothing a
-discovery module returns is ever executed (I-3). A learned feature file wraps one artifact with
-the discovery run it came from; `score_feature` gives NaN with a drop reason to every unit of
-that run's training-unit set unless the run was outcome-blind.
+An artifact is JSON data: `kmer_set`, `pwm`, `shapelet` or `gapped_pair` (discovery modules
+spec 5.2), each with `kind`, `schema: 1` and an optional `window`. A first-party scorer turns it
+into one float per unit sequence; nothing a discovery module returns is ever executed (I-3). A
+learned feature file wraps one artifact with the discovery run it came from; `score_feature`
+gives NaN with a drop reason to every unit of that run's training-unit set unless the run was
+outcome-blind.
 
-Sequences are read over ALPHABET (A, C, G, T; lower case reads as upper case). Any other
-character is an unknown base: no k-mer containing it matches, it adds 0 to a PWM score, and its
-one-hot vector is all zero.
+Sequences are read over an alphabet of 1 .. 32 printable ASCII symbols: the pipeline's is
+ALPHABET (A, C, G, T); checks and scorers take another for discovery modules, which know no
+alphabet of their own. A lower-case letter reads as its upper case unless the alphabet holds it.
+Any other character is an unknown symbol: no pattern containing it matches, it adds 0 to a PWM
+score, and its one-hot vector is all zero.
 """
 from __future__ import annotations
 
+import functools
 import math
 import re
 from collections.abc import Mapping, Sequence
@@ -25,26 +29,47 @@ from .spec import ORIGIN_STATUSES, RUN_ID
 from .unitset import UnitSet
 
 ALPHABET = "ACGT"
-KNOWN_KINDS = frozenset({"kmer_set", "pwm", "shapelet"})
+MAX_ALPHABET = 32                             # 32^12 still fits a 64-bit k-mer code
+KNOWN_KINDS = frozenset({"kmer_set", "pwm", "shapelet", "gapped_pair"})
 ARTIFACT_SCHEMA = 1
 FILE_SCHEMA = 2
 MAX_FILE_BYTES = 1 << 20
 MAX_LABEL = 80
 USED_FOR_DISCOVERY = "USED_FOR_DISCOVERY"
 SEQ_TOO_SHORT = "SEQ_TOO_SHORT"
-CANONICAL_KEY = re.compile(r"[A-Za-z0-9_:.-]{1,128}\Z")
+CANONICAL_KEY = re.compile(r"[!-~]{1,128}\Z")      # printable ASCII, no whitespace
 
-_KMER_K = (3, 12)
+_KMER_K = (1, 12)
+_PAIR_PATTERN = (1, 12)
+_MAX_GAP = 1000
+_MODULUS = (2, 12)
 _MAX_KMERS = 4096
 _PWM_LENGTH = (4, 40)
 _SHAPELET_LENGTH = (3, 64)
 _DILATION = (1, 8)
 _MAX_SHAPELET_SPAN = 256
-_UNKNOWN = 4                                  # the code of an unknown base
 
-_CODES = np.full(256, _UNKNOWN, dtype=np.int8)
-for _k, _c in enumerate(ALPHABET):
-    _CODES[ord(_c)] = _CODES[ord(_c.lower())] = _k
+
+def alphabet_problems(alphabet: str) -> list[str]:
+    """Why `alphabet` is not 1 .. MAX_ALPHABET distinct printable ASCII symbols."""
+    if not (isinstance(alphabet, str) and 1 <= len(alphabet) <= MAX_ALPHABET
+            and all("!" <= c <= "~" for c in alphabet) and len(set(alphabet)) == len(alphabet)):
+        return [f"alphabet {alphabet!r}: needs 1 .. {MAX_ALPHABET} distinct printable ASCII "
+                "symbols"]
+    return []
+
+
+@functools.lru_cache(maxsize=16)
+def _codes(alphabet: str) -> np.ndarray:
+    """Byte -> symbol code (0 .. len - 1), len(alphabet) for an unknown symbol."""
+    table = np.full(256, len(alphabet), dtype=np.int16)
+    for k, c in enumerate(alphabet):
+        if c.lower() not in alphabet:
+            table[ord(c.lower())] = k
+    for k, c in enumerate(alphabet):
+        table[ord(c)] = k
+    table.setflags(write=False)
+    return table
 
 
 # --- Checks ------------------------------------------------------------------------------------
@@ -114,7 +139,9 @@ def validate_artifact(artifact: Any, alphabet: str = ALPHABET, path: str = "arti
         return [f"{path}.kind: {kind!r} is not one of {sorted(KNOWN_KINDS)}"]
     fields = {"kmer_set": (("k", "kmers", "mode"), ()),
               "pwm": (("alphabet", "log_odds", "aggregate"), ("threshold",)),
-              "shapelet": (("encoding", "values", "dilation", "aggregate"), ("threshold",))}
+              "shapelet": (("encoding", "values", "dilation", "aggregate"), ("threshold",)),
+              "gapped_pair": (("a", "b", "gap_min", "gap_max", "modulus", "residue",
+                               "aggregate"), ())}
     required, optional = fields[kind]
     problems = _keys(artifact, ("kind", "schema", *required), ("window", *optional), path)
     if problems:
@@ -145,6 +172,8 @@ def validate_artifact(artifact: Any, alphabet: str = ALPHABET, path: str = "arti
         problems += _matrix_problems(artifact["log_odds"], _PWM_LENGTH, len(alphabet),
                                      f"{path}.log_odds")
         problems += _aggregate_problems(artifact, ("max", "count_above"), path)
+    elif kind == "gapped_pair":
+        problems += _pair_problems(artifact, alphabet, path)
     else:
         if artifact["encoding"] != "onehot":
             problems.append(f"{path}.encoding: {artifact['encoding']!r} is not onehot")
@@ -159,20 +188,44 @@ def validate_artifact(artifact: Any, alphabet: str = ALPHABET, path: str = "arti
     return problems
 
 
+def _pair_problems(artifact: Mapping[str, Any], alphabet: str, path: str) -> list[str]:
+    """The fields of a gapped_pair (discovery modules spec 5.2)."""
+    problems = []
+    lo, hi = _PAIR_PATTERN
+    for name in ("a", "b"):
+        x = artifact[name]
+        if not (isinstance(x, str) and lo <= len(x) <= hi and set(x) <= set(alphabet)):
+            problems.append(f"{path}.{name}: {x!r} is not {lo} .. {hi} symbols of {alphabet}")
+    gap_min, gap_max = artifact["gap_min"], artifact["gap_max"]
+    if not (_is_int(gap_min) and _is_int(gap_max) and 0 <= gap_min <= gap_max <= _MAX_GAP):
+        problems.append(f"{path}: needs integers 0 <= gap_min <= gap_max <= {_MAX_GAP}")
+    modulus, residue = artifact["modulus"], artifact["residue"]
+    if not ((modulus is None and residue is None)
+            or (_is_int(modulus) and _MODULUS[0] <= modulus <= _MODULUS[1]
+                and _is_int(residue) and 0 <= residue < modulus)):
+        problems.append(f"{path}: modulus and residue are both null, or a modulus in "
+                        f"{_MODULUS[0]} .. {_MODULUS[1]} and 0 <= residue < modulus")
+    if artifact["aggregate"] not in ("presence", "count"):
+        problems.append(f"{path}.aggregate: {artifact['aggregate']!r} is not presence or count")
+    return problems
+
+
 def pattern_span(artifact: Mapping[str, Any]) -> int:
-    """The bases one placement of a (valid) artifact covers."""
+    """The symbols one placement of a (valid) artifact covers."""
     if artifact["kind"] == "kmer_set":
         return int(artifact["k"])
     if artifact["kind"] == "pwm":
         return len(artifact["log_odds"])
+    if artifact["kind"] == "gapped_pair":
+        return len(artifact["a"]) + int(artifact["gap_min"]) + len(artifact["b"])
     return (len(artifact["values"]) - 1) * int(artifact["dilation"]) + 1
 
 
 # --- Scoring -----------------------------------------------------------------------------------
 
-def encode(seq: str) -> np.ndarray:
-    """Base codes over ALPHABET (0 .. 3), 4 for an unknown base."""
-    return _CODES[np.frombuffer(seq.encode("ascii", "replace"), dtype=np.uint8)]
+def encode(seq: str, alphabet: str = ALPHABET) -> np.ndarray:
+    """Symbol codes over `alphabet` (0 .. len - 1), len(alphabet) for an unknown symbol."""
+    return _codes(alphabet)[np.frombuffer(seq.encode("ascii", "replace"), dtype=np.uint8)]
 
 
 def window_of(seq: str, window: Mapping[str, Any] | None) -> str:
@@ -192,14 +245,23 @@ _CHUNK = 1 << 22                              # codes gathered at once, bounds m
 class _Scorer:
     """A valid artifact prepared for scoring rows of equal-length windows."""
 
-    def __init__(self, artifact: Mapping[str, Any]):
+    def __init__(self, artifact: Mapping[str, Any], alphabet: str):
         self.artifact, self.kind = artifact, artifact["kind"]
         self.span = pattern_span(artifact)
+        self.unknown = len(alphabet)
         if self.kind == "kmer_set":
             self.offsets = np.arange(int(artifact["k"]))
-            self.powers = 4 ** np.arange(len(self.offsets) - 1, -1, -1, dtype=np.int64)
-            self.wanted = np.unique([int(encode(m).astype(np.int64) @ self.powers)
+            self.powers = self.unknown ** np.arange(len(self.offsets) - 1, -1, -1,
+                                                    dtype=np.int64)
+            self.wanted = np.unique([int(encode(m, alphabet).astype(np.int64) @ self.powers)
                                      for m in artifact["kmers"]])
+        elif self.kind == "gapped_pair":
+            self.a, self.b = encode(artifact["a"], alphabet), encode(artifact["b"], alphabet)
+            self.offsets = np.arange(max(len(self.a), len(self.b)))
+            gaps = np.arange(int(artifact["gap_min"]), int(artifact["gap_max"]) + 1)
+            if artifact["modulus"] is not None:
+                gaps = gaps[gaps % int(artifact["modulus"]) == int(artifact["residue"])]
+            self.gaps = gaps
         elif self.kind == "pwm":
             table = np.asarray(artifact["log_odds"], dtype=np.float64)
             self.table = np.concatenate([table, np.zeros((len(table), 1))], axis=1)
@@ -216,12 +278,32 @@ class _Scorer:
         step = max(1, _CHUNK // (n_placements * len(self.offsets)))
         return np.concatenate([self._rows(x[k:k + step]) for k in range(0, len(x), step)])
 
+    @staticmethod
+    def _matches(x: np.ndarray, pattern: np.ndarray) -> np.ndarray:
+        """(rows, starts): whether `pattern` lies at each start, fully inside the window."""
+        starts = np.arange(x.shape[1] - len(pattern) + 1)
+        return np.all(x[:, starts[:, None] + np.arange(len(pattern))] == pattern, axis=2)
+
+    def _pair_rows(self, x: np.ndarray) -> np.ndarray:
+        """Per row: the occurrences of a with at least one b after it at an allowed gap."""
+        a, b = self._matches(x, self.a), self._matches(x, self.b)
+        followed = np.zeros_like(a)
+        for gap in self.gaps:
+            shift = len(self.a) + int(gap)          # b's start minus a's start
+            n = min(a.shape[1], b.shape[1] - shift)
+            if n > 0:
+                followed[:, :n] |= b[:, shift:shift + n]
+        hits = (a & followed).sum(axis=1).astype(np.float64)
+        return (hits > 0).astype(np.float64) if self.artifact["aggregate"] == "presence" else hits
+
     def _rows(self, x: np.ndarray) -> np.ndarray:
+        if self.kind == "gapped_pair":
+            return self._pair_rows(x)
         starts = np.arange(x.shape[1] - self.span + 1)
         codes = x[:, starts[:, None] + self.offsets[None, :]]   # (rows, placements, offsets)
         a = self.artifact
         if self.kind == "kmer_set":
-            known = np.all(codes < _UNKNOWN, axis=2)
+            known = np.all(codes < self.unknown, axis=2)
             hits = (known & np.isin(codes.astype(np.int64) @ self.powers, self.wanted)).sum(
                 axis=1).astype(np.float64)
             if a["mode"] == "presence":
@@ -236,17 +318,18 @@ class _Scorer:
                 return scores.max(axis=1)
             return (scores >= float(a["threshold"])).sum(axis=1).astype(np.float64)
         squared = (self.norms[None, None, :] - 2 * self.table[j, codes]
-                   + (codes < _UNKNOWN)).sum(axis=2)
+                   + (codes < self.unknown)).sum(axis=2)
         distance = np.sqrt(np.maximum(squared, 0.0))
         if a["aggregate"] == "min_dist":
             return distance.min(axis=1)
         return (distance < float(a["threshold"])).sum(axis=1).astype(np.float64)
 
 
-def score_artifact(artifact: Mapping[str, Any], sequences: Sequence[str]) -> np.ndarray:
+def score_artifact(artifact: Mapping[str, Any], sequences: Sequence[str],
+                   alphabet: str = ALPHABET) -> np.ndarray:
     """The artifact's value for every sequence (float64), NaN where its window is shorter than
-    the pattern's span. The artifact must be valid (`validate_artifact`)."""
-    scorer = _Scorer(artifact)
+    the pattern's span. The artifact must be valid over `alphabet` (`validate_artifact`)."""
+    scorer = _Scorer(artifact, alphabet)
     windows = [window_of(s, artifact.get("window")) for s in sequences]
     out = np.full(len(windows), np.nan)
     by_length: dict[int, list[int]] = {}
@@ -254,7 +337,7 @@ def score_artifact(artifact: Mapping[str, Any], sequences: Sequence[str]) -> np.
         if len(w) >= scorer.span:
             by_length.setdefault(len(w), []).append(k)
     for rows in by_length.values():
-        out[rows] = scorer.rows(np.stack([encode(windows[k]) for k in rows]))
+        out[rows] = scorer.rows(np.stack([encode(windows[k], alphabet) for k in rows]))
     return out
 
 

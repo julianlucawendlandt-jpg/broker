@@ -72,7 +72,8 @@ class FixedDiscoveryModule:
         self.info = DiscoveryModuleInfo(
             name=name, version=version, uses_profiles=uses_profiles,
             artifact_kinds=KNOWN_KINDS, params_schema=NO_PARAMS, defaults={},
-            description="Test double: returns fixed candidate sets in call order.")
+            description="Test double: returns fixed candidate sets in call order.",
+            score_description="The score given with each fixed candidate")
         self.per_call = list(per_call)
         self.calls: list[DiscoveryData] = []
         if merge is not None:
@@ -100,7 +101,8 @@ class RandomKmerDiscoveryModule:
         self.info = DiscoveryModuleInfo(
             name=name, version=VERSION, uses_profiles=False, artifact_kinds=frozenset(
                 {"kmer_set"}), params_schema=schema, defaults=defaults,
-            description="Test double: random k-mers, chosen without profiles.")
+            description="Test double: random k-mers, chosen without profiles.",
+            score_description="None (always 0): the k-mers are drawn at random")
 
     def extract(self, data: DiscoveryData, params: Mapping[str, Any], budget: Budget,
                 rng: np.random.Generator) -> CandidateSet:
@@ -143,7 +145,8 @@ class PlantedOracleDiscoveryModule:
         self.info = DiscoveryModuleInfo(
             name=name, version=VERSION, uses_profiles=True, artifact_kinds=frozenset(
                 {"kmer_set"}), params_schema=schema, defaults=defaults,
-            description="Test double: the k-mers most correlated with the mean bin index.")
+            description="Test double: the k-mers most correlated with the mean bin index.",
+            score_description="|Spearman rho| of the k-mer count with the mean bin index")
 
     def extract(self, data: DiscoveryData, params: Mapping[str, Any], budget: Budget,
                 rng: np.random.Generator) -> CandidateSet:

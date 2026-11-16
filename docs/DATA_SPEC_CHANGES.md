@@ -400,6 +400,23 @@ so that a unit the artifact was trained on gets no value. Its change log is
   the training units; warning `LEARNED_FEATURE_SPARSE`.
 - **Core.** Missing feature values (the discovery spec's CR-1) are logged as SC-45.
 
+### DS-21 The first discovery modules (discovery modules spec)
+
+*Discovery modules v1: test specification* (Nov 16, 2026) adds the modules `kmer_assoc` and
+`gapped_pair`. Its change log is `docs/DISCOVERY_MODULES_SPEC_CHANGES.md`. What it changes in
+this spec's modules:
+
+- **New modules** in `data.discovery`: `objectives` (the discovery loss; numpy and
+  `data.adapters.utils` only, BD-05), `patterns`, `kmer_assoc`, `gapped_pair`. The registry
+  offers the two modules only for testing until their gate passes (DM-14).
+- **`utils/learned.py`:** any alphabet (DM-03), `kmer_set` k from 1 (DM-04), the kind
+  `gapped_pair` (DM-05), the key pattern (DM-06).
+- **`utils/discovery.py`:** `score_description` (DM-08); the redundancy rule (EC-08,
+  `drop_redundant`, DM-07).
+- **`build/discover.py`:** EC-08 in the run, `redundancy_rho` in the scheme, the drop reason
+  `REDUNDANT`, feature names with numbered suffixes (DM-06, DM-07).
+- **Tests.** The new suites listed in DM-01; the marker `perf` (DM-02).
+
 ---
 
 ## C. Test inputs and test suite

@@ -158,7 +158,7 @@ describe('Discovery panel', () => {
     expect(options()).toEqual(['adaptive', 'blind']);
   });
 
-  it('SC-27 a run shows its stages live, then its review: consumption and candidates', async () => {
+  it('SC-27 a run shows its stages live, then its review: consumption, score and candidates', async () => {
     const fake = FakeAnalysisService.discoveryDemo();
     const { user, panel } = await openPanel(fake);
     await user.click(await within(panel()).findByRole('button', { name: 'Run discovery' }));
@@ -187,6 +187,9 @@ describe('Discovery panel', () => {
     ).toHaveAttribute('aria-valuenow', '80');
     expect(
       within(review).getByText(/^Used 80% of the discovery units \(1360\) in 1 step/),
+    ).toBeInTheDocument();
+    expect(
+      await within(review).findByText('Score: The score given with each fixed candidate.'),
     ).toBeInTheDocument();
     const table = within(review).getByRole('table');
     expect(within(table).getAllByRole('row')).toHaveLength(1 + 3);

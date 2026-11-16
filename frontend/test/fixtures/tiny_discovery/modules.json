@@ -4,6 +4,7 @@
     "version": "0.1.0",
     "uses_profiles": true,
     "artifact_kinds": [
+      "gapped_pair",
       "kmer_set",
       "pwm",
       "shapelet"
@@ -15,6 +16,7 @@
     },
     "defaults": {},
     "description": "Test double: returns fixed candidate sets in call order.",
+    "score_description": "The score given with each fixed candidate",
     "certified_schemes": [],
     "allowed_schemes": [
       "adaptive"
@@ -50,6 +52,7 @@
       "k": 5
     },
     "description": "Test double: random k-mers, chosen without profiles.",
+    "score_description": "None (always 0): the k-mers are drawn at random",
     "certified_schemes": [],
     "allowed_schemes": [
       "adaptive",
@@ -86,6 +89,192 @@
       "k": 5
     },
     "description": "Test double: the k-mers most correlated with the mean bin index.",
+    "score_description": "|Spearman rho| of the k-mer count with the mean bin index",
+    "certified_schemes": [],
+    "allowed_schemes": [
+      "adaptive"
+    ]
+  },
+  {
+    "name": "kmer_assoc",
+    "version": "0.1.0",
+    "uses_profiles": true,
+    "artifact_kinds": [
+      "kmer_set"
+    ],
+    "params_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "k_min": {
+          "type": "integer",
+          "description": "Shortest k-mer length",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "k_max": {
+          "type": "integer",
+          "description": "Longest k-mer length (at least k_min)",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "window_len": {
+          "type": "integer",
+          "description": "Window length in symbols; 0 scores the whole sequence only",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "window_stride": {
+          "type": "integer",
+          "description": "Symbols between window starts; 0 is the window length (no overlap)",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "anchors": {
+          "type": "string",
+          "description": "Where windows are counted from",
+          "enum": [
+            "start",
+            "end",
+            "both"
+          ]
+        },
+        "max_windows": {
+          "type": "integer",
+          "description": "Windows per anchor, nearest the anchor first",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "aggregates": {
+          "type": "string",
+          "description": "Which values of a k-mer are scored",
+          "enum": [
+            "presence",
+            "count",
+            "both"
+          ]
+        },
+        "min_support": {
+          "type": "integer",
+          "description": "Fewest units with the k-mer, and without it",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "min_gain": {
+          "type": "number",
+          "description": "Smallest gain per read (nats) a candidate needs, exclusive",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "dedupe_rho": {
+          "type": "number",
+          "description": "A candidate correlating above this |Spearman rho| with a better one is not returned",
+          "minimum": 0.5,
+          "maximum": 1
+        }
+      }
+    },
+    "defaults": {
+      "k_min": 3,
+      "k_max": 6,
+      "window_len": 0,
+      "window_stride": 0,
+      "anchors": "both",
+      "max_windows": 40,
+      "aggregates": "both",
+      "min_support": 100,
+      "min_gain": 0,
+      "dedupe_rho": 0.95
+    },
+    "description": "Single k-mers whose presence or count in a positional window is associated with the profiles: every k-mer is scored by the cross-replicate gain of grouping units by its value; the best non-redundant ones are returned.",
+    "score_description": "Cross-replicate gain per read (nats) from grouping units by this pattern",
+    "certified_schemes": [],
+    "allowed_schemes": [
+      "adaptive"
+    ]
+  },
+  {
+    "name": "gapped_pair",
+    "version": "0.1.0",
+    "uses_profiles": true,
+    "artifact_kinds": [
+      "gapped_pair"
+    ],
+    "params_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "k": {
+          "type": "integer",
+          "description": "Length of both patterns",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "seed_top": {
+          "type": "integer",
+          "description": "Single k-mers used as the first and second pattern",
+          "minimum": 2,
+          "maximum": 200
+        },
+        "seed_by": {
+          "type": "string",
+          "description": "How the single k-mers are ranked (support: the most frequent)",
+          "enum": [
+            "gain",
+            "support"
+          ]
+        },
+        "gap_max": {
+          "type": "integer",
+          "description": "Largest spacing considered, in symbols",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "gap_block": {
+          "type": "integer",
+          "description": "Width of the spacing ranges tested",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "max_modulus": {
+          "type": "integer",
+          "description": "Largest modulus of the spacing (0: none, else 2 .. max_modulus, every residue)",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "min_support": {
+          "type": "integer",
+          "description": "Fewest units with the pair, and without it",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "min_gain": {
+          "type": "number",
+          "description": "Smallest incremental gain per read (nats) a candidate needs, exclusive",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "dedupe_rho": {
+          "type": "number",
+          "description": "A candidate correlating above this |Spearman rho| with a better one is not returned",
+          "minimum": 0.5,
+          "maximum": 1
+        }
+      }
+    },
+    "defaults": {
+      "k": 3,
+      "seed_top": 40,
+      "seed_by": "gain",
+      "gap_max": 30,
+      "gap_block": 5,
+      "max_modulus": 4,
+      "min_support": 100,
+      "min_gain": 0,
+      "dedupe_rho": 0.95
+    },
+    "description": "Ordered pairs of k-mers whose spacing, or spacing modulo m, is associated with the profiles beyond both k-mers being present: scored by the incremental cross-replicate gain over grouping by the two k-mers alone.",
+    "score_description": "Gain per read (nats) of the arrangement beyond both patterns being present",
     "certified_schemes": [],
     "allowed_schemes": [
       "adaptive"

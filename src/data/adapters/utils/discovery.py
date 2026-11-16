@@ -4,7 +4,10 @@ what it may use and what it must return.
 A discovery module is a first-party object with `info` and `extract(data, params, budget, rng)`
 (optionally `merge`). It gets the consumed units only (`DiscoveryData`), read-only, and returns
 a `CandidateSet` of JSON artifacts (utils.learned) that the orchestrator checks (EC-01 ..
-EC-07). Nothing here imports a discovery module; the service passes one in.
+EC-08). Nothing here imports a discovery module; the service passes one in.
+
+The redundancy rule (EC-08, discovery modules spec 5.1) lives here, not with the orchestrator,
+because the modules apply the same rule to their own candidates.
 """
 from __future__ import annotations
 
@@ -24,6 +27,7 @@ from .learned import KNOWN_KINDS
 MODULE_NAME = re.compile(r"[a-z][a-z0-9_]{1,39}\Z")
 SCHEMES = ("adaptive", "blind", "insample")
 MAX_DESCRIPTION = 280
+MAX_SCORE_DESCRIPTION = 120
 PARAM_TYPES = ("number", "integer", "boolean", "string")
 PARAM_KEYWORDS = frozenset({"type", "title", "description", "minimum", "maximum", "enum"})
 SCHEMA_KEYWORDS = frozenset({"type", "properties", "required", "additionalProperties", "title",
@@ -76,6 +80,7 @@ class DiscoveryModuleInfo:
     params_schema: Mapping[str, Any]        # the JSON Schema subset of `params_problems`
     defaults: Mapping[str, Any]             # valid under params_schema
     description: str                        # at most MAX_DESCRIPTION characters
+    score_description: str                  # what Candidate.score measures, 1 .. 120 characters
     certified_schemes: frozenset = frozenset()   # schemes beyond adaptive and blind (section 11)
 
 
@@ -150,6 +155,9 @@ def info_problems(info: DiscoveryModuleInfo) -> list[str]:
                         f"subset of {sorted(KNOWN_KINDS)}")
     if len(info.description) > MAX_DESCRIPTION:
         problems.append(f"description longer than {MAX_DESCRIPTION} characters")
+    if not (isinstance(info.score_description, str)
+            and 1 <= len(info.score_description) <= MAX_SCORE_DESCRIPTION):
+        problems.append(f"score_description must be 1 .. {MAX_SCORE_DESCRIPTION} characters")
     found = schema_problems(info.params_schema)
     problems += found or [f"defaults: {p}" for p in params_problems(info.params_schema,
                                                                     info.defaults)]
@@ -208,7 +216,7 @@ class Budget:
 
 @dataclass(frozen=True)
 class Candidate:
-    canonical_key: str                      # [A-Za-z0-9_:.-]{1,128}, stable within the module
+    canonical_key: str                      # learned.CANONICAL_KEY, stable within the module
     artifact: Mapping[str, Any]             # learned artifact JSON (utils.learned)
     label: str                              # at most 80 characters
     score: float                            # the module's rank score; diagnostic only
@@ -238,6 +246,92 @@ class DiscoveryModule(Protocol):
 
     def extract(self, data: DiscoveryData, params: Mapping[str, Any], budget: Budget,
                 rng: np.random.Generator) -> CandidateSet: ...
+
+
+# --- Redundancy (EC-08) -------------------------------------------------------------------------
+
+MAX_REDUNDANCY_UNITS = 20_000
+
+
+@dataclass(frozen=True)
+class RedundancyResult:
+    key: str
+    kept: bool
+    of: str | None                  # the kept candidate it duplicates (dropped only)
+    abs_rho: float | None           # the largest |rho| with a kept candidate (None: none yet)
+
+
+def ranks(x: np.ndarray) -> np.ndarray:
+    """Average ranks (1-based, ties averaged) of the finite values; NaN elsewhere."""
+    out = np.full(len(x), np.nan)
+    finite = np.isfinite(x)
+    _, inverse, counts = np.unique(x[finite], return_inverse=True, return_counts=True)
+    ends = np.cumsum(counts)
+    out[finite] = ((ends - counts + 1 + ends) / 2)[inverse]
+    return out
+
+
+class RedundancyFilter:
+    """The walk of EC-08: each offered candidate is compared with every candidate kept so far by
+    |Spearman rho| on up to MAX_REDUNDANCY_UNITS units drawn once with `rng`, and dropped if the
+    largest exceeds `rho` (1.0: nothing is dropped). With values missing (NaN), rho is taken on
+    the units where both values are finite, each candidate ranked over its own finite values.
+    A pair of which one is constant there has rho 0."""
+
+    def __init__(self, n_units: int, rho: float, rng: np.random.Generator):
+        self.rho = float(rho)
+        self.rows = np.sort(rng.choice(n_units, size=min(n_units, MAX_REDUNDANCY_UNITS),
+                                       replace=False))
+        self.keys: list[str] = []
+        self._x = np.zeros((0, len(self.rows)))      # ranks, 0 where missing
+        self._xx = np.zeros((0, len(self.rows)))     # their squares
+        self._m = np.zeros((0, len(self.rows)))      # 1 where finite
+
+    def _abs_rho(self, x: np.ndarray, m: np.ndarray) -> np.ndarray:
+        k = len(self.keys)
+        X, M = self._x[:k], self._m[:k]
+        n = M @ m
+        sx, sy = X @ m, M @ x
+        with np.errstate(invalid="ignore", divide="ignore"):
+            cov = X @ x - sx * sy / n
+            var_x = self._xx[:k] @ m - sx * sx / n
+            var_y = M @ (x * x) - sy * sy / n
+            rho = cov / np.sqrt(var_x * var_y)
+        ok = (n > 1) & (var_x > 1e-9 * n * n) & (var_y > 1e-9 * n * n)
+        return np.where(ok, np.abs(rho), 0.0)
+
+    def offer(self, key: str, values: np.ndarray) -> RedundancyResult:
+        """Compare a candidate's values (one per unit) with the kept ones; keep it unless
+        redundant."""
+        r = ranks(np.asarray(values, dtype=np.float64)[self.rows])
+        m = np.isfinite(r).astype(np.float64)
+        x = np.where(m > 0, r, 0.0)
+        found = self._abs_rho(x, m) if self.keys else np.zeros(0)
+        top = int(np.argmax(found)) if len(found) else -1
+        largest = float(found[top]) if len(found) else None
+        if largest is not None and largest > self.rho and self.rho < 1.0:
+            return RedundancyResult(key=key, kept=False, of=self.keys[top], abs_rho=largest)
+        if len(self.keys) == len(self._x):
+            grow = np.zeros((max(16, len(self._x)), len(self.rows)))
+            self._x, self._xx, self._m = (np.concatenate([a, grow])
+                                          for a in (self._x, self._xx, self._m))
+        k = len(self.keys)
+        self._x[k], self._xx[k], self._m[k] = x, x * x, m
+        self.keys.append(key)
+        return RedundancyResult(key=key, kept=True, of=None, abs_rho=largest)
+
+
+def redundancy_order(scores: Sequence[float], keys: Sequence[str]) -> list[int]:
+    """The indices by score descending, then key ascending (EC-08's walk order)."""
+    return sorted(range(len(keys)), key=lambda j: (-float(scores[j]), keys[j]))
+
+
+def drop_redundant(values: np.ndarray, scores: np.ndarray, keys: Sequence[str], rho: float,
+                   rng: np.random.Generator) -> list[RedundancyResult]:
+    """EC-08 over candidates with `values` (n_candidates, n_units), in walk order."""
+    values = np.asarray(values, dtype=np.float64)
+    walk = RedundancyFilter(values.shape[1], rho, rng)
+    return [walk.offer(keys[j], values[j]) for j in redundancy_order(scores, keys)]
 
 
 def default_merge(sets: Sequence[CandidateSet]) -> list[MergedCandidate]:

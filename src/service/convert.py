@@ -309,6 +309,7 @@ def discovery_module_info(module: DiscoveryModule) -> m.DiscoveryModuleInfo:
         artifact_kinds=sorted(info.artifact_kinds),
         params_schema=export.jsonable(dict(info.params_schema)),
         defaults=export.jsonable(dict(info.defaults)), description=info.description,
+        score_description=info.score_description,
         certified_schemes=sorted(info.certified_schemes), allowed_schemes=sorted(allowed))
 
 
@@ -327,7 +328,7 @@ def discovery_request(body: m.DiscoveryRequest) -> discover.DiscoveryRequest:
         scheme=discover.SchemeRequest(
             type=sc.type, seed=sc.seed, cap=sc.cap, schedule=tuple(sc.schedule),
             strength=discover.StrengthSpec(**sc.strength.model_dump()),
-            saturation_tol=sc.saturation_tol),
+            saturation_tol=sc.saturation_tol, redundancy_rho=sc.redundancy_rho),
         max_candidates=body.max_candidates, max_seconds_per_call=body.max_seconds_per_call,
         apply=body.apply,
         auto_selection=None if body.auto_selection is None else selection(body.auto_selection),

@@ -39,7 +39,7 @@ from ..utils.discovered import (canonical_json, data_contract_hash, feature_file
                                 render_catalog, render_feature, run_dir)
 from ..utils.discovery import (MAX_DESCRIPTION, Budget, BudgetExceeded, Candidate, CandidateSet,
                                DiscoveryData, DiscoveryError, DiscoveryModule, MergedCandidate,
-                               default_merge, info_problems, params_problems)
+                               default_merge, drop_redundant, info_problems, params_problems)
 from ..utils.errors import SpecError
 from ..utils.learned import (ALPHABET, CANONICAL_KEY, MAX_LABEL, LearnedFeature, score_artifact,
                              validate_artifact)
@@ -54,7 +54,8 @@ UNITS_FILE = "units.u64"
 MAX_DIAGNOSTICS = 32
 MIN_SUBSAMPLE_UNITS = 1000
 NAME_PREFIX = re.compile(r"[a-z][a-z0-9_]{0,19}\Z")
-DROP_REASONS = ("INVALID_ARTIFACT", "NON_FINITE", "CONSTANT")       # EC-03 .. EC-05
+DROP_REASONS = ("INVALID_ARTIFACT", "NON_FINITE", "CONSTANT",      # EC-03 .. EC-05
+                "REDUNDANT")                                        # EC-08
 STOPS = ("SATURATED", "CAP", "EMPTY")
 Event = Callable[[str, Mapping[str, Any]], None]      # (event type, data)
 
@@ -77,6 +78,7 @@ class SchemeRequest:
     schedule: tuple = (0.05, 0.1, 0.2, 0.4)       # cap appended if missing
     strength: StrengthSpec = StrengthSpec()
     saturation_tol: float = 0.05    # max strength change between steps, 0 .. 0.2
+    redundancy_rho: float = 0.9     # EC-08 drops above this |Spearman rho|, 0.5 .. 1.0 (1: off)
 
 
 @dataclass(frozen=True)
@@ -133,6 +135,7 @@ def request_problems(request: DiscoveryRequest) -> list[str]:
         (_in(st.subsample, 0.3, 0.8), "scheme.strength.subsample: a number in 0.3 .. 0.8"),
         (_in(st.threshold, 0.5, 1.0), "scheme.strength.threshold: a number in 0.5 .. 1.0"),
         (_in(sc.saturation_tol, 0, 0.2), "scheme.saturation_tol: a number in 0 .. 0.2"),
+        (_in(sc.redundancy_rho, 0.5, 1.0), "scheme.redundancy_rho: a number in 0.5 .. 1.0"),
         (_in(request.max_candidates, 1, 2000, True), "max_candidates: an integer in 1 .. 2000"),
         (_number(request.max_seconds_per_call) and request.max_seconds_per_call > 0,
          "max_seconds_per_call: a positive number"),
@@ -171,7 +174,7 @@ def scheme_record(scheme: SchemeRequest) -> dict[str, Any]:
     steps = steps_of(scheme)
     return {"type": scheme.type, "seed": scheme.seed, "cap": steps[-1], "schedule": list(steps),
             "strength": dataclasses.asdict(scheme.strength),
-            "saturation_tol": scheme.saturation_tol}
+            "saturation_tol": scheme.saturation_tol, "redundancy_rho": scheme.redundancy_rho}
 
 
 # --- Discovery data and the unit order (7.2) ---------------------------------------------------
@@ -330,25 +333,44 @@ def contract_problems(cs: Any, max_candidates: int) -> list[str]:
     return problems
 
 
+@dataclass(frozen=True)
+class Dropped:
+    candidate: Candidate
+    reason: str                     # one of DROP_REASONS
+    of: str | None = None           # REDUNDANT: the kept candidate it duplicates
+
+
 def screen(cs: CandidateSet, data: DiscoveryData, kinds: frozenset
-           ) -> tuple[list[Candidate], list[tuple[Candidate, str]]]:
-    """(valid candidates, [(candidate, reason)] dropped by EC-03 .. EC-05) of a checked set; the
-    values are those of the units in `data` whose window holds the pattern."""
-    valid, dropped = [], []
+           ) -> tuple[list[Candidate], list[Dropped], np.ndarray]:
+    """(valid candidates, the candidates dropped by EC-03 .. EC-05, the valid candidates' values
+    (n_valid, n_units), NaN where a unit's window is shorter than the pattern) of a checked
+    set; constancy is judged on the units of `data` with a value."""
+    valid, dropped, rows = [], [], []
     for c in cs.candidates:
         artifact = dict(c.artifact)
-        if artifact.get("kind") not in kinds or validate_artifact(artifact):
-            dropped.append((c, "INVALID_ARTIFACT"))
+        if artifact.get("kind") not in kinds or validate_artifact(artifact, data.alphabet):
+            dropped.append(Dropped(c, "INVALID_ARTIFACT"))
             continue
-        values = score_artifact(artifact, data.sequences)
-        values = values[~np.isnan(values)]
-        if not len(values) or not np.isfinite(values).all():
-            dropped.append((c, "NON_FINITE"))
-        elif (values == values[0]).all():
-            dropped.append((c, "CONSTANT"))
+        values = score_artifact(artifact, data.sequences, data.alphabet)
+        held = values[~np.isnan(values)]
+        if not len(held) or not np.isfinite(held).all():
+            dropped.append(Dropped(c, "NON_FINITE"))
+        elif (held == held[0]).all():
+            dropped.append(Dropped(c, "CONSTANT"))
         else:
             valid.append(c)
-    return valid, dropped
+            rows.append(values)
+    return valid, dropped, np.array(rows).reshape(len(rows), len(data.unit_keys))
+
+
+def drop_redundant_candidates(valid: Sequence[Candidate], values: np.ndarray, rho: float,
+                              rng: np.random.Generator) -> tuple[list[Candidate], list[Dropped]]:
+    """EC-08 on the screened candidates: (the kept ones in their order, the REDUNDANT ones)."""
+    found = {r.key: r for r in drop_redundant(values, np.array([c.score for c in valid]),
+                                              [c.canonical_key for c in valid], rho, rng)}
+    return ([c for c in valid if found[c.canonical_key].kept],
+            [Dropped(c, "REDUNDANT", found[c.canonical_key].of) for c in valid
+             if not found[c.canonical_key].kept])
 
 
 def merged_problems(merged: Any, sets: Sequence[CandidateSet]) -> list[str]:
@@ -575,7 +597,10 @@ def run_discovery(draft_dir: str, module: DiscoveryModule, request: DiscoveryReq
             prefix = dataclasses.replace(prefix, counts=None)
         step = _Step(index=i, fraction=fraction, rows=rows)
         cs = call(module, prefix, params, np.random.default_rng([scheme.seed, 2, i]), limits)
-        step.valid, step.dropped = screen(cs, prefix, info.artifact_kinds)
+        valid, step.dropped, values = screen(cs, prefix, info.artifact_kinds)
+        step.valid, redundant = drop_redundant_candidates(
+            valid, values, scheme.redundancy_rho, np.random.default_rng([scheme.seed, 4, i]))
+        step.dropped += redundant
         step.diagnostics = dict(cs.diagnostics)
         if step.valid:
             step.strength = measure_strength(module, prefix, CandidateSet(tuple(step.valid)),
@@ -617,9 +642,9 @@ def _write_run(folder: str, run_id: str, history: Sequence[_Step], scheme: Schem
              "status": status_of(last.strength[c.canonical_key], threshold),
              "strength_by_step": by_step[c.canonical_key],
              "first_step": first[c.canonical_key]} for c in final]
-    dropped = [{"key": c.canonical_key, "label": c.label, "drop_reason": reason,
-                "score": float(c.score), "support": int(c.support)}
-               for c, reason in last.dropped]
+    dropped = [{"key": d.candidate.canonical_key, "label": d.candidate.label,
+                "drop_reason": d.reason, "of": d.of, "score": float(d.candidate.score),
+                "support": int(d.candidate.support)} for d in last.dropped]
     units = UnitSet(unit_ids64(full.unit_keys[last.rows].tolist()))
     units_bytes = units.to_bytes()
     consumption = {"fraction": last.fraction, "n_units": len(last.rows), "steps": len(history),
@@ -752,14 +777,15 @@ def slug(key: str) -> str:
 
 
 def feature_names(keys: Sequence[str], prefix: str) -> dict[str, str]:
-    """The feature name of each candidate key: prefix + slug(key), shortened with a hash of the
-    key when longer than 63 characters or taken by an earlier key."""
+    """The feature name of each candidate key (discovery modules spec IA-5): prefix + slug(key),
+    cut to 63 characters; a name taken by an earlier key gets the suffix _2, _3, ..."""
     out: dict[str, str] = {}
     for key in keys:
-        name = prefix + slug(key)
-        if len(name) > 63 or name in out.values():
-            digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:8]
-            name = f"{name[:54].rstrip('_')}_{digest}"
+        base = (prefix + slug(key))[:63].rstrip("_")
+        name, n = base, 1
+        while name in out.values():
+            n += 1
+            name = f"{base[:63 - len(str(n)) - 1].rstrip('_')}_{n}"
         out[key] = name
     return out
 

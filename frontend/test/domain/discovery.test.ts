@@ -14,6 +14,7 @@ import {
   paramsFormModel,
   paramsOf,
   rerunRequest,
+  scoreText,
   selectionValid,
   shownIn,
   UnsupportedSchema,
@@ -267,13 +268,24 @@ describe('discovery', () => {
         schedule: [0.8],
         strength: { b: 5, method: 'stability', subsample: 0.8, threshold: 0.8 },
         saturation_tol: 0.05,
+        redundancy_rho: 0.9,
       },
       sequence_field: 'seq',
     });
+    // A run recorded before EC-08 has no redundancy_rho: its request leaves it to the default.
+    const { redundancy_rho: _, ...older } = detail.scheme;
+    expect(rerunRequest({ ...detail, scheme: older }).scheme).not.toHaveProperty('redundancy_rho');
     // A blind run records one step of every unit (cap 1): its request leaves both out.
     const blind = { ...detail, scheme: { ...detail.scheme, type: 'blind', cap: 1, schedule: [1] } };
     expect(rerunRequest(blind).scheme).not.toHaveProperty('cap');
     expect(rerunRequest(blind).scheme).not.toHaveProperty('schedule');
+  });
+
+  it("a run's score is described by its module, while the service offers it", () => {
+    expect(scoreText(discovery.modules, 'test_fixed')).toBe(
+      'Score: The score given with each fixed candidate.',
+    );
+    expect(scoreText(discovery.modules, 'gone')).toBeNull();
   });
 
   it('the hypotheses mode filters entries by ownership', () => {

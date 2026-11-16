@@ -76,6 +76,7 @@ xfail_strict = true
 markers = [
     "slow: statistical or end-to-end test (seconds to minutes); deselected by default",
     "calibration: discovery calibration acceptance (hours; also slow); run with `pytest -m calibration`",
+    "perf: run time and memory limits (machine dependent; also slow); run with `pytest -m perf`",
 ]
 filterwarnings = ["error::RuntimeWarning"]
 

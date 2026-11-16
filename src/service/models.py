@@ -391,6 +391,7 @@ class DiscoveryModuleInfo(Model):
     params_schema: dict[str, Json]       # the JSON Schema subset the params form is built from
     defaults: dict[str, Json]
     description: str
+    score_description: str               # what a candidate's score measures (at most 120 chars)
     certified_schemes: list[str]
     allowed_schemes: list[str]           # adaptive, blind unless uses_profiles, the certified
 
@@ -409,6 +410,7 @@ class SchemeRequest(Model):
     schedule: list[float] = [0.05, 0.1, 0.2, 0.4]       # cap appended if missing
     strength: StrengthSpec = StrengthSpec()
     saturation_tol: float = 0.05         # 0 .. 0.2
+    redundancy_rho: float = 0.9          # drop above this |Spearman rho| (EC-08), 0.5 .. 1 (1: off)
 
 
 class SelectKeys(Model):
@@ -498,7 +500,7 @@ class CandidateRow(Model):
     key: str
     label: str
     status: Literal["STRONG", "WEAK", "DROPPED"]
-    drop_reason: Literal["INVALID_ARTIFACT", "NON_FINITE", "CONSTANT"] | None
+    drop_reason: Literal["INVALID_ARTIFACT", "NON_FINITE", "CONSTANT", "REDUNDANT"] | None
     strength: Real | None                # null for a dropped candidate
     strength_by_step: list[Real | None]  # null for a step that did not find it
     first_step: int | None

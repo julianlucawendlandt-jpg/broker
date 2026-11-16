@@ -1,5 +1,5 @@
 {
-  "run_id": "r_f47c424b292c",
+  "run_id": "r_0b4efcbf1ba5",
   "module": {
     "name": "test_fixed",
     "version": "0.1.0"
@@ -7,6 +7,7 @@
   "params": {},
   "scheme": {
     "cap": 0.8,
+    "redundancy_rho": 0.9,
     "saturation_tol": 0.05,
     "schedule": [
       0.8

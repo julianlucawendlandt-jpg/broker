@@ -359,6 +359,13 @@ export function consumptionText(c: Consumption): string {
   return `Used ${Math.round(share * 100)}% of the discovery units (${c.n_units}) in ${steps}; it stopped because ${STOP_TEXT[c.stop]}.`;
 }
 
+/** What a run's candidate scores measure, as its module describes it; null for a module the
+ * service no longer offers. */
+export function scoreText(modules: readonly DiscoveryModuleInfo[], name: string): string | null {
+  const info = modules.find((m) => m.name === name);
+  return info === undefined ? null : `Score: ${info.score_description}.`;
+}
+
 interface SchemeRecord {
   type: SchemeType;
   seed: number;
@@ -366,6 +373,7 @@ interface SchemeRecord {
   schedule: number[];
   strength: SchemeRequest['strength'];
   saturation_tol: number;
+  redundancy_rho?: number; // absent in runs recorded before EC-08
 }
 
 /**
@@ -380,6 +388,7 @@ export function rerunRequest(detail: RunDetail): DiscoveryRequest {
     seed: s.seed,
     strength: s.strength,
     saturation_tol: s.saturation_tol,
+    ...(s.redundancy_rho === undefined ? {} : { redundancy_rho: s.redundancy_rho }),
   };
   const scheme: SchemeRequest =
     s.type === 'adaptive' ? { ...common, cap: s.cap, schedule: s.schedule } : common;

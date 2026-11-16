@@ -23,6 +23,7 @@ import {
   paramsFormModel,
   paramsOf,
   rerunRequest,
+  scoreText,
   selectionValid,
   UnsupportedSchema,
   weakCostText,
@@ -402,6 +403,7 @@ const SELECTION_KINDS: readonly { id: SelectionKind; title: string }[] = [
 function RunReview({ draft, runId }: { draft: DraftInfo; runId: string }) {
   const ids = useId();
   const run = useDiscoveryRun(draft.id, runId, draft.content_hash);
+  const modules = useDiscoveryModules();
   const apply = useApplyDiscovery(draft.id);
   const [kind, setKind] = useState<SelectionKind>('all_strong');
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
@@ -422,6 +424,7 @@ function RunReview({ draft, runId }: { draft: DraftInfo; runId: string }) {
         : { kind, include_weak: includeWeak };
   const check = selectionValid(rows, selection);
   const cost = check.ok ? weakCostText(weakSelected(rows, check.keys)) : null;
+  const score = scoreText(modules.data ?? [], detail.module.name);
 
   function toggle(key: string) {
     setChecked((current) => {
@@ -455,6 +458,7 @@ function RunReview({ draft, runId }: { draft: DraftInfo; runId: string }) {
       />
       <p className="note">{consumptionText(detail.consumption)}</p>
       {detail.stale ? <p className="note">{STATUS_TEXT.STALE}</p> : null}
+      {score === null ? null : <p className="note">{score}</p>}
       <DataTable
         columns={CANDIDATE_COLUMNS}
         rows={candidateRecords(rows)}

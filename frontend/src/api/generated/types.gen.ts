@@ -188,7 +188,7 @@ export type CandidateRow = {
     /**
      * Drop Reason
      */
-    drop_reason: 'INVALID_ARTIFACT' | 'NON_FINITE' | 'CONSTANT' | null;
+    drop_reason: 'INVALID_ARTIFACT' | 'NON_FINITE' | 'CONSTANT' | 'REDUNDANT' | null;
     /**
      * Feature Name Preview
      */
@@ -499,6 +499,10 @@ export type DiscoveryModuleInfo = {
     params_schema: {
         [key: string]: unknown;
     };
+    /**
+     * Score Description
+     */
+    score_description: string;
     /**
      * Uses Profiles
      */
@@ -1466,6 +1470,10 @@ export type SchemeRequest = {
      * Cap
      */
     cap?: number;
+    /**
+     * Redundancy Rho
+     */
+    redundancy_rho?: number;
     /**
      * Saturation Tol
      */

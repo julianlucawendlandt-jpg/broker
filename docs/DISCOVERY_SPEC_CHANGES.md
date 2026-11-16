@@ -10,6 +10,13 @@ here:
 - `docs/SPEC_CHANGES.md`, SC-45 (CR-1 in the core);
 - `docs/FRONTEND_SPEC_CHANGES.md`, group F (the app).
 
+The first discovery modules, `kmer_assoc` and `gapped_pair`, are specified separately
+(*Discovery modules v1: test specification*, Nov 16, 2026); their log is
+`docs/DISCOVERY_MODULES_SPEC_CHANGES.md` (DM-xx). It changes this spec's interface in places:
+any alphabet (DM-03), `kmer_set` k from 1 (DM-04), keys and feature names (DM-06), EC-08
+(DM-07), `score_description` (DM-08), the calibration data (DM-10) and the certification record
+(DM-16).
+
 Each entry gives:
 
 - the spec section;
@@ -312,8 +319,10 @@ Entries are in six groups:
 
 - **Section:** 11.2, 11.3.
 - **Now:**
-  - **Data:** synthetic only (`discovery_draft.synthetic`, as 11.2 describes it). The
-    real-data null (O-4, the mCherry dataset) is not built yet.
+  - **Data:** synthetic (`discovery_draft.synthetic`, as 11.2 describes it). Since the
+    discovery modules spec, its effect is a linear tilt over the bins (DM-10), and the
+    pattern modules also run on a real-data null, the mCherry library with its leaders
+    permuted (O-4; DM-15).
   - **R and n_perm** as the spec: 50 seeds per module and scheme for NC, 20 for PC-01,
     n_perm = 199, α = 0.05, 20,000 units.
   - **Evaluation:** each run applies `TopN(10, include_weak=True)` through `apply_run` and

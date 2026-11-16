@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import ast
 import os
+import sys
 
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
 
@@ -24,7 +25,8 @@ LAYER = {"contracts": 0, "manifest": 1, "counts": 1, "featurekit": 1, "qc": 1,
                                               ".builtins", ".starlark_rt", ".unitset", ".learned",
                                               ".discovery")},
          **{f"adapters.load{m}": 2 for m in ("", ".adapter", ".repository")},
-         **{f"discovery{m}": 2 for m in ("", ".registry", ".testing")},
+         **{f"discovery{m}": 2 for m in ("", ".registry", ".testing", ".objectives",
+                                         ".patterns", ".kmer_assoc", ".gapped_pair")},
          "assemble": 3, "conformance": 3, "specs": 4,
          **{f"adapters.build{m}": 4 for m in ("", ".drafts", ".validate", ".preview", ".publish",
                                               ".discover")},
@@ -150,6 +152,16 @@ def test_bd04_learned_data_is_never_code():
         assert not calls & banned, name
         imported = {name for name, _ in _imports(path, "data.adapters.utils")}
         assert not {m for m in imported if m.split(".")[0] in ("pickle", "importlib", "marshal")}
+
+
+def test_bd05_objectives_import_numpy_and_adapter_utils_only():
+    """Discovery modules spec IA-6: the discovery loss imports numpy and data.adapters.utils
+    only (besides the standard library)."""
+    path = os.path.join(SRC, "data", "discovery", "objectives.py")
+    found = {name for name, _ in _imports(path, "data.discovery")}
+    allowed = ("numpy", "data.adapters.utils")
+    assert [n for n in found if n.split(".")[0] not in sys.stdlib_module_names
+            and not n.startswith(allowed)] == []
 
 
 def test_ct03_core_and_data_never_import_the_service_or_web_libraries():

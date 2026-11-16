@@ -1,5 +1,6 @@
 """Learned artifacts, unit sets and the exclusion rule: discovery spec LA-01 .. LA-10,
-UN-01 .. UN-03, SR-01 .. SR-05 (docs/DISCOVERY_SPEC_CHANGES.md)."""
+UN-01 .. UN-03, SR-01 .. SR-05 (docs/DISCOVERY_SPEC_CHANGES.md); the gapped_pair kind and other
+alphabets, discovery modules spec LA-11 .. LA-18 (docs/DISCOVERY_MODULES_SPEC_CHANGES.md)."""
 from __future__ import annotations
 
 import itertools
@@ -15,10 +16,13 @@ PWM = {"kind": "pwm", "schema": 1, "alphabet": "ACGT", "log_odds": [[1.0, 0, 0, 
        "aggregate": "max"}
 SHAPELET = {"kind": "shapelet", "schema": 1, "encoding": "onehot", "dilation": 2,
             "values": [[0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], "aggregate": "min_dist"}
+PAIR = {"kind": "gapped_pair", "schema": 1, "a": "AT", "b": "GC", "gap_min": 0, "gap_max": 3,
+        "modulus": None, "residue": None, "aggregate": "count"}
+LETTERS = "ABCDEFGHIJKLMNOPQRST"
 
 
-def score(artifact, *seqs):
-    return L.score_artifact(artifact, list(seqs)).tolist()
+def score(artifact, *seqs, alphabet=L.ALPHABET):
+    return L.score_artifact(artifact, list(seqs), alphabet).tolist()
 
 
 # --- LA: artifacts ------------------------------------------------------------------------------
@@ -68,7 +72,7 @@ def test_la07_windows_anchor_at_start_or_end():
 
 @pytest.mark.parametrize("artifact, problem", [
     ({"kind": "rule"}, "kind"),
-    ({**KMER, "k": 2, "kmers": ["AC"]}, "k"),
+    ({**KMER, "k": 13, "kmers": ["A" * 13]}, "k"),
     ({**KMER, "kmers": ["CTGAX"]}, "kmers"),
     ({**KMER, "kmers": ["CTGAC", "CTGAC"]}, "repeated"),
     ({**KMER, "mode": "sum"}, "mode"),
@@ -93,6 +97,7 @@ def test_la09_kmer_set_limits():
     assert L.validate_artifact({**KMER, "k": 7, "kmers": kmers[:4096]}) == []
     assert L.validate_artifact(KMER) == L.validate_artifact(PWM) == []
     assert L.validate_artifact(SHAPELET) == []
+    assert L.validate_artifact({**KMER, "k": 1, "kmers": ["A"]}) == []
 
 
 def test_la10_scoring_is_deterministic():
@@ -102,6 +107,121 @@ def test_la10_scoring_is_deterministic():
         a, b = L.score_artifact(artifact, seqs), L.score_artifact(artifact, seqs)
         assert np.array_equal(a, b, equal_nan=True)
         assert a.dtype == np.float64
+
+
+# --- LA-11 .. LA-18: gapped pairs and other alphabets (discovery modules spec 5.2) -------------
+
+def test_la11_a_pair_counts_occurrences_of_a_followed_by_b():
+    assert score(PAIR, "ATTTGC") == [1.0]
+    assert score({**PAIR, "aggregate": "presence"}, "ATTTGC") == [1.0]
+
+
+def test_la12_a_modulus_constrains_the_gap():
+    assert score({**PAIR, "modulus": 3, "residue": 2}, "ATTTGC") == [1.0]
+    assert score({**PAIR, "modulus": 3, "residue": 0}, "ATTTGC") == [0.0]
+
+
+def test_la13_every_occurrence_of_a_counts_once():
+    assert score(PAIR, "ATATGC") == [2.0]               # gaps 2 and 0
+    assert score({**PAIR, "gap_min": 1}, "ATATGC") == [1.0]
+
+
+def test_la14_b_before_a_does_not_count():
+    assert score(PAIR, "GCAT") == [0.0]
+
+
+def test_la15_both_patterns_lie_inside_the_window():
+    wide = {**PAIR, "gap_max": 6}
+    assert score(wide, "ATCCCCATGC") == [2.0]
+    last = {**wide, "window": {"anchor": "end", "start": -4, "end": None}}
+    assert score(last, "ATCCCCATGC") == [1.0]
+
+
+@pytest.mark.parametrize("change, problem", [
+    ({"residue": 1}, "modulus"),
+    ({"gap_min": 4}, "gap_min"),
+    ({"a": "AX"}, ".a"),
+    ({"a": "A" * 13}, ".a"),
+    ({"modulus": 13, "residue": 0}, "modulus"),
+    ({"gap_max": 1001}, "gap_max"),
+    ({"aggregate": "max"}, "aggregate"),
+])
+def test_la16_invalid_pairs_are_reported(change, problem):
+    problems = L.validate_artifact({**PAIR, **change})
+    assert problems and any(problem in p for p in problems), problems
+    data = {"schema": 2, "feature": "f", "run_id": "r_0123456789ab", "canonical_key": "k",
+            "label": "", "status": "STRONG", "strength": 1.0, "outcome_blind": False,
+            "artifact": {**PAIR, **change}}
+    assert L.parse_learned(data)[0] is None
+    assert L.parse_learned({**data, "artifact": PAIR})[1] == []
+
+
+def test_la17_a_window_shorter_than_the_pair_is_nan():
+    short = {**PAIR, "a": "A", "b": "C", "gap_min": 2,
+             "window": {"anchor": "start", "start": 0, "end": 3}}
+    values, reasons = L.score_feature(
+        L.LearnedFeature(feature="f", run_id="r_0123456789ab", canonical_key="k", label="",
+                         status="STRONG", strength=1.0, outcome_blind=True, artifact=short),
+        ["AAC", "AAAC"], np.array([1, 2], dtype=np.uint64), UnitSet(np.zeros(0, np.uint64)))
+    assert np.isnan(values).all() and list(reasons) == [L.SEQ_TOO_SHORT] * 2
+
+
+def naive_pair(artifact, seq):
+    """The gapped_pair value of one sequence, by definition (LA-18's reference)."""
+    w = L.window_of(seq, artifact.get("window"))
+    a, b = artifact["a"], artifact["b"]
+    if len(w) < L.pattern_span(artifact):
+        return np.nan
+    hits = 0
+    for i in range(len(w) - len(a) + 1):
+        if w[i:i + len(a)] != a:
+            continue
+        for gap in range(artifact["gap_min"], artifact["gap_max"] + 1):
+            j = i + len(a) + gap
+            if (w[j:j + len(b)] == b and (artifact["modulus"] is None
+                                          or gap % artifact["modulus"] == artifact["residue"])):
+                hits += 1
+                break
+    return float(hits > 0) if artifact["aggregate"] == "presence" else float(hits)
+
+
+def random_pair(rng, alphabet):
+    gap_min = int(rng.integers(0, 6))
+    modulus = int(rng.integers(2, 5)) if rng.random() < 0.4 else None
+    artifact = {"kind": "gapped_pair", "schema": 1,
+                "a": "".join(rng.choice(list(alphabet), int(rng.integers(1, 3)))),
+                "b": "".join(rng.choice(list(alphabet), int(rng.integers(1, 3)))),
+                "gap_min": gap_min, "gap_max": gap_min + int(rng.integers(0, 12)),
+                "modulus": modulus,
+                "residue": None if modulus is None else int(rng.integers(0, modulus)),
+                "aggregate": str(rng.choice(["presence", "count"]))}
+    if rng.random() < 0.3:
+        artifact["window"] = {"anchor": "end", "start": -int(rng.integers(5, 40)), "end": None}
+    return artifact
+
+
+@pytest.mark.parametrize("alphabet", ["ACGT", "XY"])
+def test_la18_the_vectorised_pair_scorer_equals_the_definition(alphabet):
+    rng = np.random.default_rng(18)
+    seqs = ["".join(rng.choice(list(alphabet), int(n))) for n in rng.integers(0, 60, 1000)]
+    for _ in range(50):
+        artifact = random_pair(rng, alphabet)
+        assert L.validate_artifact(artifact, alphabet) == []
+        expected = [naive_pair(artifact, s) for s in seqs]
+        assert np.array_equal(L.score_artifact(artifact, seqs, alphabet), expected,
+                              equal_nan=True)
+
+
+def test_any_alphabet_scores_like_acgt():
+    """A 20-letter alphabet scores k-mers as ACGT does, case-insensitively when the alphabet
+    has no lower case, and other characters are unknown symbols."""
+    kmer = {**KMER, "k": 3, "kmers": ["QDK"]}
+    assert L.validate_artifact(kmer) and L.validate_artifact(kmer, LETTERS) == []
+    assert score(kmer, "AQDKQDKZ", "qdk", "QD?K", alphabet=LETTERS) == [2.0, 1.0, 0.0]
+    assert L.encode("aAz", "aA").tolist() == [0, 1, 2]
+    assert L.alphabet_problems(LETTERS) == []
+    assert L.alphabet_problems("AAB") and L.alphabet_problems("A C")
+    assert L.alphabet_problems("") and L.alphabet_problems("".join(map(chr, range(33, 66))))
 
 
 # --- UN: unit sets ------------------------------------------------------------------------------
