@@ -28,6 +28,15 @@ export const keys = {
   /** The content hash in the key makes a preview of older content a different entry. */
   featurePreview: (id: string, feature: string, nUnits: number, contentHash: string) =>
     ['drafts', id, 'preview', feature, nUnits, contentHash] as const,
+  /** Every file of a draft (apply and clear rewrite adapter.yaml and learned/). */
+  draftFiles: (id: string) => ['drafts', id, 'file'] as const,
+  discoveryModules: ['discovery-modules'] as const,
+  /** The draft's discovery state and runs: whether a run is stale follows the content. */
+  discovery: (id: string) => ['drafts', id, 'discovery'] as const,
+  discoveryState: (id: string, contentHash: string) =>
+    ['drafts', id, 'discovery', 'state', contentHash] as const,
+  discoveryRun: (id: string, runId: string, contentHash: string) =>
+    ['drafts', id, 'discovery', 'run', runId, contentHash] as const,
 };
 
 /** ['datasets'] and ['datasets', id]: the views that show run counts. */

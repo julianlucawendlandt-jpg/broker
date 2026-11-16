@@ -1,0 +1,94 @@
+[
+  {
+    "name": "test_fixed",
+    "version": "0.1.0",
+    "uses_profiles": true,
+    "artifact_kinds": [
+      "kmer_set",
+      "pwm",
+      "shapelet"
+    ],
+    "params_schema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "defaults": {},
+    "description": "Test double: returns fixed candidate sets in call order.",
+    "certified_schemes": [],
+    "allowed_schemes": [
+      "adaptive"
+    ]
+  },
+  {
+    "name": "test_random_kmer",
+    "version": "0.1.0",
+    "uses_profiles": false,
+    "artifact_kinds": [
+      "kmer_set"
+    ],
+    "params_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000,
+          "description": "candidates returned"
+        },
+        "k": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 8,
+          "description": "k-mer length"
+        }
+      }
+    },
+    "defaults": {
+      "n": 10,
+      "k": 5
+    },
+    "description": "Test double: random k-mers, chosen without profiles.",
+    "certified_schemes": [],
+    "allowed_schemes": [
+      "adaptive",
+      "blind"
+    ]
+  },
+  {
+    "name": "test_planted_oracle",
+    "version": "0.1.0",
+    "uses_profiles": true,
+    "artifact_kinds": [
+      "kmer_set"
+    ],
+    "params_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000,
+          "description": "candidates returned"
+        },
+        "k": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 8,
+          "description": "k-mer length"
+        }
+      }
+    },
+    "defaults": {
+      "n": 10,
+      "k": 5
+    },
+    "description": "Test double: the k-mers most correlated with the mean bin index.",
+    "certified_schemes": [],
+    "allowed_schemes": [
+      "adaptive"
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+[dataset]
+id = "discovery_1"
+adapter = "disc_demo"
+
+[[replicates]]
+id = "R1"
+kind = "INDEPENDENT"
+files = [{ path = "r1.csv" }]
+
+[[replicates]]
+id = "R2"
+kind = "INDEPENDENT"
+files = [{ path = "r2.csv" }]
+

@@ -21,10 +21,13 @@ SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 LAYER = {"contracts": 0, "manifest": 1, "counts": 1, "featurekit": 1, "qc": 1,
          "adapters.base": 2, "adapters.ribo": 2, "adapters.mpra": 2, "adapters": 2,
          **{f"adapters.utils{m}": 2 for m in ("", ".errors", ".tables", ".spec", ".definition",
-                                              ".builtins", ".starlark_rt")},
+                                              ".builtins", ".starlark_rt", ".unitset", ".learned",
+                                              ".discovery")},
          **{f"adapters.load{m}": 2 for m in ("", ".adapter", ".repository")},
+         **{f"discovery{m}": 2 for m in ("", ".registry", ".testing")},
          "assemble": 3, "conformance": 3, "specs": 4,
-         **{f"adapters.build{m}": 4 for m in ("", ".drafts", ".validate", ".preview", ".publish")},
+         **{f"adapters.build{m}": 4 for m in ("", ".drafts", ".validate", ".preview", ".publish",
+                                              ".discover")},
          "export": 5, "store": 6, "pipeline": 6}
 CORE_ALLOWED = {"core.types", "core.rng"}
 CORE_EXTRA = {"pipeline": {"core.planner"}, "export": {"core"}}
@@ -116,6 +119,37 @@ def test_adapter_subpackages_follow_the_import_rules():
                 bad += [(rel, name) for sub, banned in forbidden.items()
                         if rel.startswith(sub + ".") and name.startswith(banned)]
     assert bad == []
+
+
+def test_bd01_discovery_import_rules():
+    """Discovery spec 2.2: data.adapters never imports data.discovery; data.discovery imports
+    only data.adapters.utils (and data.contracts) of the data module, and nothing of the core."""
+    bad = []
+    for path, rel, package in _modules("data"):
+        for name, _ in _imports(path, package):
+            if rel.startswith("data.adapters.") and name.startswith("data.discovery"):
+                bad.append((rel, name))
+            allowed = ("data.adapters.utils", "data.contracts", "data.discovery")
+            if rel.startswith("data.discovery.") and (
+                    name.split(".")[0] == "core"
+                    or (name.startswith("data.") and not name.startswith(allowed))):
+                bad.append((rel, name))
+    assert bad == []
+
+
+def test_bd04_learned_data_is_never_code():
+    """Discovery spec I-3: the artifact and contract modules never evaluate, unpickle or import
+    anything dynamically."""
+    banned = {"eval", "exec", "compile", "__import__"}
+    for name in ("learned", "discovery", "unitset"):
+        path = os.path.join(SRC, "data", "adapters", "utils", f"{name}.py")
+        with open(path, encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        calls = {n.func.id for n in ast.walk(tree)
+                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+        assert not calls & banned, name
+        imported = {name for name, _ in _imports(path, "data.adapters.utils")}
+        assert not {m for m in imported if m.split(".")[0] in ("pickle", "importlib", "marshal")}
 
 
 def test_ct03_core_and_data_never_import_the_service_or_web_libraries():

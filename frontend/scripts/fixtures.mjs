@@ -1,16 +1,21 @@
 // npm run fixtures: capture the TinyRibo responses of a running service into
-// test/fixtures/tiny_ribo (spec section 9), and the adapter builder's responses on the stored
-// MPRA test adapter into test/fixtures/tiny_builder (builder spec 4.4). Start the service
-// first, from the repository root, with an empty adapter home:
+// test/fixtures/tiny_ribo (spec section 9), the adapter builder's responses on the stored MPRA
+// test adapter into test/fixtures/tiny_builder (builder spec 4.4), and feature discovery's on
+// the demo draft of test/data/tiny_discovery into test/fixtures/tiny_discovery
+// (docs/DISCOVERY_SPEC_CHANGES.md). Start the service first, from the repository root, with an
+// empty adapter home and the discovery test doubles:
 //
-//   python -m service --executor inline
+//   python -m service --executor inline --discovery-test-modules
+//
+// (test/data/tiny_discovery is written by `python test/discovery_draft.py
+// frontend/test/data/tiny_discovery`.)
 //
 // Responses are saved as the API sent them, except for three normalisations that keep the
 // files free of machine details and stable across captures: the local folder of the inputs
 // becomes /data, ids become ds_000000000001 / run_000000000001 / draft_000000000001 /
 // job_000000000001, and timestamps become 2026-01-01T00:00:0N.000000Z in order of first
 // appearance.
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,6 +24,8 @@ const BASE = process.env.API_BASE_URL ?? 'http://127.0.0.1:8765/api/v1';
 const DATA = path.join(ROOT, 'test', 'data');
 const OUT = path.join(ROOT, 'test', 'fixtures', 'tiny_ribo');
 const BUILDER_OUT = path.join(ROOT, 'test', 'fixtures', 'tiny_builder');
+const DISCOVERY_OUT = path.join(ROOT, 'test', 'fixtures', 'tiny_discovery');
+const DEMO = path.join(DATA, 'tiny_discovery');
 const ADAPTER_ZIP = path.join(DATA, 'mpra_polysome_stored-1.0.0.zip');
 const STORED = 'mpra_polysome_stored';
 const TIMESTAMP = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)$/;
@@ -71,14 +78,23 @@ async function call(method, route, body, expected) {
   return text === '' ? null : JSON.parse(text);
 }
 
-/** POST a multipart form; the parsed answer, which must have the `expected` status. */
-async function upload(route, form, expected) {
-  const response = await fetch(`${BASE}${route}`, { method: 'POST', body: form });
+/** POST (or PUT) a multipart form; the parsed answer, which must have the `expected` status. */
+async function upload(route, form, expected, method = 'POST') {
+  const response = await fetch(`${BASE}${route}`, { method, body: form });
   const text = await response.text();
   if (response.status !== expected) {
-    throw new Error(`POST ${route}: expected ${expected}, got ${response.status}: ${text}`);
+    throw new Error(`${method} ${route}: expected ${expected}, got ${response.status}: ${text}`);
   }
   return JSON.parse(text);
+}
+
+/** The files of a folder (no subfolders) as the multipart form of a folder upload. */
+async function folderForm(dir) {
+  const form = new FormData();
+  for (const name of (await readdir(dir)).sort()) {
+    form.append('files', new Blob([await readFile(path.join(dir, name))]), name);
+  }
+  return form;
 }
 
 async function save(name, value, out = OUT) {
@@ -105,11 +121,11 @@ function parseEvents(text) {
   return events;
 }
 
-/** The editable files of a draft (adapter.yaml, logic/*.star) as {path: text}. */
+/** The files of a draft as {path: text}, but the fixture and what discovery owns. */
 async function draftTexts(draft) {
   const texts = {};
   for (const { path: rel } of draft.files) {
-    if (rel.startsWith('fixture/')) continue;
+    if (/^(fixture|learned|discovery_data)\//.test(rel)) continue;
     const route = `/adapter-drafts/${draft.id}/files/${encodeURIComponent(rel)}`;
     texts[rel] = (await call('GET', route, undefined, 200)).text;
   }
@@ -182,9 +198,65 @@ async function builder() {
   await call('DELETE', `/adapters/${STORED}/1.0.0`, undefined, 204);
 }
 
+/**
+ * Feature discovery on the demo draft: its modules, a review run of test_fixed and its review,
+ * the run applied (all STRONG) and validated, the draft gone stale, discovery cleared.
+ */
+async function discovery() {
+  const keep = (name, value) => save(name, value, DISCOVERY_OUT);
+  const route = (rest = '') => `/adapter-drafts/${draft.id}${rest}`;
+  await keep('modules', await call('GET', '/discovery/modules', undefined, 200));
+  const draft = await call('POST', '/adapter-drafts', { name: 'disc_demo', version: '1.0.0' }, 201);
+  rememberId(draft.id, 'draft_');
+  const spec = await readFile(path.join(DEMO, 'adapter.yaml'), 'utf8');
+  await call('PUT', route('/files/adapter.yaml'), { text: spec }, 200);
+  await upload(route('/fixture'), await folderForm(path.join(DEMO, 'fixture')), 200);
+  const data = await folderForm(path.join(DEMO, 'data'));
+  await keep('draft_data', await upload(route('/discovery-data'), data, 200, 'PUT'));
+
+  // The fewest units a run allows: the last step's strength subsamples hold 1000 of 1700.
+  const scheme = {
+    type: 'adaptive',
+    seed: 7,
+    cap: 0.8,
+    schedule: [0.8],
+    strength: { b: 5, subsample: 0.8 },
+  };
+  const job = await call('POST', route('/discover'), { module: 'test_fixed', scheme }, 202);
+  rememberId(job.job_id, 'job_');
+  await keep('job_ref', job);
+  const events = parseEvents(await (await fetch(`${BASE}/jobs/${job.job_id}/events`)).text());
+  await keep('job_review', events);
+  const runId = events.find((e) => e.data.stage === 'run_id').data.run_id;
+  await keep('state_proposed', await call('GET', route('/discovery'), undefined, 200));
+  await keep('run_detail', await call('GET', route(`/discovery/runs/${runId}`), undefined, 200));
+  await keep(
+    'problem_run_not_found',
+    await call('GET', route('/discovery/runs/nope'), undefined, 404),
+  );
+
+  const selection = { selection: { kind: 'all_strong' } };
+  const applied = await call('POST', route(`/discovery/runs/${runId}/apply`), selection, 200);
+  await keep('draft_applied', applied);
+  const texts = await draftTexts(applied);
+  await keep('files_applied', texts);
+  await keep('state_applied', await call('GET', route('/discovery'), undefined, 200));
+  const checked = await validated(draft.id);
+  await keep('report_applied', checked.report);
+
+  // A data stage changes: the applied run is stale.
+  const stale = texts['adapter.yaml'].replace('    default: 1\n', '    default: 2\n');
+  if (stale === texts['adapter.yaml']) throw new Error('adapter.yaml has no min_reads default');
+  await keep('draft_stale', await call('PUT', route('/files/adapter.yaml'), { text: stale }, 200));
+  await keep('state_stale', await call('GET', route('/discovery'), undefined, 200));
+  await keep('draft_cleared', await call('DELETE', route('/discovery'), undefined, 200));
+  await call('DELETE', route(), undefined, 204);
+}
+
 async function main() {
   await rm(OUT, { recursive: true, force: true });
   await rm(BUILDER_OUT, { recursive: true, force: true });
+  await rm(DISCOVERY_OUT, { recursive: true, force: true });
   await save('health', await call('GET', '/health', undefined, 200));
   await save('adapters', await call('GET', '/adapters', undefined, 200));
 
@@ -228,7 +300,8 @@ async function main() {
 
   await call('DELETE', `/datasets/${dataset.id}`, undefined, 204);
   await builder();
-  for (const out of [OUT, BUILDER_OUT]) {
+  await discovery();
+  for (const out of [OUT, BUILDER_OUT, DISCOVERY_OUT]) {
     console.log(`fixtures written to ${path.relative(process.cwd(), out)}`);
   }
 }

@@ -21,7 +21,8 @@ REPLICATE_KINDS = ("INDEPENDENT", "PSEUDO")
 # The reasons of the built-in adapters and the framework (NO_READS). A stored adapter declares
 # its own; any upper-case code is a valid reason (AB-07).
 DROP_REASONS = ("NO_SEQUENCE", "BAD_START", "SHORT_LEADER", "SEQ_TOO_SHORT", "EXCLUDED_GROUP",
-                "NO_STRUCTURE", "NO_READS", "MISSING_REPLICATE", "LOW_READS", "SUBSAMPLED")
+                "NO_STRUCTURE", "NO_READS", "MISSING_REPLICATE", "LOW_READS", "SUBSAMPLED",
+                "USED_FOR_DISCOVERY")
 REASON = re.compile(r"[A-Z][A-Z0-9_]*\Z")                              # a drop reason
 VERSION = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\Z")    # an adapter version
 ACCOUNT_FIELDS = ("total", "assigned", "out_of_window", "unknown_unit", "dropped_unit")

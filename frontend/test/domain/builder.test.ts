@@ -205,14 +205,14 @@ describe('adapterYaml', () => {
 });
 
 describe('jobProgress', () => {
-  it('JP-01 a passing log folds to four OK stages, seven passed checks, SUCCEEDED', () => {
+  it('JP-01 a passing log folds to four OK stages, eight passed checks, SUCCEEDED', () => {
     const p = fold(builder.jobPassed);
     expect(p.status).toBe('SUCCEEDED');
     expect(statuses(p)).toEqual(['OK', 'OK', 'OK', 'OK']);
     expect(p.stages.map((s) => s.durationMs)).toEqual(
       builder.reportPassed.stages.map((s) => s.duration_ms),
     );
-    expect(p.checks).toHaveLength(7);
+    expect(p.checks).toHaveLength(8);
     expect(p.checks.every((c) => c.passed)).toBe(true);
     expect([p.error, isJobTerminal(p.status)]).toEqual([null, true]);
   });
@@ -253,7 +253,7 @@ describe('jobProgress', () => {
       id: 99,
       type: 'stage.finished',
       // An event a newer server might send; the fold ignores it.
-      data: { stage: 'publish' as 'spec', status: 'OK', duration_ms: 1 },
+      data: { stage: 'publish', status: 'OK', duration_ms: 1 },
     };
     expect(applyJobEvent(p, unknown)).toBe(p);
     const running = fold(builder.jobPassed.slice(0, 2));
@@ -277,7 +277,7 @@ describe('validation', () => {
 
   it('VA-01 every warning code has a sentence; every builder problem code has a hint', () => {
     const warnings = enumOf('Warning');
-    expect(warnings).toHaveLength(7);
+    expect(warnings).toHaveLength(9);
     for (const code of warnings) {
       expect(warningText(code as Parameters<typeof warningText>[0])).toMatch(/^[A-Z].+\.$/);
     }
@@ -318,6 +318,7 @@ describe('validation', () => {
       role: 'hypothesis',
       kind: 'MULTI_CATEGORICAL',
       n_columns: 60,
+      dropped: '',
     });
     const shuffled = {
       ...builder.reportPassed,

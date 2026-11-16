@@ -3,8 +3,12 @@
 // names; nothing here is hand-written API shape.
 import type {
   AnalysisSettings,
+  ApplyDiscovery,
   CreateDraft,
   Dataset,
+  DiscoveryModuleInfo,
+  DiscoveryRequest,
+  DiscoveryState,
   DraftInfo,
   EventCheckFinished,
   EventJobError,
@@ -21,6 +25,11 @@ import type {
   JobRef,
   Problem,
   Run,
+  RunDetail,
+  SchemeRequest,
+  SelectAllStrong,
+  SelectKeys,
+  SelectTopN,
   SpecPreview,
   StageInfo,
   StoredAdapterInfo,
@@ -38,11 +47,20 @@ export type AdapterInfo = StoredAdapterInfo;
 export type {
   AdapterRef,
   AnalysisSettings,
+  AppliedDiscovery,
+  ApplyDiscovery,
+  CandidateRow,
   CatalogEntry,
   CheckInfo,
   CreateDraft,
+  Consumption,
   Dataset,
   DatasetSummary,
+  DiscoveryDataInfo,
+  DiscoveryModuleInfo,
+  DiscoveryOverlap,
+  DiscoveryRequest,
+  DiscoveryState,
   Distribution,
   DraftInfo,
   DropInfo,
@@ -63,6 +81,7 @@ export type {
   HypothesisInfo,
   JobRef,
   Modifier,
+  ModuleRef,
   ParamInfo,
   PreviewUnit,
   Problem,
@@ -70,13 +89,21 @@ export type {
   ReadsInfo,
   ReplicateInfo,
   Run,
+  RunDetail,
   RunRef,
+  RunStep,
+  RunSummary,
+  SchemeRequest,
+  SelectAllStrong,
+  SelectKeys,
+  SelectTopN,
   SettingInfo,
   SkipReason,
   SourceLocation,
   SpecInfo,
   SpecPreview,
   StageInfo,
+  StrengthSpec,
   TableInfo,
   TablePage,
   ValidationReport,
@@ -172,8 +199,27 @@ export interface BuilderService {
   ): Subscription;
 }
 
+export type SchemeType = SchemeRequest['type'];
+export type Selection = SelectKeys | SelectTopN | SelectAllStrong;
+
+/**
+ * Feature discovery on a draft (docs/DISCOVERY_SPEC_CHANGES.md). A discovery job is followed
+ * with `subscribeJobEvents`; DraftInfo.active_job names it while it runs.
+ */
+export interface DiscoveryService {
+  listDiscoveryModules(): Promise<DiscoveryModuleInfo[]>;
+  /** Replaces the draft's discovery data (manifest.toml at the root, as for a fixture). */
+  putDiscoveryData(id: string, files: UploadFile[], onProgress?: OnProgress): Promise<DraftInfo>;
+  deleteDiscoveryData(id: string): Promise<DraftInfo>;
+  startDiscovery(id: string, request: DiscoveryRequest): Promise<JobRef>;
+  getDiscovery(id: string): Promise<DiscoveryState>;
+  getDiscoveryRun(id: string, runId: string): Promise<RunDetail>;
+  applyDiscoveryRun(id: string, runId: string, body: ApplyDiscovery): Promise<DraftInfo>;
+  clearDiscovery(id: string): Promise<DraftInfo>;
+}
+
 /** Every method resolves with the DTO or rejects with an ApiError; nothing else is thrown. */
-export interface AnalysisService extends BuilderService {
+export interface AnalysisService extends BuilderService, DiscoveryService {
   health(): Promise<Health>;
   listAdapters(): Promise<AdapterInfo[]>;
   registerDataset(manifestPath: string): Promise<Dataset>;

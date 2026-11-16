@@ -1,5 +1,6 @@
 // A table of parsed records (spec 7.7, 7.8): sorting with compareCells and a text filter on the
-// rows given (one page when paged), numbers right-aligned with fmtNum, the raw value on hover.
+// rows given (one page when paged), numbers right-aligned with fmtNum, the raw value on hover;
+// optionally a checkbox per row (discovery's candidate selection).
 import {
   flexRender,
   getCoreRowModel,
@@ -25,6 +26,15 @@ export interface Paging {
   onLimit: (limit: number) => void;
 }
 
+/** A checkbox per row: the row's `keyColumn` value names it. */
+export interface RowSelect {
+  keyColumn: string;
+  selected: ReadonlySet<string>;
+  onToggle: (key: string) => void;
+  /** Whether the row can be selected (default: every row). */
+  enabled?: (row: TableRecord) => boolean;
+}
+
 export interface DataTableProps {
   columns: readonly string[];
   rows: readonly TableRecord[];
@@ -35,6 +45,7 @@ export interface DataTableProps {
   caption?: string;
   /** The filter text the table opens with. */
   initialFilter?: string;
+  select?: RowSelect;
 }
 
 /** A cell as shown. */
@@ -70,6 +81,7 @@ export function DataTable({
   onRowClick,
   caption,
   initialFilter = '',
+  select,
 }: DataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [filter, setFilter] = useState(initialFilter);
@@ -135,6 +147,11 @@ export function DataTable({
           <thead>
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id}>
+                {select ? (
+                  <th>
+                    <span className="visually-hidden">Selected</span>
+                  </th>
+                ) : null}
                 {group.headers.map((header) => {
                   const sorted = header.column.getIsSorted();
                   const numeric = kinds[header.id] === 'number';
@@ -163,6 +180,7 @@ export function DataTable({
                 className={onRowClick ? 'clickable' : undefined}
                 onClick={onRowClick ? () => onRowClick(row.original) : undefined}
               >
+                {select ? <SelectCell select={select} row={row.original} /> : null}
                 {row.getVisibleCells().map((cell) => {
                   const value = cell.getValue<Cell>();
                   return (
@@ -182,6 +200,22 @@ export function DataTable({
       </div>
       {paging ? <Pager {...paging} /> : null}
     </div>
+  );
+}
+
+function SelectCell({ select, row }: { select: RowSelect; row: TableRecord }) {
+  const key = rawCell(row[select.keyColumn] ?? null);
+  return (
+    <td>
+      <input
+        type="checkbox"
+        aria-label={`Select ${key}`}
+        checked={select.selected.has(key)}
+        disabled={!(select.enabled?.(row) ?? true)}
+        onClick={(e) => e.stopPropagation()}
+        onChange={() => select.onToggle(key)}
+      />
+    </td>
   );
 }
 

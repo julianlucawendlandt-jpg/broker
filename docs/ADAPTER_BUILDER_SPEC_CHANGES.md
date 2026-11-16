@@ -11,6 +11,11 @@ point here:
 
 The core is unchanged.
 
+Feature discovery (`docs/DISCOVERY_SPEC_CHANGES.md`) extends stored adapters: `learned/` is a
+top-level folder of a definition and enters `definition_hash`, a feature may have a `learned`
+source, features and catalog entries may carry `origin`, and drafts gain discovery data and
+runs beside their folder (DI-02, DI-03).
+
 Each entry gives:
 
 - the spec section;

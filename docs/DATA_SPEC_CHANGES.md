@@ -5,7 +5,8 @@ while the data module (`src/data/`) and its tests were built. The core change re
 CR-2 are logged in the core change log, `docs/SPEC_CHANGES.md` (SC-07, SC-08). Their test
 amendments are summarised here in DS-15. DS-17 records what the API spec changed in the data
 module. DS-18 adds a second adapter, for polysome-profiling MPRA. DS-19 summarises the stored
-adapters of the adapter builder spec, logged in `docs/ADAPTER_BUILDER_SPEC_CHANGES.md`.
+adapters of the adapter builder spec, logged in `docs/ADAPTER_BUILDER_SPEC_CHANGES.md`. DS-20
+summarises feature discovery, logged in `docs/DISCOVERY_SPEC_CHANGES.md`.
 
 Each entry gives:
 
@@ -373,6 +374,31 @@ docstring gives the full rules.
 - **Tests.**
   - DA-05 (conformance) parametrises over `base.builtins()`.
   - `test/conftest.py` gives the test session its own `ADAPTER_HOME`.
+
+### DS-20 Feature discovery (discovery spec)
+
+*Feature discovery interface: specification for TDD* (Nov 15, 2026) adds learned features:
+JSON artifacts a discovery module proposes from a draft's discovery data, scored by the loader
+so that a unit the artifact was trained on gets no value. Its change log is
+`docs/DISCOVERY_SPEC_CHANGES.md`. What it changes in this spec's modules:
+
+- **New modules:**
+  - `data.adapters.utils`: `unitset`, `learned` (artifact kinds, scorers, the exclusion rule),
+    `discovery` (the module contract), `discovered` (data-contract hash, the YAML it writes,
+    V-10 to V-16);
+  - `data.adapters.build.discover` (ordering, runs, strength, apply, clear);
+  - `data.discovery` (the registry and the test doubles).
+
+  `test_data_boundary.py` checks their import rules (BD-01).
+- **Contracts.** `DROP_REASONS` gains `USED_FOR_DISCOVERY`.
+- **Loader.** A feature source `learned` (DI-03). `featurekit.continuous` and `by_fraction`
+  accept missing values; the feature preview counts them.
+- **Assemble.** `assemble.data_stages` is split out, so discovery runs the read, units and
+  count tables stages alone.
+- **Conformance.** CF-08 is a check; CF-09 is the warning `FIXTURE_ALL_DROPPED`.
+- **Summary.** `DatasetSummary` reports dropped counts per learned feature and the overlap with
+  the training units; warning `LEARNED_FEATURE_SPARSE`.
+- **Core.** Missing feature values (the discovery spec's CR-1) are logged as SC-45.
 
 ---
 

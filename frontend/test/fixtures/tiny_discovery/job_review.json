@@ -1,0 +1,67 @@
+[
+  {
+    "id": 1,
+    "type": "job.status",
+    "data": {
+      "status": "RUNNING"
+    }
+  },
+  {
+    "id": 2,
+    "type": "stage.finished",
+    "data": {
+      "stage": "check",
+      "status": "OK",
+      "duration_ms": 10
+    }
+  },
+  {
+    "id": 3,
+    "type": "stage.finished",
+    "data": {
+      "stage": "build_data",
+      "status": "OK",
+      "duration_ms": 86,
+      "n_units": 1700
+    }
+  },
+  {
+    "id": 4,
+    "type": "stage.finished",
+    "data": {
+      "stage": "run_id",
+      "status": "OK",
+      "duration_ms": 0,
+      "run_id": "r_f47c424b292c"
+    }
+  },
+  {
+    "id": 5,
+    "type": "stage.finished",
+    "data": {
+      "stage": "step_0",
+      "status": "OK",
+      "duration_ms": 28,
+      "fraction": 0.8,
+      "n_units": 1360,
+      "n_candidates": 3,
+      "n_strong": 3
+    }
+  },
+  {
+    "id": 6,
+    "type": "stage.finished",
+    "data": {
+      "stage": "write",
+      "status": "OK",
+      "duration_ms": 7
+    }
+  },
+  {
+    "id": 7,
+    "type": "job.status",
+    "data": {
+      "status": "SUCCEEDED"
+    }
+  }
+]

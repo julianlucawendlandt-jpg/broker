@@ -111,7 +111,7 @@ describe('useJobProgress', () => {
 
     act(() => fake.advanceJob(job, builder.jobPassed.length));
     await waitFor(() => expect(result.current?.status).toBe('SUCCEEDED'));
-    expect(result.current?.checks).toHaveLength(7);
+    expect(result.current?.checks).toHaveLength(8);
     expect(fake.openSubscriptions).toBe(0);
     expect(queryClient.getQueryState(keys.validation(ID))?.isInvalidated).toBe(true);
     await waitFor(() =>

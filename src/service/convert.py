@@ -16,14 +16,18 @@ from core import planner
 from core.types import AnalysisSpec, InvalidDataset, InvalidSpec, ResultSet, TaskOutcome
 from data import export, qc, specs
 from data.adapters.base import Adapter
+from data.adapters.build import discover
 from data.adapters.build.drafts import Draft
 from data.adapters.build.preview import FeaturePreviewResult
 from data.adapters.build.validate import AdapterWarning, ValidationResult
 from data.adapters.utils.definition import LOGIC_DIR
+from data.adapters.utils.discovery import (DISCOVERY_CODES, BudgetExceeded, DiscoveryError,
+                                           DiscoveryModule)
 from data.adapters.utils.errors import (AdapterExists, DefinitionModified, DraftNotFound,
                                         DraftNotValidated, SpecError, StarlarkError)
 from data.contracts import (BuildResult, ContractViolation, HypothesisDef, Manifest,
                             ManifestError, QCReport, ReaderError, UnknownAdapter)
+from data.discovery.registry import DiscoveryModuleUnknown
 
 from . import models as m
 from .errors import ApiError
@@ -43,7 +47,14 @@ DOMAIN_ERRORS: tuple[tuple[type[Exception], int, str, str], ...] = (
     (UnknownAdapter, 422, "UNKNOWN_ADAPTER", "Unknown adapter"),
     (InvalidDataset, 422, "INVALID_DATASET", "Invalid dataset"),
     (InvalidSpec, 422, "INVALID_SPEC", "Invalid analysis spec"),
+    (DiscoveryModuleUnknown, 404, "DISCOVERY_MODULE_UNKNOWN", "Unknown discovery module"),
+    (BudgetExceeded, 422, "DISCOVERY_BUDGET_EXCEEDED", "Discovery budget exceeded"),
 )
+# A DiscoveryError's HTTP status by its code (discovery spec 9.3); 422 for the others.
+DISCOVERY_STATUS: dict[str, int] = {
+    "DISCOVERY_DATA_MISSING": 409, "DATA_STAGES_INVALID": 409, "RUN_STALE": 409,
+    "FILE_OWNED_BY_DISCOVERY": 409, "RUN_NOT_FOUND": 404, "PAYLOAD_TOO_LARGE": 413,
+    "DISCOVERY_MODULE_FAILED": 500}
 PARAM_TYPES: tuple[tuple[type, str], ...] = (   # bool before int: a bool is an int
     (bool, "bool"), (int, "int"), (float, "float"), (str, "str"), (list, "list"), (tuple, "list"))
 SCALAR_SETTING_TYPES: dict[Any, str] = {int: "int", float: "float", str: "str"}
@@ -69,6 +80,10 @@ def problem(exc: BaseException) -> m.Problem:
     if isinstance(exc, ApiError):
         return m.Problem(title=exc.title, status=exc.status, code=exc.code,
                          detail=exc.detail, problems=list(exc.problems))
+    if isinstance(exc, DiscoveryError):
+        return m.Problem(title=DISCOVERY_CODES[exc.code].capitalize(),
+                         status=DISCOVERY_STATUS.get(exc.code, 422), code=exc.code,
+                         detail=str(exc), problems=list(exc.problems))
     for cls, status, code, title in DOMAIN_ERRORS:
         if isinstance(exc, cls):
             if isinstance(exc, ManifestError | ContractViolation | SpecError):
@@ -230,8 +245,8 @@ def spec_problems(problems: Sequence[str]) -> list[m.Problem]:
                       problems=list(problems))]
 
 
-def draft_info(d: Draft, active_job: str | None) -> m.DraftInfo:
-    """The DraftInfo of a draft whose running validation job (if any) is `active_job`."""
+def draft_info(d: Draft, active_job: m.JobRef | None) -> m.DraftInfo:
+    """The DraftInfo of a draft whose running job (if any) is `active_job`."""
     last = d.last_validation
     return m.DraftInfo(
         id=d.id, name=d.name, version=d.version,
@@ -240,7 +255,10 @@ def draft_info(d: Draft, active_job: str | None) -> m.DraftInfo:
         files=[m.FileInfo(path=p, size=n) for p, n in d.files], content_hash=d.content_hash,
         last_validation=None if last is None else m.ValidationSummary(**last),
         problems=spec_problems(d.problems),
-        active_job=None if active_job is None else m.JobRef(job_id=active_job))
+        active_job=active_job,
+        discovery_data=None if d.discovery_data is None else m.DiscoveryDataInfo(
+            **d.discovery_data),
+        discovery=None if d.discovery is None else m.AppliedDiscovery(**d.discovery))
 
 
 def validation_report(r: ValidationResult) -> m.ValidationReport:
@@ -251,8 +269,11 @@ def validation_report(r: ValidationResult) -> m.ValidationReport:
             n_units=s.n_units, n_positions=s.n_positions, replicates=list(s.replicates),
             channels=list(s.channels),
             features=[m.FeatureSummary(name=f.name, role=f.role, kind=f.kind,
-                                       n_columns=f.n_columns) for f in s.features],
-            catalog=[m.CatalogEntry(name=n, components=list(c)) for n, c in s.catalog])
+                                       n_columns=f.n_columns, dropped=dict(f.dropped))
+                      for f in s.features],
+            catalog=[m.CatalogEntry(name=n, components=list(c)) for n, c in s.catalog],
+            discovery_overlap=None if s.discovery_overlap is None else m.DiscoveryOverlap(
+                **{**s.discovery_overlap, "fraction": real(s.discovery_overlap["fraction"])}))
     return m.ValidationReport(
         content_hash=r.content_hash, ok=r.ok, problems=[problem(e) for e in r.errors],
         warnings=[warning(w) for w in r.warnings],
@@ -273,6 +294,79 @@ def feature_preview(p: FeaturePreviewResult) -> m.FeaturePreview:
                                     levels_used=d.get("levels_used"), mean=real(d.get("mean")),
                                     sd=real(d.get("sd"))),
         warnings=[warning(w) for w in p.warnings])
+
+
+# --- Feature discovery -------------------------------------------------------------------------
+
+def discovery_module_info(module: DiscoveryModule) -> m.DiscoveryModuleInfo:
+    """The module's info with `allowed_schemes`: adaptive, blind unless it sees profiles, and
+    its certified schemes."""
+    info = module.info
+    allowed = {"adaptive", *(() if info.uses_profiles else ("blind",)),
+               *info.certified_schemes}
+    return m.DiscoveryModuleInfo(
+        name=info.name, version=info.version, uses_profiles=info.uses_profiles,
+        artifact_kinds=sorted(info.artifact_kinds),
+        params_schema=export.jsonable(dict(info.params_schema)),
+        defaults=export.jsonable(dict(info.defaults)), description=info.description,
+        certified_schemes=sorted(info.certified_schemes), allowed_schemes=sorted(allowed))
+
+
+def selection(body: m.SelectKeys | m.SelectTopN | m.SelectAllStrong) -> discover.Selection:
+    if isinstance(body, m.SelectKeys):
+        return discover.Keys(keys=tuple(body.keys))
+    if isinstance(body, m.SelectTopN):
+        return discover.TopN(n=body.n, include_weak=body.include_weak)
+    return discover.AllStrong(include_weak=body.include_weak)
+
+
+def discovery_request(body: m.DiscoveryRequest) -> discover.DiscoveryRequest:
+    sc = body.scheme
+    return discover.DiscoveryRequest(
+        module=body.module, params=dict(body.params),
+        scheme=discover.SchemeRequest(
+            type=sc.type, seed=sc.seed, cap=sc.cap, schedule=tuple(sc.schedule),
+            strength=discover.StrengthSpec(**sc.strength.model_dump()),
+            saturation_tol=sc.saturation_tol),
+        max_candidates=body.max_candidates, max_seconds_per_call=body.max_seconds_per_call,
+        apply=body.apply,
+        auto_selection=None if body.auto_selection is None else selection(body.auto_selection),
+        name_prefix=body.name_prefix, sequence_field=body.sequence_field)
+
+
+def _consumption(c: Mapping[str, Any]) -> m.Consumption:
+    return m.Consumption(fraction=real(c["fraction"]), n_units=c["n_units"], steps=c["steps"],
+                         stop=c["stop"])
+
+
+def discovery_state(state: Mapping[str, Any]) -> m.DiscoveryState:
+    """The DiscoveryState of `discover.discovery_state`."""
+    return m.DiscoveryState(
+        data=None if state["data"] is None else m.DiscoveryDataInfo(**state["data"]),
+        applied=None if state["applied"] is None else m.AppliedDiscovery(**state["applied"]),
+        runs=[m.RunSummary(run_id=r["run_id"], module=m.ModuleRef(**r["module"]),
+                           stop=r["stop"], consumption=_consumption(r["consumption"]),
+                           n_candidates=r["n_candidates"], n_strong=r["n_strong"],
+                           applied=r["applied"], stale=r["stale"]) for r in state["runs"]])
+
+
+def run_detail(d: Mapping[str, Any]) -> m.RunDetail:
+    """The RunDetail of `discover.run_detail`: exactly its fields (I-7)."""
+    rows = [m.CandidateRow(
+        key=c["key"], label=c["label"], status=c["status"], drop_reason=c["drop_reason"],
+        strength=real(c["strength"]), strength_by_step=[real(x) for x in c["strength_by_step"]],
+        first_step=c["first_step"], score=real(c["score"]), support=c["support"],
+        feature_name_preview=c["feature_name_preview"]) for c in d["candidates"]]
+    return m.RunDetail(
+        run_id=d["run_id"], module=m.ModuleRef(**d["module"]),
+        params=export.jsonable(d["params"]), scheme=export.jsonable(d["scheme"]),
+        sequence_field=d["sequence_field"], data=export.jsonable(d["data"]),
+        consumption=_consumption(d["consumption"]),
+        steps=[m.RunStep(index=st["index"], fraction=real(st["fraction"]),
+                         n_units=st["n_units"], n_candidates=st["n_candidates"],
+                         n_strong=st["n_strong"]) for st in d["steps"]],
+        candidates=rows, diagnostics=export.jsonable(d["diagnostics"]),
+        outcome_blind=d["outcome_blind"], applied=d["applied"], stale=d["stale"])
 
 
 # --- Results -----------------------------------------------------------------------------------

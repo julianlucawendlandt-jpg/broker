@@ -21,6 +21,8 @@ from core.types import AnalysisSpec, InvalidSpec, content_hash, values_equal
 
 from . import assemble, manifest
 from .adapters import base
+from .adapters.load.adapter import SpecAdapter
+from .adapters.utils.spec import Learned
 from .contracts import BuildResult, Manifest
 
 Fixture = Callable[[str], str]
@@ -151,9 +153,30 @@ def cf07_fingerprint(fixture: Fixture, work: str) -> list[str]:
     return [] if before != after else ["fingerprint unchanged after a one-byte change"]
 
 
+def cf08_learned_features(fixture: Fixture, work: str) -> list[str]:
+    """Discovery spec CF-08: two builds give every learned feature the same values, and every
+    unit without a value has a reason (USED_FOR_DISCOVERY or SEQ_TOO_SHORT)."""
+    path = fixture(os.path.join(work, "cf08"))
+    adapter = base.for_manifest(manifest.load(path))
+    names = ([f.name for f in adapter.spec.features if isinstance(f.source, Learned)]
+             if isinstance(adapter, SpecAdapter) else [])
+    if not names:
+        return []
+    a, b = _build(path).dataset, _build(path).dataset
+    out = [f"learned feature {n} changed between two builds" for n in names
+           if n in a.hypotheses and not values_equal(a.hypotheses[n], b.hypotheses[n])]
+    missing = {n: a.hypotheses[n].missing for n in names if n in a.hypotheses}
+    dropped = adapter.learned_dropped([u.id for u in a.units], missing)
+    out += [f"learned feature {n}: {int(missing[n].sum())} units without a value, "
+            f"{sum(dropped[n].values())} with a reason" for n in missing
+            if sum(dropped[n].values()) != int(missing[n].sum())]
+    return out
+
+
 CHECKS = {"CF-01": cf01_build_and_accounts, "CF-02": cf02_order_and_global_seed,
           "CF-03": cf03_location, "CF-04": cf04_counts_only_change_counts,
-          "CF-05": cf05_units, "CF-06": cf06_contract, "CF-07": cf07_fingerprint}
+          "CF-05": cf05_units, "CF-06": cf06_contract, "CF-07": cf07_fingerprint,
+          "CF-08": cf08_learned_features}
 
 
 def run_all(fixture: Fixture, work: str) -> dict[str, list[str]]:

@@ -1,0 +1,64 @@
+{
+  "id": "draft_000000000004",
+  "name": "disc_demo",
+  "version": "1.0.0",
+  "base": null,
+  "created_at": "2026-01-01T00:00:11.000000Z",
+  "updated_at": "2026-01-01T00:00:13.000000Z",
+  "files": [
+    {
+      "path": "adapter.yaml",
+      "size": 3780
+    },
+    {
+      "path": "fixture/manifest.toml",
+      "size": 209
+    },
+    {
+      "path": "fixture/r1.csv",
+      "size": 1697
+    },
+    {
+      "path": "fixture/r2.csv",
+      "size": 1693
+    },
+    {
+      "path": "learned/disc_kmer_atgat.json",
+      "size": 336
+    },
+    {
+      "path": "learned/disc_kmer_ctgac.json",
+      "size": 336
+    },
+    {
+      "path": "learned/disc_kmer_gcgcg.json",
+      "size": 336
+    },
+    {
+      "path": "learned/_runs/r_f47c424b292c/run.json",
+      "size": 1054
+    },
+    {
+      "path": "learned/_runs/r_f47c424b292c/units.u64",
+      "size": 10880
+    }
+  ],
+  "content_hash": "9ff4cae572d9d254d29f1cdf37c843aefeee2d40c33d200b79810764cf2ec6a5",
+  "last_validation": null,
+  "problems": [],
+  "active_job": null,
+  "discovery_data": {
+    "sha256": "aced8fcc3abc95d64150f3c6e830a47e483691b67893a4e3997346bfc6233483",
+    "n_files": 3,
+    "bytes": 152872
+  },
+  "discovery": {
+    "run": "r_f47c424b292c",
+    "applied_keys": [
+      "kmer:ATGAT",
+      "kmer:CTGAC",
+      "kmer:GCGCG"
+    ],
+    "stale": false
+  }
+}

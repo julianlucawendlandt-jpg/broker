@@ -1,0 +1,53 @@
+spec_version: 1
+name: disc_demo
+version: 1.0.0
+description: Random leaders by polysome fraction.
+unit: one leader
+positions: the polysome fractions
+
+params:
+  min_reads:
+    type: int
+    default: 1
+    min: 0
+    doc: Fewer reads in an independent replicate drop the leader.
+
+inputs:
+  counts:
+    format: csv
+    layout: wide
+    unit_field: seq
+    unit_column: utr
+    position_columns: digits
+    normalize_unit: upper_t
+
+units:
+  id: {hash: {of: seq, purpose: id}}
+  group: {hash_buckets: {of: seq, purpose: group, n: 4}}
+  length: n_positions
+  anchor: 0
+  drop_rules:
+    - {missing_replicate: {reason: MISSING_REPLICATE}}
+    - {min_reads: {n: {param: min_reads}, reason: LOW_READS}}
+
+drop_reasons: [MISSING_REPLICATE, LOW_READS]
+
+features:
+  # the fraction index, the baseline of every test
+  - name: fraction
+    role: covariate
+    source: {position_index: {}}
+    encode: {categorical: {}}
+    doc: The fraction.
+  - name: last3
+    role: hypothesis
+    source: {window: {of: seq, last: 3, alphabet: dna}}
+    encode: {multi_categorical: {}}
+    cross_with_position: true
+    doc: The last three bases.
+
+catalog:
+  - name: LAST3
+    components: [last3]
+    plant: {trend: {}}
+    description: the last three bases

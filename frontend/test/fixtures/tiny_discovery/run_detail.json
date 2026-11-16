@@ -1,0 +1,92 @@
+{
+  "run_id": "r_f47c424b292c",
+  "module": {
+    "name": "test_fixed",
+    "version": "0.1.0"
+  },
+  "params": {},
+  "scheme": {
+    "cap": 0.8,
+    "saturation_tol": 0.05,
+    "schedule": [
+      0.8
+    ],
+    "seed": 7,
+    "strength": {
+      "b": 5,
+      "method": "stability",
+      "subsample": 0.8,
+      "threshold": 0.8
+    },
+    "type": "adaptive"
+  },
+  "sequence_field": "seq",
+  "data": {
+    "n_replicates": 2,
+    "n_units": 1700,
+    "sha256": "aced8fcc3abc95d64150f3c6e830a47e483691b67893a4e3997346bfc6233483"
+  },
+  "consumption": {
+    "fraction": 0.8,
+    "n_units": 1360,
+    "steps": 1,
+    "stop": "CAP"
+  },
+  "steps": [
+    {
+      "index": 0,
+      "fraction": 0.8,
+      "n_units": 1360,
+      "n_candidates": 3,
+      "n_strong": 3
+    }
+  ],
+  "candidates": [
+    {
+      "key": "kmer:ATGAT",
+      "label": "k-mer ATGAT",
+      "status": "STRONG",
+      "drop_reason": null,
+      "strength": 1,
+      "strength_by_step": [
+        1
+      ],
+      "first_step": 0,
+      "score": 0,
+      "support": 0,
+      "feature_name_preview": "disc_kmer_atgat"
+    },
+    {
+      "key": "kmer:CTGAC",
+      "label": "k-mer CTGAC",
+      "status": "STRONG",
+      "drop_reason": null,
+      "strength": 1,
+      "strength_by_step": [
+        1
+      ],
+      "first_step": 0,
+      "score": 0,
+      "support": 0,
+      "feature_name_preview": "disc_kmer_ctgac"
+    },
+    {
+      "key": "kmer:GCGCG",
+      "label": "k-mer GCGCG",
+      "status": "STRONG",
+      "drop_reason": null,
+      "strength": 1,
+      "strength_by_step": [
+        1
+      ],
+      "first_step": 0,
+      "score": 0,
+      "support": 0,
+      "feature_name_preview": "disc_kmer_gcgcg"
+    }
+  ],
+  "diagnostics": {},
+  "outcome_blind": false,
+  "applied": false,
+  "stale": false
+}

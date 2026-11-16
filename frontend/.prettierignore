@@ -2,6 +2,8 @@
 openapi.json
 src/api/generated/
 test/fixtures/
+# Written by test/discovery_draft.py, as the service reads it.
+test/data/tiny_discovery/
 dist/
 coverage/
 playwright-report/

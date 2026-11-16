@@ -1,5 +1,6 @@
 """Layer 2: the run queue, the executors and cancellation; isolated workers for stored adapters
-and the builder's validation jobs (docs/ADAPTER_BUILDER_SPEC_CHANGES.md).
+and the builder's validation and discovery jobs (docs/ADAPTER_BUILDER_SPEC_CHANGES.md,
+docs/DISCOVERY_SPEC_CHANGES.md).
 
 One FIFO queue; at most `max_concurrent` runs are RUNNING. Status changes happen under the
 registry lock together with their `run.status` event: QUEUED -> RUNNING -> SUCCEEDED, FAILED or
@@ -10,17 +11,18 @@ An executor starts a job and reports back through two callbacks, `on_event(name,
 cancel it by terminating the process; `InlineExecutor` runs it in a thread (tests) and cannot
 cancel a running job.
 
-`run_isolated` runs one task of `runner.TASKS` (a build, validation, preview or hook call of a
-stored adapter) in a fresh process under WorkerLimits and returns its result; the child's own
-exception is re-raised here unchanged. Limits apply to the task, not to the interpreter's
-start-up: the parent takes the child's CPU time and resident memory when it reports ready and
-polls them every POLL_SECONDS (psutil, on every platform); on POSIX the child also sets
-RLIMIT_CPU and RLIMIT_AS. A breach kills the child: LimitExceeded. A child that exits without a
-result: WorkerFailed with the tail of its stderr.
+`run_isolated` runs one task of `runner.TASKS` (a build, validation, preview, discovery or
+hook call of a stored adapter) in a fresh process under WorkerLimits and returns its result;
+the child's own exception is re-raised here unchanged. Limits apply to the task, not to the
+interpreter's start-up: the parent takes the child's CPU time and resident memory when it
+reports ready and polls them every POLL_SECONDS (psutil, on every platform); on POSIX the child
+also sets RLIMIT_CPU and RLIMIT_AS. A breach kills the child: LimitExceeded. A child that exits
+without a result: WorkerFailed with the tail of its stderr.
 """
 from __future__ import annotations
 
 import collections
+import dataclasses
 import multiprocessing
 import os
 import pickle
@@ -37,11 +39,12 @@ import psutil
 
 from core.types import AnalysisSpec, ReplicatedCounts
 from data import export
+from data.adapters.build import discover as disc
 
 from . import convert, runner
 from . import models as m
 from .config import ServiceConfig
-from .errors import Conflict, LimitExceeded, WorkerFailed
+from .errors import Conflict, JobActive, LimitExceeded, WorkerFailed
 from .registry import JobEntry, Registry, RunEntry, now
 
 OnEvent = Callable[[str, Mapping[str, Any]], None]
@@ -388,9 +391,10 @@ def isolated_hooks(limits: WorkerLimits) -> Callable[..., list]:
 # --- Builder jobs ------------------------------------------------------------------------------
 
 class BuilderJobs:
-    """Validation jobs (kind "validate"): at most one per draft, each run by a thread of this
-    process that waits for its worker. Events: job.status, stage.finished, check.finished,
-    job.error; the report is stored with the draft (`save_validation`)."""
+    """Validation jobs (kind "validate") and discovery jobs (kind "discover"): at most one job
+    per draft, each run by a thread of this process that waits for its worker. Events:
+    job.status, stage.finished, check.finished (validate), job.error. A validation report is
+    stored with the draft (`save_validation`); a discovery run in the draft's runs folder."""
 
     def __init__(self, registry: Registry, drafts: Any, home: str, limits: WorkerLimits,
                  run: Callable[..., Any] = run_isolated):
@@ -403,32 +407,47 @@ class BuilderJobs:
         if status in m.TERMINAL:
             entry.events.close()
 
-    def validate(self, draft_id: str) -> str:
-        """Start validating a draft; the job id. DraftNotFound for an unknown draft, Conflict
-        while another job of the draft runs."""
+    def _start(self, draft_id: str, kind: str, busy_error: type[Conflict],
+               work: Callable[..., None], *args: Any) -> str:
+        """Register a RUNNING job of the draft and run `work(entry, draft, *args)` in a thread;
+        the job id. DraftNotFound for an unknown draft, `busy_error` while another job of the
+        draft runs."""
         draft = self.drafts.get(draft_id)
         with self.registry.lock:
             busy = self.registry.active_job(draft_id)
             if busy is not None:
-                raise Conflict(f"draft {draft_id!r} has a running job {busy.id!r}")
-            entry = JobEntry(id=self.registry.new_id("job_"), kind="validate", draft=draft_id)
+                raise busy_error(f"draft {draft_id!r} has a running job {busy.id!r}")
+            entry = JobEntry(id=self.registry.new_id("job_"), kind=kind, draft=draft_id)
             self.registry.add_job(entry)
             self._status(entry, "RUNNING")
-        threading.Thread(target=self._work, args=(entry, draft), name="service-builder-job",
+        threading.Thread(target=work, args=(entry, draft, *args), name="service-builder-job",
                          daemon=True).start()
         return entry.id
 
-    def _work(self, entry: JobEntry, draft: Any) -> None:
+    def _event(self, entry: JobEntry) -> OnEvent:
         def event(name: str, data: Mapping[str, Any]) -> None:
             with self.registry.lock:
                 entry.events.append(name, data)
+        return event
 
+    def _finish(self, entry: JobEntry, problem: m.Problem | None) -> None:
+        with self.registry.lock:
+            if problem is not None:
+                entry.events.append("job.error", problem.model_dump())
+            self._status(entry, "FAILED" if problem is not None else "SUCCEEDED")
+
+    def validate(self, draft_id: str) -> str:
+        """Start validating a draft; the job id. DraftNotFound for an unknown draft, Conflict
+        while another job of the draft runs."""
+        return self._start(draft_id, "validate", Conflict, self._work)
+
+    def _work(self, entry: JobEntry, draft: Any) -> None:
         payload = {"draft_dir": self.drafts.path(draft.id), "name": draft.name,
                    "version": draft.version, "home": self.home}
         problem = None
         try:
             report = convert.validation_report(
-                self._run("validate", payload, self.limits, on_event=event))
+                self._run("validate", payload, self.limits, on_event=self._event(entry)))
         except Exception as exc:            # noqa: BLE001 - the worker failed: a failed report
             problem = convert.problem(exc)
             report = m.ValidationReport(content_hash=draft.content_hash, ok=False,
@@ -440,7 +459,50 @@ class BuilderJobs:
                                         report=report.model_dump())
         except Exception as exc:            # noqa: BLE001 - e.g. the draft was deleted
             problem = problem or convert.problem(exc)
-        with self.registry.lock:
-            if problem is not None:
-                entry.events.append("job.error", problem.model_dump())
-            self._status(entry, "FAILED" if problem is not None else "SUCCEEDED")
+        self._finish(entry, problem)
+
+    def discover(self, draft_id: str, module: str, request: disc.DiscoveryRequest,
+                 testing: bool) -> str:
+        """Start a discovery run of a draft with the discovery module named `module` (the test
+        doubles too if `testing`); the job id. The request is checked (`check_request`) by the
+        caller. DraftNotFound for an unknown draft, JobActive while another job of the draft
+        runs."""
+        return self._start(draft_id, "discover", JobActive, self._discover, module, request,
+                           testing)
+
+    def _discover(self, entry: JobEntry, draft: Any, module: str,
+                  request: disc.DiscoveryRequest, testing: bool) -> None:
+        """Run discovery in a worker whose wall limit is steps x (b + 1) x
+        max_seconds_per_call + 600 s (its CPU limit at least as much); with apply "auto",
+        apply the run's auto_selection then (stage "apply"). Over the wall limit:
+        DISCOVERY_BUDGET_EXCEEDED."""
+        event = self._event(entry)
+        calls = len(disc.steps_of(request.scheme)) * (request.scheme.strength.b + 1)
+        wall = calls * request.max_seconds_per_call + 600.0
+        limits = dataclasses.replace(self.limits, wall_seconds=wall,
+                                     cpu_seconds=max(self.limits.cpu_seconds, wall))
+        payload = {"draft_dir": self.drafts.path(draft.id), "home": self.home, "module": module,
+                   "testing": testing, "request": request}
+        problem = None
+        try:
+            info = self._run("discover", payload, limits, on_event=event)
+            if request.apply == "auto":
+                start = time.perf_counter()
+                stage = {"stage": "apply", "run_id": info.run_id}
+                try:
+                    disc.apply_run(self.drafts, draft.id, info.run_id, request.auto_selection,
+                                   request.name_prefix)
+                except Exception:
+                    event("stage.finished", {**stage, "status": "FAILED", "duration_ms": int(
+                        (time.perf_counter() - start) * 1000)})
+                    raise
+                event("stage.finished", {**stage, "status": "OK", "duration_ms": int(
+                    (time.perf_counter() - start) * 1000)})
+        except LimitExceeded as exc:
+            problem = convert.problem(exc)
+            if exc.kind == "WALL":
+                problem = problem.model_copy(update={
+                    "code": "DISCOVERY_BUDGET_EXCEEDED", "title": "Discovery budget exceeded"})
+        except Exception as exc:            # noqa: BLE001 - every failure becomes a job.error
+            problem = convert.problem(exc)
+        self._finish(entry, problem)

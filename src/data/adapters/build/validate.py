@@ -14,7 +14,7 @@ import shutil
 import tempfile
 import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
@@ -29,6 +29,7 @@ from ..utils.errors import SpecError
 
 STAGES = ("spec", "logic", "build", "conformance")
 LOW_SUPPORT = (0.01, 0.99)
+SPARSE = 0.5                      # LEARNED_FEATURE_SPARSE above this share of units without value
 LARGE_DESIGN_BYTES = 2 * 2 ** 30
 DENSE_LIMIT = 5_000_000           # FEATURE_EQUALS_BASELINE is skipped for larger designs
 Event = Callable[[str, Mapping[str, Any]], None]      # (event type, data)
@@ -43,7 +44,7 @@ class StageResult:
 
 @dataclass(frozen=True)
 class CheckResult:
-    check: str                      # CF-01 .. CF-07
+    check: str                      # CF-01 .. CF-08
     passed: bool
     detail: str
 
@@ -61,6 +62,7 @@ class FeatureSummary:
     role: str                       # covariate | hypothesis | stratum
     kind: str                       # the core Feature kind; CATEGORICAL for a stratum
     n_columns: int
+    dropped: Mapping[str, int] = field(default_factory=dict)   # learned: reason -> units
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,7 @@ class DatasetSummary:
     channels: tuple[str, ...]
     features: tuple[FeatureSummary, ...]
     catalog: tuple[tuple[str, tuple[str, ...]], ...]      # (name, components)
+    discovery_overlap: Mapping[str, Any] | None = None    # SpecAdapter.discovery_overlap
 
 
 @dataclass(frozen=True)
@@ -159,12 +162,28 @@ def warnings_of(spec: s.AdapterSpec, build: BuildResult,
             why.append(f"no unit dropped as {', '.join(missing)}")
         out.append(AdapterWarning("FIXTURE_TOO_SMALL", "the fixture has " + " and "
                                   .join(why)))
+    for d in spec.features:                     # discovery spec 5.4 and CF-09
+        if isinstance(d.source, s.Learned) and d.name in ds.hypotheses and n_units:
+            share = float(np.mean(ds.hypotheses[d.name].missing))
+            if share == 1:
+                out.append(AdapterWarning("FIXTURE_ALL_DROPPED", f"learned feature {d.name} has "
+                                          "no value for any fixture unit; the preview is "
+                                          "empty", d.name))
+            elif share > SPARSE:
+                out.append(AdapterWarning("LEARNED_FEATURE_SPARSE", f"learned feature {d.name} "
+                                          f"has no value for {share:.1%} of the units", d.name))
     return out
 
 
-def summary_of(build: BuildResult) -> DatasetSummary:
+def summary_of(build: BuildResult, adapter: SpecAdapter | None = None) -> DatasetSummary:
+    """The dataset summary of a build; with the adapter that built it, also the units without
+    a value per learned feature and the overlap with the applied discovery run (BA-4)."""
     ds = build.dataset
-    feats = [FeatureSummary(n, role, f.kind, f.n_columns)
+    ids = [u.id for u in ds.units]
+    dropped = {} if adapter is None else adapter.learned_dropped(
+        ids, {d.name: ds.hypotheses[d.name].missing for d in adapter.spec.features
+              if isinstance(d.source, s.Learned) and d.name in ds.hypotheses})
+    feats = [FeatureSummary(n, role, f.kind, f.n_columns, dropped.get(n, {}))
              for role, group in (("covariate", ds.covariates), ("hypothesis", ds.hypotheses))
              for n, f in group.items()]
     feats += [FeatureSummary(n, "stratum", "CATEGORICAL", int(max(
@@ -174,7 +193,9 @@ def summary_of(build: BuildResult) -> DatasetSummary:
                           n_positions=max((int(u.length) for u in ds.units), default=0),
                           replicates=tuple(r.id for r in ds.replicates),
                           channels=tuple(ds.channels), features=tuple(feats),
-                          catalog=tuple((h.name, tuple(h.components)) for h in build.catalog))
+                          catalog=tuple((h.name, tuple(h.components)) for h in build.catalog),
+                          discovery_overlap=None if adapter is None else
+                          adapter.discovery_overlap(ids))
 
 
 # --- Validation --------------------------------------------------------------------------------
@@ -264,5 +285,5 @@ def validate(draft_dir: str, *, name: str | None = None, version: str | None = N
         return ValidationResult(content_hash=content_hash, ok=ok, errors=tuple(errors),
                                 warnings=tuple(warnings), stages=tuple(stages),
                                 conformance=tuple(checks),
-                                dataset=None if build is None else summary_of(build),
+                                dataset=None if build is None else summary_of(build, adapter),
                                 qc=None if build is None else build.qc)

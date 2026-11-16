@@ -1,6 +1,9 @@
 // Reading adapter.yaml to navigate it, never to judge it (builder spec 5.3): the outline of its
-// parameters, features, catalog and Starlark functions, and where Starlark defines a function.
+// parameters, features, catalog and Starlark functions, the entries discovery owns, and where
+// Starlark defines a function.
 import { isMap, isScalar, isSeq, LineCounter, parseDocument, visit, type Node } from 'yaml';
+
+import { isOwned } from './discovery';
 
 /** A name in a file and its 1-based line. */
 export interface Located {
@@ -13,7 +16,14 @@ export interface Outline {
   features: Located[];
   catalog: Located[];
   functions: Located[]; // every starlark.function value
+  /** The features and catalog entries discovery writes (`isOwned`), with their lines. */
+  owned: Span[];
   error: { line: number; message: string } | null; // the first YAML syntax error
+}
+
+/** A named entry of a list and the 1-based lines it spans. */
+export interface Span extends Located {
+  end: number;
 }
 
 /**
@@ -39,9 +49,19 @@ export function outline(text: string): Outline {
   const params = top('params');
   const keys = isMap(params) ? params.items.map((pair) => named(pair.key)) : [];
   const nameOf = (item: unknown) => (isMap(item) ? named(item.get('name', true)) : null);
-  const list = (key: string) => {
+  const items = (key: string): unknown[] => {
     const seq = top(key);
-    return isSeq(seq) ? seq.items.map(nameOf) : [];
+    return isSeq(seq) ? seq.items : [];
+  };
+  const list = (key: string) => items(key).map(nameOf);
+  // An item's range ends after its last character, past the newline of a block mapping.
+  const spanOf = (item: unknown): Span | null => {
+    const located = nameOf(item);
+    if (located === null || !isMap(item) || item.range == null || !isOwned(item.toJSON())) {
+      return null;
+    }
+    const [start, end] = item.range;
+    return { ...located, end: lines.linePos(Math.max(start, end - 1)).line };
   };
 
   const functions: (Located | null)[] = [];
@@ -60,6 +80,9 @@ export function outline(text: string): Outline {
     features: keep(list('features')),
     catalog: keep(list('catalog')),
     functions: keep(functions),
+    owned: [...items('features'), ...items('catalog')]
+      .map(spanOf)
+      .filter((x): x is Span => x !== null && before(x)),
     error,
   };
 }

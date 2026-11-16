@@ -19,6 +19,7 @@ from ..load.repository import AdapterRepository, StoredRef
 from ..utils import spec as s
 from ..utils.definition import (HASH_FILE, MAX_DEFINITION_MB, SPEC_FILE, TOP_LEVEL,
                                 path_problems, read_definition, walk)
+from ..utils.discovered import check_definition
 from ..utils.errors import AdapterExists, DraftNotValidated, SpecError
 from .drafts import Draft, DraftRepository
 
@@ -28,10 +29,11 @@ MAX_ENTRIES = 1000
 def publish(draft_dir: str, home: str, name: str, version: str, *,
             reserved: Sequence[str] = ()) -> StoredRef:
     """Publish the definition in `draft_dir` as (name, version) under `home`. SpecError if its
-    layout or fast checks fail (a built-in name included, V-04) or adapter.yaml names another
-    (name, version); AdapterExists if that version is published."""
+    layout or fast checks fail (a built-in name included, V-04; applied discovery, V-10 ..
+    V-16) or adapter.yaml names another (name, version); AdapterExists if that version is
+    published."""
     definition = read_definition(draft_dir)
-    spec = s.check(definition.spec_text, logic_files=set(definition.logic), reserved=reserved)
+    spec = check_definition(definition, reserved=reserved)
     if (spec.name, spec.version) != (name, version):
         raise SpecError([f"adapter.yaml declares {spec.name} {spec.version}, not {name} "
                          f"{version}"])

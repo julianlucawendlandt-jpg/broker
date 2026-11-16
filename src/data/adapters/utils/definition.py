@@ -3,6 +3,8 @@
     adapter.yaml          the contract
     logic/*.star          Starlark modules named in adapter.yaml (optional)
     fixture/manifest.toml a small dataset for conformance, with its files
+    learned/<f>.json      learned features of the applied discovery run (optional, written by
+                          build.discover), and learned/_runs/<run>/units.u64 and run.json
     DEFINITION_HASH       written on publish
 
 Every path segment matches NAME_SEGMENT; no symlinks, no "..", no absolute paths; at most
@@ -14,19 +16,23 @@ import hashlib
 import os
 import re
 from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from core.types import FrozenMap
 
 from .errors import SpecError
-from .spec import LOGIC_FILE, MAX_SPEC_BYTES
+from .spec import LEARNED_FILE, LOGIC_FILE, MAX_SPEC_BYTES, RUN_ID
 
 SPEC_FILE = "adapter.yaml"
 LOGIC_DIR = "logic"
 FIXTURE_DIR = "fixture"
+LEARNED_DIR = "learned"
+RUNS_DIR = "learned/_runs"
+UNITS_FILE = "units.u64"
+RUN_FILE = "run.json"
 HASH_FILE = "DEFINITION_HASH"
 FIXTURE_MANIFEST = "manifest.toml"
-TOP_LEVEL = (SPEC_FILE, LOGIC_DIR, FIXTURE_DIR, HASH_FILE)
+TOP_LEVEL = (SPEC_FILE, LOGIC_DIR, FIXTURE_DIR, LEARNED_DIR, HASH_FILE)
 NAME_SEGMENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\Z")
 MAX_DEFINITION_MB = 50.0
 
@@ -37,8 +43,9 @@ class StoredDefinition:
     root: str                       # absolute path of the directory
     spec_text: str                  # adapter.yaml
     logic: Mapping                  # file name under logic/ -> text
-    definition_hash: str            # of adapter.yaml and logic/ as they are now
+    definition_hash: str            # of adapter.yaml, logic/ and learned/ as they are now
     recorded_hash: str | None       # DEFINITION_HASH, if written
+    learned: Mapping = field(default_factory=FrozenMap)  # "learned/..." -> bytes
 
     @property
     def fixture(self) -> str:
@@ -66,6 +73,22 @@ def walk(root: str) -> Iterator[tuple[str, str, bool]]:
             yield rel, path, os.path.islink(path) or os.path.isjunction(path)
 
 
+def _learned_problems(rel: str, is_dir: bool) -> list[str]:
+    """Why a path under learned/ is not one of: learned/<feature>.json, learned/_runs/<run>/
+    holding units.u64 and run.json."""
+    if is_dir:
+        parts = rel.split("/")
+        ok = rel in (LEARNED_DIR, RUNS_DIR) or (len(parts) == 3 and rel.startswith(RUNS_DIR + "/")
+                                               and RUN_ID.match(parts[2]) is not None)
+    else:
+        parts = rel.split("/")
+        ok = LEARNED_FILE.match(rel) is not None or (
+            len(parts) == 4 and rel.startswith(RUNS_DIR + "/") and RUN_ID.match(parts[2])
+            is not None and parts[3] in (UNITS_FILE, RUN_FILE))
+    return [] if ok else [f"{rel!r}: learned/ holds only <feature>.json and "
+                          f"_runs/<run id>/{UNITS_FILE}, {RUN_FILE}"]
+
+
 def layout_problems(root: str, max_mb: float = MAX_DEFINITION_MB) -> list[str]:
     """Every way the directory breaks the layout rules (empty if none)."""
     problems: list[str] = []
@@ -79,9 +102,11 @@ def layout_problems(root: str, max_mb: float = MAX_DEFINITION_MB) -> list[str]:
         if top not in TOP_LEVEL:
             problems.append(f"{rel!r} is not part of a definition (allowed: "
                             f"{', '.join(TOP_LEVEL)})")
+        if top == LEARNED_DIR:
+            problems += _learned_problems(rel, os.path.isdir(path))
         if os.path.isdir(path):
-            if top != FIXTURE_DIR and rel not in (LOGIC_DIR, FIXTURE_DIR):
-                problems.append(f"{rel!r}: only fixture/ may hold directories")
+            if top not in (FIXTURE_DIR, LEARNED_DIR) and rel != LOGIC_DIR:
+                problems.append(f"{rel!r}: only fixture/ and learned/ may hold directories")
             continue
         size = os.path.getsize(path)
         total += size
@@ -111,13 +136,30 @@ def hash_files(files: Sequence[tuple[str, bytes]]) -> str:
     return h.hexdigest()
 
 
+def _learned_files(root: str) -> list[tuple[str, bytes]]:
+    """(relative path, bytes) of every file under learned/."""
+    folder = os.path.join(root, LEARNED_DIR)
+    if not os.path.isdir(folder):
+        return []
+    return [(f"{LEARNED_DIR}/{rel}", _read(path)) for rel, path, link in walk(folder)
+            if not link and os.path.isfile(path)]
+
+
+def _hashed(rel: str) -> bool:
+    """Whether a learned/ file enters the definition hash: the learned feature files and the
+    run's units (its run.json records how the run went, not what a build computes)."""
+    return LEARNED_FILE.match(rel) is not None or rel.endswith("/" + UNITS_FILE)
+
+
 def _hashed_files(root: str) -> list[tuple[str, bytes]]:
-    """(relative path, bytes) of adapter.yaml and every logic/*.star."""
+    """(relative path, bytes) of adapter.yaml, every logic/*.star and the hashed learned/
+    files."""
     names = [SPEC_FILE]
     logic = os.path.join(root, LOGIC_DIR)
     if os.path.isdir(logic):
         names += [f"{LOGIC_DIR}/{n}" for n in sorted(os.listdir(logic)) if n.endswith(".star")]
-    return [(rel, _read(os.path.join(root, *rel.split("/")))) for rel in names]
+    texts = [(rel, _read(os.path.join(root, *rel.split("/")))) for rel in names]
+    return texts + [(rel, data) for rel, data in _learned_files(root) if _hashed(rel)]
 
 
 def tree_hash(root: str) -> str:
@@ -133,8 +175,8 @@ def _read(path: str) -> bytes:
 
 
 def definition_hash(root: str) -> str:
-    """The hash of a definition: adapter.yaml and logic/*.star; the fixture is excluded, it
-    does not affect builds."""
+    """The hash of a definition: adapter.yaml, logic/*.star, learned/*.json and the learned
+    unit sets; the fixture is excluded, it does not affect builds."""
     return hash_files(_hashed_files(root))
 
 
@@ -150,6 +192,8 @@ def read_definition(root: str, max_mb: float = MAX_DEFINITION_MB) -> StoredDefin
     files = _hashed_files(root)
     texts = {}
     for rel, data in files:
+        if rel.startswith(LEARNED_DIR + "/"):
+            continue
         try:
             texts[rel] = data.decode("utf-8")
         except UnicodeDecodeError:
@@ -163,4 +207,5 @@ def read_definition(root: str, max_mb: float = MAX_DEFINITION_MB) -> StoredDefin
     logic = {rel.removeprefix(LOGIC_DIR + "/"): text for rel, text in texts.items()
              if rel != SPEC_FILE}
     return StoredDefinition(root=root, spec_text=texts[SPEC_FILE], logic=FrozenMap(logic),
-                            definition_hash=hash_files(files), recorded_hash=recorded)
+                            definition_hash=hash_files(files), recorded_hash=recorded,
+                            learned=FrozenMap(dict(_learned_files(root))))

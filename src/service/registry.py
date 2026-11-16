@@ -87,7 +87,7 @@ class RunEntry:
 class JobEntry:
     """A builder job (adapter builder spec section 8.3)."""
     id: str
-    kind: str                           # "validate"
+    kind: str                           # "validate" or "discover"
     draft: str
     status: str = "QUEUED"
     events: EventLog = field(default_factory=EventLog)

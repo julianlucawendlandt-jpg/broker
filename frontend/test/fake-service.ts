@@ -1,13 +1,18 @@
-// FakeAnalysisService: the port in memory (spec 4.6, builder spec 4.4). It behaves like the API
-// on TinyRibo and on the stored MPRA test adapter: fixtures are its responses, and a run or a
-// validation job advances only when a test calls `advance` or `advanceJob`.
+// FakeAnalysisService: the port in memory (spec 4.6, builder spec 4.4, discovery spec 10.1). It
+// behaves like the API on TinyRibo, on the stored MPRA test adapter and on the discovery demo
+// draft: fixtures are its responses, and a run, a validation or a discovery job advances only
+// when a test calls `advance` or `advanceJob`.
 import {
   ApiError,
   type AdapterInfo,
   type AnalysisService,
+  type ApplyDiscovery,
   type AnalysisSettings,
   type CreateDraft,
   type Dataset,
+  type DiscoveryModuleInfo,
+  type DiscoveryRequest,
+  type DiscoveryState,
   type DraftInfo,
   type JobEvent,
   type JobStatus,
@@ -15,6 +20,7 @@ import {
   type OnProgress,
   type Problem,
   type Run,
+  type RunDetail,
   type RunEvent,
   type Subscription,
   type TableInfo,
@@ -24,8 +30,10 @@ import {
   type ValidationReport,
   type Verdict,
 } from '../src/api/service';
+import { selectionValid } from '../src/domain/discovery';
 import { stableJson } from '../src/domain/settings';
 import { builder, type DraftTexts } from './tiny-builder';
+import { discovery } from './tiny-discovery';
 import { copy, tiny } from './tiny-ribo';
 
 export type Method = Exclude<
@@ -51,16 +59,18 @@ interface DraftState {
   texts: Map<string, string>;
   report: ValidationReport | null;
   fastProblems: Problem[]; // what the next write returns in DraftInfo.problems
+  runs: RunDetail[]; // its discovery runs, newest first
+  beforeApply: string | null; // adapter.yaml before a run was applied: what clearing restores
 }
 
-/** A validation job: the draft and content it validates, its events sent and to come. */
+/** A job: the draft and content it works on, its events sent and to come, what it ends with. */
 interface Job {
   draftId: string;
   contentHash: string;
   status: JobStatus;
   sent: JobEvent[];
   pending: JobEvent[];
-  report: ValidationReport;
+  end: { kind: 'validate'; report: ValidationReport } | { kind: 'discover'; run: RunDetail };
 }
 
 const BASE = '/api/v1';
@@ -96,6 +106,8 @@ export class FakeAnalysisService implements AnalysisService {
   private readonly stored: { info: AdapterInfo; texts: DraftTexts }[] = [];
   private nextLog: RunEvent[] = tiny.events;
   private nextJob = { events: builder.jobPassed, report: builder.reportPassed };
+  private discoveryModules: DiscoveryModuleInfo[] = copy(discovery.modules);
+  private nextDiscovery = { events: discovery.jobReview, run: discovery.runDetail };
   private serial = 100;
   private writes = 0;
 
@@ -126,6 +138,13 @@ export class FakeAnalysisService implements AnalysisService {
   static tinyBuilder(): FakeAnalysisService {
     const fake = FakeAnalysisService.tinyRibo();
     fake.addDraft(builder.draft, builder.files);
+    return fake;
+  }
+
+  /** As tinyRibo, with the discovery demo draft: its discovery data uploaded, no run. */
+  static discoveryDemo(): FakeAnalysisService {
+    const fake = FakeAnalysisService.tinyRibo();
+    fake.addDraft(discovery.draftData, { [SPEC_FILE]: discovery.spec });
     return fake;
   }
 
@@ -188,6 +207,8 @@ export class FakeAnalysisService implements AnalysisService {
       texts: new Map(Object.entries(texts)),
       report: null,
       fastProblems: copy(info.problems),
+      runs: [],
+      beforeApply: null,
     });
   }
 
@@ -204,6 +225,31 @@ export class FakeAnalysisService implements AnalysisService {
   /** The events and the report of the next validation job (default: the passing MPRA log). */
   scriptNextJob(events: JobEvent[], report: ValidationReport): void {
     this.nextJob = { events, report };
+  }
+
+  /** The discovery modules the service offers (default: the test doubles). */
+  setDiscoveryModules(modules: DiscoveryModuleInfo[]): void {
+    this.discoveryModules = copy(modules);
+  }
+
+  /**
+   * The run the next discovery job makes (default: the demo's review run of test_fixed) and its
+   * events (default: the demo's, with the run's id); it joins the draft's runs once it succeeds.
+   */
+  scriptDiscoveryRun(run: RunDetail, events: JobEvent[] = discovery.jobReview): void {
+    const withId = events.map((e) =>
+      e.type === 'stage.finished' && e.data.run_id
+        ? { ...e, data: { ...e.data, run_id: run.run_id } }
+        : e,
+    );
+    this.nextDiscovery = { events: withId, run };
+  }
+
+  /** The draft's data stages changed: every run and the applied one are stale. */
+  makeDiscoveryStale(draftId: string): void {
+    const draft = this.draftState(draftId);
+    for (const run of draft.runs) run.stale = true;
+    if (draft.info.discovery !== null) draft.info.discovery.stale = true;
   }
 
   /** Send the next `n` events of a job; the terminal status stores its report with the draft. */
@@ -481,19 +527,8 @@ export class FakeAnalysisService implements AnalysisService {
     if (busy !== null) {
       throw problem(409, 'CONFLICT', `draft '${id}' has a running job '${busy.job_id}'`);
     }
-    const jobId = this.newId('job_');
-    const job: Job = {
-      draftId: id,
-      contentHash: draft.info.content_hash,
-      status: 'QUEUED',
-      sent: [],
-      pending: copy(this.nextJob.events),
-      report: copy(this.nextJob.report),
-    };
-    this.jobs.set(jobId, job);
-    draft.info.active_job = { job_id: jobId };
-    this.advanceJob(jobId, 1);
-    return { job_id: jobId };
+    const end = { kind: 'validate' as const, report: copy(this.nextJob.report) };
+    return this.startJob(draft, id, this.nextJob.events, end);
   }
 
   async getValidation(id: string) {
@@ -531,6 +566,100 @@ export class FakeAnalysisService implements AnalysisService {
     const published = { ...copy(builder.published), name: info.name, version: info.version };
     this.addStored(published, Object.fromEntries(texts));
     return copy(published);
+  }
+
+  // --- The port: feature discovery ------------------------------------------------------------
+
+  async listDiscoveryModules() {
+    this.enter('listDiscoveryModules');
+    return copy(this.discoveryModules);
+  }
+
+  async putDiscoveryData(id: string, files: UploadFile[], onProgress?: OnProgress) {
+    this.enter('putDiscoveryData', id, files);
+    const draft = this.idle(id);
+    receive(files, onProgress);
+    const bytes = files.reduce((n, f) => n + f.file.size, 0);
+    draft.info.discovery_data = { sha256: `sha_${this.serial}`, n_files: files.length, bytes };
+    return copy(draft.info);
+  }
+
+  async deleteDiscoveryData(id: string) {
+    this.enter('deleteDiscoveryData', id);
+    const draft = this.idle(id);
+    draft.info.discovery_data = null;
+    return copy(draft.info);
+  }
+
+  /** Starts the scripted discovery job: its first event (job.status RUNNING) is sent at once. */
+  async startDiscovery(id: string, request: DiscoveryRequest) {
+    this.enter('startDiscovery', id, request);
+    const draft = this.idle(id);
+    const info = this.discoveryModules.find((m) => m.name === request.module);
+    if (info === undefined) {
+      throw problem(404, 'DISCOVERY_MODULE_UNKNOWN', `no discovery module '${request.module}'`);
+    }
+    const scheme = request.scheme.type;
+    if (scheme === 'insample' || !info.allowed_schemes.includes(scheme)) {
+      throw problem(422, 'SCHEME_NOT_ALLOWED', `${info.name} cannot run the scheme ${scheme}`);
+    }
+    if (draft.info.discovery_data === null) {
+      throw problem(409, 'DISCOVERY_DATA_MISSING', `draft '${id}' has no discovery data`);
+    }
+    const end = { kind: 'discover' as const, run: copy(this.nextDiscovery.run) };
+    return this.startJob(draft, id, this.nextDiscovery.events, end);
+  }
+
+  async getDiscovery(id: string): Promise<DiscoveryState> {
+    this.enter('getDiscovery', id);
+    const { info, runs } = this.draftState(id);
+    return copy({
+      data: info.discovery_data,
+      applied: info.discovery,
+      runs: runs.map((r) => ({
+        run_id: r.run_id,
+        module: r.module,
+        stop: r.consumption.stop,
+        consumption: r.consumption,
+        n_candidates: r.candidates.filter((c) => c.status !== 'DROPPED').length,
+        n_strong: r.candidates.filter((c) => c.status === 'STRONG').length,
+        applied: r.applied,
+        stale: r.stale,
+      })),
+    });
+  }
+
+  async getDiscoveryRun(id: string, runId: string) {
+    this.enter('getDiscoveryRun', id, runId);
+    return copy(this.runOf(this.draftState(id), runId));
+  }
+
+  /**
+   * Applies a run's selection as the server decides it (selectionValid); adapter.yaml becomes
+   * the demo's text with every STRONG candidate of its run applied, whatever the selection.
+   */
+  async applyDiscoveryRun(id: string, runId: string, body: ApplyDiscovery) {
+    this.enter('applyDiscoveryRun', id, runId, body);
+    const draft = this.idle(id);
+    const run = this.runOf(draft, runId);
+    if (run.stale) throw problem(409, 'RUN_STALE', `run '${runId}' read data stages that changed`);
+    const check = selectionValid(run.candidates, body.selection);
+    if (!check.ok) throw problem(422, 'CANDIDATE_UNKNOWN', check.reason);
+    draft.beforeApply ??= draft.texts.get(SPEC_FILE) ?? '';
+    draft.texts.set(SPEC_FILE, discovery.filesApplied[SPEC_FILE] ?? '');
+    for (const r of draft.runs) r.applied = r.run_id === runId;
+    draft.info.discovery = { run: runId, applied_keys: check.keys, stale: false };
+    return this.written(draft);
+  }
+
+  async clearDiscovery(id: string) {
+    this.enter('clearDiscovery', id);
+    const draft = this.idle(id);
+    if (draft.beforeApply !== null) draft.texts.set(SPEC_FILE, draft.beforeApply);
+    draft.beforeApply = null;
+    for (const r of draft.runs) r.applied = false;
+    draft.info.discovery = null;
+    return this.written(draft);
   }
 
   subscribeJobEvents(
@@ -618,6 +747,39 @@ export class FakeAnalysisService implements AnalysisService {
     return draft;
   }
 
+  /** The draft, refused with JOB_ACTIVE while a job runs on it (the discovery endpoints). */
+  private idle(id: string): DraftState {
+    const draft = this.draftState(id);
+    const busy = draft.info.active_job;
+    if (busy !== null) {
+      throw problem(409, 'JOB_ACTIVE', `draft '${id}' has a running job '${busy.job_id}'`);
+    }
+    return draft;
+  }
+
+  private runOf(draft: DraftState, runId: string): RunDetail {
+    const run = draft.runs.find((r) => r.run_id === runId);
+    if (run === undefined) throw problem(404, 'RUN_NOT_FOUND', `no run '${runId}'`);
+    return run;
+  }
+
+  /** A new job of the draft with these events to come; its first event is sent at once. */
+  private startJob(draft: DraftState, draftId: string, events: JobEvent[], end: Job['end']) {
+    const jobId = this.newId('job_');
+    this.jobs.set(jobId, {
+      draftId,
+      contentHash: draft.info.content_hash,
+      status: 'QUEUED',
+      sent: [],
+      pending: copy(events),
+      end,
+    });
+    const ref = { job_id: jobId, kind: end.kind };
+    draft.info.active_job = ref;
+    this.advanceJob(jobId, 1);
+    return copy(ref);
+  }
+
   private job(id: string): Job {
     const job = this.jobs.get(id);
     if (job === undefined) throw new Error(`no job ${id}`);
@@ -654,14 +816,20 @@ export class FakeAnalysisService implements AnalysisService {
     const ended = event.type === 'job.status' && TERMINAL.has(event.data.status);
     const draft = this.drafts.get(job.draftId);
     if (ended && draft !== undefined) {
-      draft.report = { ...job.report, content_hash: job.contentHash };
       draft.info.active_job = null;
-      draft.info.last_validation = {
-        job_id: jobId,
-        content_hash: job.contentHash,
-        ok: draft.report.ok,
-        finished_at: builder.draftValidated.last_validation?.finished_at ?? '',
-      };
+      const { end } = job;
+      if (end.kind === 'validate') {
+        draft.report = { ...end.report, content_hash: job.contentHash };
+        draft.info.last_validation = {
+          job_id: jobId,
+          content_hash: job.contentHash,
+          ok: draft.report.ok,
+          finished_at: builder.draftValidated.last_validation?.finished_at ?? '',
+        };
+      } else if (job.status === 'SUCCEEDED') {
+        const run = { ...end.run, applied: false, stale: false };
+        draft.runs = [run, ...draft.runs.filter((r) => r.run_id !== run.run_id)];
+      }
     }
     job.sent.push(event);
     const subscribers = this.jobSubscribers.get(jobId) ?? new Set<Subscriber<JobEvent>>();

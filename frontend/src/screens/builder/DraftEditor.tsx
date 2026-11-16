@@ -1,6 +1,7 @@
 // /drafts/:id (builder spec 7.5): the files, the editor of the open file, and the Checks,
-// Validation and Preview panels of one draft. `?file=` opens a file (default adapter.yaml),
-// `?panel=` a side panel.
+// Validation, Preview and Discovery panels of one draft. `?file=` opens a file (default
+// adapter.yaml), `?panel=` a side panel, `?hypotheses=` the hypotheses mode (discovery spec
+// 10.3; default both).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Navigate,
@@ -13,6 +14,7 @@ import {
 
 import type { DraftInfo, Problem, SourceLocation } from '../../api/service';
 import { outline } from '../../domain/adapterYaml';
+import { isHypothesesMode, OWNED_TEXT, type HypothesesMode } from '../../domain/discovery';
 import { fileGroups, isEditable, SPEC_FILE } from '../../domain/drafts';
 import type { BufferStatus } from '../../domain/editorBuffer';
 import { isJobTerminal } from '../../domain/jobProgress';
@@ -32,29 +34,31 @@ import { ProblemPanel } from '../../ui/ProblemPanel';
 import { Tabs } from '../../ui/Tabs';
 import { draftPath, LoadFailure } from '../common';
 import { ChecksPanel } from './ChecksPanel';
+import { DiscoveryPanel, StaleBanner } from './DiscoveryPanel';
 import { FilePanel } from './FilePanel';
 import { Outline } from './Outline';
 import { PreviewPanel } from './PreviewPanel';
 import { PublishBar } from './PublishBar';
 import { ValidationPanel } from './ValidationPanel';
 
-type Panel = 'checks' | 'validation' | 'preview';
+type Panel = 'checks' | 'validation' | 'preview' | 'discovery';
 
 const PANELS: readonly { id: Panel; title: string }[] = [
   { id: 'checks', title: 'Checks' },
   { id: 'validation', title: 'Validation' },
   { id: 'preview', title: 'Preview' },
+  { id: 'discovery', title: 'Discovery' },
 ];
 
-function isPanel(value: string | null): value is Panel {
-  return PANELS.some((p) => p.id === value);
-}
+/** The panels of a hypotheses mode: Manual hides the Discovery panel. */
+const panelsOf = (mode: HypothesesMode) =>
+  mode === 'manual' ? PANELS.filter((p) => p.id !== 'discovery') : PANELS;
 
 /** Statuses whose text the server may not have. */
 const UNSAVED: ReadonlySet<BufferStatus> = new Set(['UNSAVED', 'SAVING', 'ERROR']);
 
 export const LEAVE_TITLE = 'Leave with unsaved changes?';
-export const ALREADY_RUNNING = 'A validation is already running.';
+export const ALREADY_RUNNING = 'A validation or discovery job is already running.';
 
 /** The lines of the open file that problems point at. */
 function markersOf(path: string, problems: readonly Problem[]): Marker[] {
@@ -78,12 +82,16 @@ export function DraftEditor() {
 function Editor({ draft, path }: { draft: DraftInfo; path: string }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const requested = params.get('panel');
-  const panel: Panel = isPanel(requested) ? requested : 'checks';
+  const requestedMode = params.get('hypotheses');
+  const mode: HypothesesMode = isHypothesesMode(requestedMode) ? requestedMode : 'both';
+  const panels = panelsOf(mode);
+  const panel = panels.find((p) => p.id === params.get('panel'))?.id ?? 'checks';
   const buffer = useEditorBuffer(draft.id, path);
   const validation = useValidation(draft.id);
   const validate = useValidateDraft(draft.id);
-  const jobId = draft.active_job?.job_id ?? validate.data?.job_id ?? null;
+  // The validation followed here; a discovery job's progress shows in its panel.
+  const active = draft.active_job;
+  const jobId = active?.kind === 'validate' ? active.job_id : (validate.data?.job_id ?? null);
   const progress = useJobProgress(draft.id, jobId);
   const [jump, setJump] = useState<(Jump & { path: string }) | null>(null);
   const { flush } = buffer;
@@ -164,6 +172,14 @@ function Editor({ draft, path }: { draft: DraftInfo; path: string }) {
     () => markersOf(path, [...draft.problems, ...(report?.problems ?? [])]),
     [path, draft.problems, report],
   );
+  // Discovered entries of adapter.yaml cannot be typed in.
+  const locked = useMemo(
+    () =>
+      path === SPEC_FILE
+        ? specOutline.owned.map(({ line, end }) => ({ line, end, title: OWNED_TEXT }))
+        : [],
+    [path, specOutline],
+  );
 
   // Leaving with unsaved text asks first: a route change here, closing the tab in the browser.
   const leaving = useRef(false);
@@ -205,6 +221,9 @@ function Editor({ draft, path }: { draft: DraftInfo; path: string }) {
           <ProblemPanel error={validate.error} />
         )
       ) : null}
+      {draft.discovery?.stale === true ? (
+        <StaleBanner draft={draft} onRerun={() => setParam('panel', 'discovery')} />
+      ) : null}
       <div className="builder">
         <div className="builder-files">
           <FilePanel
@@ -220,6 +239,8 @@ function Editor({ draft, path }: { draft: DraftInfo; path: string }) {
           <Outline
             outline={specOutline}
             logic={texts.filter((f) => f.path !== SPEC_FILE)}
+            mode={mode}
+            onMode={(next) => setParam('hypotheses', next)}
             onGo={(target, line) => void open(target, line)}
           />
         </div>
@@ -237,6 +258,7 @@ function Editor({ draft, path }: { draft: DraftInfo; path: string }) {
               onChange={buffer.edit}
               onSave={save}
               markers={markers}
+              locked={locked}
               jump={jump?.path === path ? jump : null}
             />
           )}
@@ -247,11 +269,11 @@ function Editor({ draft, path }: { draft: DraftInfo; path: string }) {
         <section className="builder-side" aria-label="Draft panels">
           <Tabs
             label="Draft panels"
-            tabs={PANELS}
+            tabs={panels}
             selected={panel}
             onSelect={(next) => setParam('panel', next)}
           />
-          <div role="tabpanel" aria-label={PANELS.find((p) => p.id === panel)?.title}>
+          <div role="tabpanel" aria-label={panels.find((p) => p.id === panel)?.title}>
             {panel === 'checks' ? (
               <ChecksPanel problems={draft.problems} unsaved={unsaved} onLocation={goTo} />
             ) : null}
@@ -261,6 +283,7 @@ function Editor({ draft, path }: { draft: DraftInfo; path: string }) {
             {panel === 'preview' ? (
               <PreviewPanel draft={draft} features={features} flush={flush} onLocation={goTo} />
             ) : null}
+            {panel === 'discovery' ? <DiscoveryPanel draft={draft} onLocation={goTo} /> : null}
           </div>
         </section>
       </div>

@@ -1,4 +1,5 @@
-// A validation job's progress, folded from its events (builder spec 5.4).
+// A builder job's progress, folded from its events (builder spec 5.4): a validation job's four
+// stages, or a discovery job's stages as they finish (docs/DISCOVERY_SPEC_CHANGES.md).
 import type {
   JobEvent,
   JobStatus,
@@ -13,16 +14,19 @@ export const STAGES: readonly Stage[] = ['spec', 'logic', 'build', 'conformance'
 export type StageStatus = 'WAITING' | 'RUNNING' | StageResult;
 
 export interface StageRow {
-  stage: Stage;
+  /** A validation's Stage, or a discovery job's: check, build_data, run_id, step_0 .., write, apply. */
+  stage: string;
   status: StageStatus;
   durationMs: number | null;
 }
 
 export interface JobProgress {
   status: JobStatus;
-  stages: StageRow[]; // always the four STAGES, in order
+  stages: StageRow[]; // validation: the four STAGES, in order; discovery: those finished
   checks: { check: string; passed: boolean }[]; // in arrival order
   error: Problem | null;
+  /** Stages are listed as they finish (a discovery job; its steps are known only then). */
+  open: boolean;
 }
 
 export function isJobTerminal(status: JobStatus): boolean {
@@ -35,7 +39,13 @@ export function beforeJobEvents(): JobProgress {
     stages: STAGES.map((stage) => ({ stage, status: 'WAITING', durationMs: null })),
     checks: [],
     error: null,
+    open: false,
   };
+}
+
+/** Before a discovery job's events: no stage yet. */
+export function beforeDiscoveryEvents(): JobProgress {
+  return { status: 'QUEUED', stages: [], checks: [], error: null, open: true };
 }
 
 /** The first WAITING stage RUNNING, unless one already runs. */
@@ -48,7 +58,8 @@ function startNext(stages: StageRow[]): StageRow[] {
 /**
  * The progress after one event; `p` is not changed. RUNNING starts the first stage; each
  * finished stage starts the next; at the terminal status a stage still running ends FAILED
- * (or SKIPPED when the job was cancelled). An event for an unknown stage changes nothing.
+ * (or SKIPPED when the job was cancelled). An event for an unknown stage changes nothing,
+ * unless the progress is open: then the stage is added as it finished.
  */
 export function applyJobEvent(p: JobProgress, e: JobEvent): JobProgress {
   switch (e.type) {
@@ -64,7 +75,9 @@ export function applyJobEvent(p: JobProgress, e: JobEvent): JobProgress {
     }
     case 'stage.finished': {
       const { stage, status, duration_ms: durationMs } = e.data;
-      if (!p.stages.some((s) => s.stage === stage)) return p;
+      if (!p.stages.some((s) => s.stage === stage)) {
+        return p.open ? { ...p, stages: [...p.stages, { stage, status, durationMs }] } : p;
+      }
       const stages = p.stages.map((s) => (s.stage === stage ? { stage, status, durationMs } : s));
       return { ...p, stages: startNext(stages) };
     }

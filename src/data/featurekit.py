@@ -83,12 +83,13 @@ def crossed(codes: Sequence[np.ndarray], n_codes: int, n_positions: int,
 
 
 def by_fraction(values: Sequence[float], n_positions: int, unit_ids: Sequence[str],
-                standardise: bool = True) -> Feature:
+                standardise: bool = True, *, missing: bool = False) -> Feature:
     """A continuous unit-level property (standardised over the units unless `standardise` is
-    False) as CONTINUOUS(P): row f holds the value in column f."""
+    False) as CONTINUOUS(P): row f holds the value in column f. With `missing` (and no
+    standardisation), a NaN value makes the unit NaN everywhere: a unit without a value."""
     v = np.asarray(values, dtype=np.float64)
     z = standardize([v])[0][0] if standardise else v
-    return continuous([x * np.eye(n_positions) for x in z], unit_ids)
+    return continuous([x * np.eye(n_positions) for x in z], unit_ids, missing=missing)
 
 
 def _name(unit_ids: Sequence[str] | None, k: int) -> str:
@@ -138,12 +139,15 @@ def binary(per_unit: Sequence[Any], unit_ids: Sequence[str] | None = None) -> Fe
     return Feature(kind="BINARY", values=tuple(np.asarray(v).astype(np.int64) for v in per_unit))
 
 
-def continuous(per_unit: Sequence[Any], unit_ids: Sequence[str] | None = None) -> Feature:
+def continuous(per_unit: Sequence[Any], unit_ids: Sequence[str] | None = None, *,
+               missing: bool = False) -> Feature:
     """CONTINUOUS Feature from one (L, k) float array per unit; ContractViolation for NaN or
-    infinite values."""
+    infinite values, except, with `missing`, a unit that is NaN everywhere (a unit without a
+    value, discovery spec 5.4)."""
     arrays = [np.asarray(v, dtype=np.float64) for v in per_unit]
     problems = [f"continuous: {_name(unit_ids, k)} holds NaN or infinite values"
-                for k, a in enumerate(arrays) if not np.all(np.isfinite(a))]
+                for k, a in enumerate(arrays) if not np.all(np.isfinite(a))
+                and not (missing and np.all(np.isnan(a)))]
     if problems:
         raise ContractViolation(problems)
     return Feature(kind="CONTINUOUS", values=tuple(arrays))

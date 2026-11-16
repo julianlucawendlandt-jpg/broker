@@ -8,7 +8,7 @@ infinity nor NaN); `null` means absent.
 from __future__ import annotations
 
 import os
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, field_validator
 
@@ -24,7 +24,13 @@ ErrorCode = Literal[
     # the adapter builder (docs/ADAPTER_BUILDER_SPEC_CHANGES.md)
     "SPEC_INVALID", "STARLARK_SYNTAX", "STARLARK_LOAD_FORBIDDEN", "STARLARK_RUNTIME",
     "STARLARK_TYPE", "STARLARK_CONTRACT", "LIMIT_EXCEEDED", "WORKER_FAILED", "ADAPTER_EXISTS",
-    "DRAFT_NOT_VALIDATED", "DEFINITION_MODIFIED"]
+    "DRAFT_NOT_VALIDATED", "DEFINITION_MODIFIED",
+    # feature discovery (docs/DISCOVERY_SPEC_CHANGES.md)
+    "DISCOVERY_MODULE_UNKNOWN", "PARAMS_INVALID", "SCHEME_NOT_ALLOWED", "SCHEME_NOT_CERTIFIED",
+    "DISCOVERY_DATA_MISSING", "DATA_STAGES_INVALID", "JOB_ACTIVE", "RUN_NOT_FOUND", "RUN_STALE",
+    "CANDIDATE_UNKNOWN", "FEATURE_NAME_CLASH", "YAML_NOT_EDITABLE", "FILE_OWNED_BY_DISCOVERY",
+    "PAYLOAD_TOO_LARGE", "DISCOVERY_MODULE_CONTRACT_VIOLATION", "DISCOVERY_MODULE_FAILED",
+    "DISCOVERY_BUDGET_EXCEEDED"]
 JobStatus = RunStatus
 
 # The core's codes (core.verdict, core.planner), as named schemas: a generated client gets one
@@ -126,7 +132,8 @@ class Warning(Model):
     """A finding that never blocks (adapter builder spec section 9.2)."""
     code: Literal["FEATURE_CONSTANT_WITHIN_UNITS", "FEATURE_EQUALS_BASELINE", "LOW_SUPPORT",
                   "SINGLETON_GROUPS", "LARGE_DESIGN", "FIXTURE_TOO_SMALL",
-                  "ADAPTER_VERSION_NOT_PINNED"]
+                  "ADAPTER_VERSION_NOT_PINNED", "LEARNED_FEATURE_SPARSE",
+                  "FIXTURE_ALL_DROPPED"]
     message: str
     feature: str | None
 
@@ -346,6 +353,7 @@ class ValidationSummary(Model):
 
 class JobRef(Model):
     job_id: str
+    kind: Literal["validate", "discover"]    # docs/DISCOVERY_SPEC_CHANGES.md
 
 
 class DraftInfo(Model):
@@ -358,8 +366,161 @@ class DraftInfo(Model):
     files: list[FileInfo]
     content_hash: str                    # of every file; a publish needs a passed validation
     last_validation: ValidationSummary | None   # of exactly this content
-    problems: list[Problem]              # layout and fast checks (V-01 .. V-05) of the files
-    active_job: JobRef | None            # the validation job running now (AC-46)
+    problems: list[Problem]              # layout and fast checks (V-01 .. V-05, V-10 .. V-16)
+    active_job: JobRef | None            # the validation or discovery job running now (AC-46)
+    discovery_data: DiscoveryDataInfo | None     # the attached discovery data (BA-5)
+    discovery: AppliedDiscovery | None           # the applied discovery run (BA-5)
+
+
+# --- Feature discovery (docs/DISCOVERY_SPEC_CHANGES.md) ----------------------------------------
+
+SchemeType = Literal["adaptive", "blind", "insample"]
+StopReason = Literal["SATURATED", "CAP", "EMPTY"]
+
+
+class ModuleRef(Model):
+    name: str
+    version: str
+
+
+class DiscoveryModuleInfo(Model):
+    name: str
+    version: str
+    uses_profiles: bool                  # false: never sees profiles, so it may run blind
+    artifact_kinds: list[str]
+    params_schema: dict[str, Json]       # the JSON Schema subset the params form is built from
+    defaults: dict[str, Json]
+    description: str
+    certified_schemes: list[str]
+    allowed_schemes: list[str]           # adaptive, blind unless uses_profiles, the certified
+
+
+class StrengthSpec(Model):
+    method: Literal["stability"] = "stability"
+    b: int = 10                          # subsamples per step, 5 .. 50
+    subsample: float = 0.5               # share of the consumed prefix, 0.3 .. 0.8
+    threshold: float = 0.8               # STRONG at or above, 0.5 .. 1.0
+
+
+class SchemeRequest(Model):
+    type: SchemeType                     # insample is refused (calibration only)
+    seed: int                            # 0 .. 2**31 - 1
+    cap: float = 0.5                     # max consumed share of the units, 0.05 .. 0.8
+    schedule: list[float] = [0.05, 0.1, 0.2, 0.4]       # cap appended if missing
+    strength: StrengthSpec = StrengthSpec()
+    saturation_tol: float = 0.05         # 0 .. 0.2
+
+
+class SelectKeys(Model):
+    kind: Literal["keys"]
+    keys: list[str]
+
+
+class SelectTopN(Model):
+    kind: Literal["top_n"]
+    n: int
+    include_weak: bool = False
+
+
+class SelectAllStrong(Model):
+    kind: Literal["all_strong"]
+    include_weak: bool = False
+
+
+Selection = Annotated[SelectKeys | SelectTopN | SelectAllStrong, Field(discriminator="kind")]
+
+
+class DiscoveryRequest(Model):
+    """Ranges are checked by the data module (PARAMS_INVALID, every problem at once)."""
+    module: str
+    params: dict[str, Json] = {}         # merged over the module's defaults
+    scheme: SchemeRequest
+    max_candidates: int = 200            # 1 .. 2000
+    max_seconds_per_call: float = 600.0
+    apply: Literal["review", "auto"] = "review"
+    auto_selection: Selection | None = None      # required with apply auto
+    name_prefix: str = "disc_"
+    sequence_field: str | None = None    # the unit field of the sequences; null: the counts'
+    #                                      unit_field
+
+
+class ApplyDiscovery(Model):
+    selection: Selection
+    name_prefix: str = "disc_"
+
+
+class DiscoveryDataInfo(Model):
+    sha256: str
+    n_files: int
+    bytes: int
+
+
+class AppliedDiscovery(Model):
+    run: str | None
+    applied_keys: list[str]
+    stale: bool                          # V-13: the data contract changed since the run
+
+
+class Consumption(Model):
+    fraction: Real
+    n_units: int
+    steps: int
+    stop: StopReason
+
+
+class RunSummary(Model):
+    run_id: str
+    module: ModuleRef
+    stop: StopReason
+    consumption: Consumption
+    n_candidates: int
+    n_strong: int
+    applied: bool
+    stale: bool
+
+
+class DiscoveryState(Model):
+    data: DiscoveryDataInfo | None
+    applied: AppliedDiscovery | None
+    runs: list[RunSummary]               # newest first
+
+
+class RunStep(Model):
+    index: int
+    fraction: Real
+    n_units: int
+    n_candidates: int
+    n_strong: int
+
+
+class CandidateRow(Model):
+    """A candidate of a run; nothing in it comes from unconsumed units (I-7)."""
+    key: str
+    label: str
+    status: Literal["STRONG", "WEAK", "DROPPED"]
+    drop_reason: Literal["INVALID_ARTIFACT", "NON_FINITE", "CONSTANT"] | None
+    strength: Real | None                # null for a dropped candidate
+    strength_by_step: list[Real | None]  # null for a step that did not find it
+    first_step: int | None
+    score: Real
+    support: int
+    feature_name_preview: str | None     # the feature name applying it gives (prefix disc_)
+
+
+class RunDetail(Model):
+    run_id: str
+    module: ModuleRef
+    params: dict[str, Json]
+    scheme: dict[str, Json]              # as recorded: blind runs one step of every unit
+    sequence_field: str
+    data: dict[str, Json]                # sha256, n_units, n_replicates
+    consumption: Consumption
+    steps: list[RunStep]
+    candidates: list[CandidateRow]       # kept in final order, then dropped
+    diagnostics: dict[str, Json]         # the module's, of the last step
+    outcome_blind: bool
+    applied: bool
+    stale: bool
 
 
 class FileContent(Model):
@@ -378,7 +539,7 @@ class StageInfo(Model):
 
 
 class CheckInfo(Model):
-    check: str                           # CF-01 .. CF-07
+    check: str                           # CF-01 .. CF-08
     passed: bool
     detail: str
 
@@ -388,6 +549,15 @@ class FeatureSummary(Model):
     role: Literal["covariate", "hypothesis", "stratum"]
     kind: str
     n_columns: int
+    dropped: dict[str, int] = {}         # learned features: units without a value, by reason
+
+
+class DiscoveryOverlap(Model):
+    """The fixture's units against the applied run's training units (BA-4)."""
+    run: str
+    n_overlap: int
+    fraction: Real
+    independent: bool                    # no unit of the fixture was used for discovery
 
 
 class CatalogEntry(Model):
@@ -402,6 +572,7 @@ class DatasetSummary(Model):
     channels: list[str]
     features: list[FeatureSummary]
     catalog: list[CatalogEntry]
+    discovery_overlap: DiscoveryOverlap | None = None
 
 
 class ValidationReport(Model):
@@ -450,10 +621,16 @@ class EventJobStatus(Model):
 
 
 class EventStageFinished(Model):
-    """`stage.finished`: after each validation stage."""
-    stage: Literal["spec", "logic", "build", "conformance"]
+    """`stage.finished`: after each validation stage (spec, logic, build, conformance) or
+    discovery stage (check, build_data, run_id, step_0, step_1, ..., write, apply)."""
+    stage: str
     status: Literal["OK", "FAILED", "SKIPPED"]
     duration_ms: int
+    run_id: str | None = None            # discovery: run_id and apply
+    fraction: Real | None = None         # discovery: step_<i>
+    n_units: int | None = None           # discovery: build_data and step_<i>
+    n_candidates: int | None = None      # discovery: step_<i>
+    n_strong: int | None = None          # discovery: step_<i>
 
 
 class EventCheckFinished(Model):

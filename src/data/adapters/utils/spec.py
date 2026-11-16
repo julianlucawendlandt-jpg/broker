@@ -37,6 +37,9 @@ NAME = re.compile(r"[a-z][a-z0-9_]{1,40}\Z")
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 CATALOG_NAME = re.compile(r"[A-Z][A-Z0-9_]*\Z")
 LOGIC_FILE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.star\Z")
+LEARNED_FILE = re.compile(r"learned/[a-z][a-z0-9_]{0,62}\.json\Z")
+RUN_ID = re.compile(r"r_[0-9a-f]{12}\Z")
+ORIGIN_STATUSES = ("STRONG", "WEAK")
 PARAM_TYPES = ("int", "float", "bool", "str", "enum", "list_int", "list_float", "list_list_int")
 FORMATS = {"csv": ",", "tsv": "\t"}
 ROLES = ("covariate", "hypothesis", "stratum")
@@ -191,6 +194,24 @@ class Window:
 
 
 @dataclass(frozen=True)
+class Learned:
+    """`{learned: {file, of}}`: a learned artifact scored on the unit field `of` (discovery spec
+    section 5); written by discovery, never by hand."""
+    KEY: ClassVar[str] = "learned"
+    file: str
+    of: str
+
+
+@dataclass(frozen=True)
+class Origin:
+    """`origin: {run, key, status}`: the discovery run that wrote an entry. An entry without it
+    is hand-written (discovery spec 6.2)."""
+    run: str
+    key: str
+    status: str
+
+
+@dataclass(frozen=True)
 class Flag:
     KEY: ClassVar[str] = "flag"
     BARE: ClassVar[bool] = True                 # written as the plain string "flag"
@@ -231,11 +252,12 @@ class When:
 class FeatureDecl:
     name: str
     role: str
-    source: PositionIndex | FeatureHook | Permute | Window
+    source: PositionIndex | FeatureHook | Permute | Window | Learned
     encode: Flag | Categorical | MultiCategorical | Continuous
     doc: str
     cross_with_position: bool | None = None
     when: When | None = None
+    origin: Origin | None = None
 
     @property
     def crossed(self) -> bool:
@@ -267,6 +289,7 @@ class CatalogDecl:
     stratum: str | None = None
     extra_baseline: tuple | None = None
     role: str | None = None
+    origin: Origin | None = None
 
 
 @dataclass(frozen=True)
@@ -286,6 +309,7 @@ class AdapterSpec:
     channels: tuple | None = None
     drop_reasons: tuple | None = None
     logic: tuple | None = None
+    discovery: FrozenMap | None = None           # the applied discovery run (utils.discovered)
 
     @property
     def param_decls(self) -> Mapping[str, ParamDecl]:
@@ -748,8 +772,15 @@ class _Parser:
                           alphabet=self.str(b["alphabet"], _at(p, "alphabet"), choices=("dna",)),
                           **{side: width})
 
+        def learned(body: Any, p: str) -> Learned | None:
+            b = self.map(body, p, ("file", "of"))
+            return None if b is None or len(b) != 2 else _maybe(
+                Learned, file=self.str(b["file"], _at(p, "file"), LEARNED_FILE),
+                of=self.str(b["of"], _at(p, "of"), IDENTIFIER))
+
         return self.choice(value, path, {"position_index": position_index, "starlark": hook,
-                                         "permute": permute, "window": window})
+                                         "permute": permute, "window": window,
+                                         "learned": learned})
 
     def encode(self, value: Any, path: str) -> Any:
         if value == Flag.KEY:
@@ -796,9 +827,16 @@ class _Parser:
         self.param_refs.append((_at(path, "param"), name, PARAM_TYPES))
         return When(param=name, **{key: _freeze(b[key])})
 
+    def origin(self, value: Any, path: str) -> Origin | None:
+        b = self.map(value, path, ("run", "key", "status"))
+        return None if b is None or len(b) != 3 else _maybe(
+            Origin, run=self.str(b["run"], _at(path, "run"), RUN_ID),
+            key=self.str(b["key"], _at(path, "key")),
+            status=self.str(b["status"], _at(path, "status"), choices=ORIGIN_STATUSES))
+
     def feature(self, value: Any, path: str) -> FeatureDecl | None:
         b = self.map(value, path, ("name", "role", "source", "encode", "doc"),
-                     ("cross_with_position", "when"))
+                     ("cross_with_position", "when", "origin"))
         if b is None or not {"name", "role", "source", "encode", "doc"} <= set(b):
             return None
         return _maybe(
@@ -810,11 +848,13 @@ class _Parser:
             cross_with_position=(None if "cross_with_position" not in b else
                                  _keep(self.bool(b["cross_with_position"],
                                                  _at(path, "cross_with_position")))),
-            when=None if "when" not in b else _keep(self.when(b["when"], _at(path, "when"))))
+            when=None if "when" not in b else _keep(self.when(b["when"], _at(path, "when"))),
+            origin=(None if "origin" not in b else
+                    _keep(self.origin(b["origin"], _at(path, "origin")))))
 
     def catalog_entry(self, value: Any, path: str) -> CatalogDecl | None:
         b = self.map(value, path, ("name", "components", "description", "plant"),
-                     ("stratum", "extra_baseline", "role"))
+                     ("stratum", "extra_baseline", "role", "origin"))
         if b is None or not {"name", "components", "description", "plant"} <= set(b):
             return None
 
@@ -836,7 +876,9 @@ class _Parser:
             extra_baseline=(None if "extra_baseline" not in b else
                             _keep(self.strs(b["extra_baseline"], _at(path, "extra_baseline")))),
             role=(None if "role" not in b else
-                  _keep(self.str(b["role"], _at(path, "role"), choices=CATALOG_ROLES))))
+                  _keep(self.str(b["role"], _at(path, "role"), choices=CATALOG_ROLES))),
+            origin=(None if "origin" not in b else
+                    _keep(self.origin(b["origin"], _at(path, "origin")))))
 
     def items(self, value: Any, path: str, parse: Callable[[Any, str], Any]) -> tuple | None:
         if not isinstance(value, list):
@@ -849,7 +891,7 @@ class _Parser:
         required = ("spec_version", "name", "version", "description", "unit", "positions",
                     "inputs", "units", "features", "catalog")
         b = self.map(data, "", required, ("params", "analysis_defaults", "channels",
-                                          "drop_reasons", "logic"))
+                                          "drop_reasons", "logic", "discovery"))
         if b is None:
             return None
         if "spec_version" in b and b["spec_version"] != SPEC_VERSION:
@@ -870,6 +912,12 @@ class _Parser:
                 self.bad("analysis_defaults", "must be a mapping")
             else:
                 analysis = _freeze(b["analysis_defaults"])
+        discovery = None
+        if "discovery" in b:
+            if not isinstance(b["discovery"], dict):
+                self.bad("discovery", "must be a mapping")
+            else:
+                discovery = _freeze(b["discovery"])
 
         def get(key: str, parse: Callable[[Any, str], Any]) -> Any:
             return parse(b[key], key) if key in b else None
@@ -885,7 +933,7 @@ class _Parser:
             "units": get("units", self.units),
             "features": get("features", lambda v, p: self.items(v, p, self.feature)),
             "catalog": get("catalog", lambda v, p: self.items(v, p, self.catalog_entry)),
-            "params": params, "analysis_defaults": analysis,
+            "params": params, "analysis_defaults": analysis, "discovery": discovery,
             "channels": (None if "channels" not in b else
                          _keep(self.strs(b["channels"], "channels", IDENTIFIER,
                                          non_empty=True))),
@@ -1036,9 +1084,20 @@ def _reference_problems(spec: AdapterSpec, param_refs: Sequence[tuple[str, str, 
         if isinstance(src, FeatureHook) and isinstance(enc, Categorical | MultiCategorical) and (
                 enc.levels is None):
             bad(f"{path}.encode: levels is required for a starlark feature")
+        if isinstance(src, Learned):
+            if not (f.role == "hypothesis" and f.crossed and f.when is None
+                    and enc == Continuous(standardize=True)):
+                bad(f"{path}: a learned feature is a crossed hypothesis without `when`, encoded "
+                    "as continuous with standardize true")
+            if src.file != f"learned/{f.name}.json":
+                bad(f"{path}.source.learned.file: must be learned/{f.name}.json")
+            if src.of not in fields:
+                bad(f"{path}.source.learned.of: unknown unit field {src.of!r}")
         if isinstance(src, Permute):
             of = seen.get(src.of)
-            if of is None or not of.unit_level:
+            if of is not None and isinstance(of.source, Learned):
+                bad(f"{path}.source.permute.of: {src.of!r} is a learned feature")
+            elif of is None or not of.unit_level:
                 bad(f"{path}.source.permute.of: {src.of!r} is not an earlier unit-level "
                     "(crossed) feature")
             elif of.encode != enc or not f.crossed:

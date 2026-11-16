@@ -95,6 +95,18 @@ def preview_task(payload: Mapping[str, Any], emit: Emit) -> Any:
                                    payload["n_units"], reserved=base.builtins())
 
 
+def discover_task(payload: Mapping[str, Any], emit: Emit) -> Any:
+    """`build.discover.run_discovery` of payload["request"] on a draft with the discovery
+    module named payload["module"] (the test doubles too if payload["testing"])."""
+    from data.adapters import base
+    from data.adapters.build import discover
+    from data.discovery.registry import get_discovery_module
+    base.use_store(payload["home"])
+    module = get_discovery_module(payload["module"], testing=payload["testing"])
+    return discover.run_discovery(payload["draft_dir"], module, payload["request"],
+                                  on_event=emit)
+
+
 def hooks_task(payload: Mapping[str, Any], emit: Emit) -> list:
     """A Starlark hook of the definition in payload["root"] (which must still have
     payload["definition_hash"]) called on payload["args"]."""
@@ -110,7 +122,7 @@ def hooks_task(payload: Mapping[str, Any], emit: Emit) -> list:
 
 TASKS: dict[str, Callable[[Mapping[str, Any], Emit], Any]] = {
     "build": build_task, "validate": validate_task, "preview": preview_task,
-    "hooks": hooks_task}
+    "discover": discover_task, "hooks": hooks_task}
 
 
 def resolve_task(task: str) -> Callable[[Mapping[str, Any], Emit], Any]:

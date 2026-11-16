@@ -5,7 +5,9 @@ import { http, HttpResponse, type HttpResponseResolver, type JsonBodyType } from
 import {
   toApiError,
   type AnalysisSettings,
+  type ApplyDiscovery,
   type CreateDraft,
+  type DiscoveryRequest,
   type TableName,
 } from '../../src/api/service';
 import type { FakeAnalysisService } from '../fake-service';
@@ -159,5 +161,31 @@ function builderHandlers(fake: FakeAnalysisService) {
     http.post(`${draft}/publish`, ({ params }) =>
       respond(() => fake.publishDraft(param(params.id)), 201),
     ),
+    // Feature discovery (docs/DISCOVERY_SPEC_CHANGES.md)
+    http.get(`${BASE}/discovery/modules`, () => respond(() => fake.listDiscoveryModules())),
+    http.put(`${draft}/discovery-data`, async ({ params, request }) => {
+      const files = await filesOf(request, 'files');
+      return respond(() => fake.putDiscoveryData(param(params.id), files));
+    }),
+    http.delete(`${draft}/discovery-data`, ({ params }) =>
+      respond(() => fake.deleteDiscoveryData(param(params.id))),
+    ),
+    http.post(`${draft}/discover`, async ({ params, request }) => {
+      const body = await json<DiscoveryRequest>(request);
+      return respond(() => fake.startDiscovery(param(params.id), body), 202);
+    }),
+    http.get(`${draft}/discovery`, ({ params }) =>
+      respond(() => fake.getDiscovery(param(params.id))),
+    ),
+    http.delete(`${draft}/discovery`, ({ params }) =>
+      respond(() => fake.clearDiscovery(param(params.id))),
+    ),
+    http.get(`${draft}/discovery/runs/:run`, ({ params }) =>
+      respond(() => fake.getDiscoveryRun(param(params.id), param(params.run))),
+    ),
+    http.post(`${draft}/discovery/runs/:run/apply`, async ({ params, request }) => {
+      const body = await json<ApplyDiscovery>(request);
+      return respond(() => fake.applyDiscoveryRun(param(params.id), param(params.run), body));
+    }),
   ];
 }

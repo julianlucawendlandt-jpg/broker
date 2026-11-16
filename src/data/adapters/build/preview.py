@@ -40,13 +40,16 @@ class FeaturePreviewResult:
 
 
 def _distribution(decl: s.FeatureDecl, values: Sequence[Any]) -> dict[str, Any]:
-    """Over all kept units: n_units; n_missing, the units without any code (-1 everywhere);
-    levels_used, the distinct codes (flags: the distinct values), or mean and sd for a
+    """Over all kept units: n_units; n_missing, the units without any code (-1 everywhere) or,
+    continuous, without a value (NaN, a learned feature's excluded units); levels_used, the
+    distinct codes (flags: the distinct values), or mean and sd of the values present for a
     continuous feature."""
     out: dict[str, Any] = {"n_units": len(values), "n_missing": 0}
     if isinstance(decl.encode, s.Continuous):
-        x = np.concatenate([np.asarray(v, dtype=np.float64).reshape(-1) for v in values]) \
-            if values else np.zeros(0)
+        arrays = [np.asarray(v, dtype=np.float64).reshape(-1) for v in values]
+        out["n_missing"] = sum(1 for a in arrays if len(a) and np.isnan(a).all())
+        x = np.concatenate(arrays) if arrays else np.zeros(0)
+        x = x[~np.isnan(x)]
         out.update(mean=float(x.mean()) if len(x) else None,
                    sd=float(x.std()) if len(x) else None)
         return out

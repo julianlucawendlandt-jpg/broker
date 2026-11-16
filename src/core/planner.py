@@ -7,7 +7,8 @@ T5 nulls, T6 forecast, T7 power, T9 identifiability, T10 verdict, T11 design. No
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+import dataclasses
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -15,8 +16,8 @@ import numpy as np
 
 from . import (__version__, binning, design, dispersion, folds, forecast, identifiability, models,
                nulls, power, resolution, rng, transfer, verdict)
-from .types import (AnalysisSpec, Design, FrozenMap, InvalidSpec, ReplicatedCounts, ResultSet,
-                    TaskOutcome)
+from .types import (AnalysisSpec, Design, Feature, FrozenMap, InvalidSpec, ReplicatedCounts,
+                    ResultSet, TaskOutcome)
 
 GLOBAL = ("T1", "T2", "T3", "T8")
 PER_HYPOTHESIS = ("T4", "T5", "T6", "T7", "T9", "T10", "T11")
@@ -75,9 +76,45 @@ def plant(ds: ReplicatedCounts, spec: AnalysisSpec, h: str) -> dict | None:
     return None
 
 
+def used_features(spec: AnalysisSpec, h: str | None) -> tuple[str, ...]:
+    """The features the tasks of hypothesis h use (the baseline covariates and h's components);
+    the global tasks (h None) use the baseline covariates."""
+    names = spec.baseline_covariates + (spec.components(h) if h is not None else ())
+    return tuple(dict.fromkeys(names))
+
+
+def with_values(ds: ReplicatedCounts, names: Sequence[str]) -> np.ndarray:
+    """Per unit: whether it has a value of every named feature (CR-1)."""
+    keep = np.ones(len(ds.units), dtype=bool)
+    for name in names:
+        keep &= ~ds.feature(name).missing
+    return keep
+
+
+def restricted(ds: ReplicatedCounts, keep: np.ndarray) -> ReplicatedCounts:
+    """ds with only the units where `keep` holds (ds itself when it holds everywhere)."""
+    if keep.all():
+        return ds
+    rows = np.flatnonzero(keep)
+
+    def take(per_unit: Sequence[Any]) -> tuple:
+        return tuple(per_unit[k] for k in rows)
+
+    def features(group: Mapping[str, Feature]) -> dict:
+        return {n: dataclasses.replace(f, values=take(f.values)) for n, f in group.items()}
+
+    return ds.with_counts({key: take(arrays) for key, arrays in ds.counts.items()},
+                          units=take(ds.units), covariates=features(ds.covariates),
+                          hypotheses=features(ds.hypotheses),
+                          strata={n: take(v) for n, v in ds.strata.items()})
+
+
 def check_preconditions(ds: ReplicatedCounts, spec: AnalysisSpec) -> dict:
     """Precondition per node; raises InvalidSpec listing every missing name (a missing component
-    is named with its bundle) and every plant whose length does not match its feature."""
+    is named with its bundle) and every plant whose length does not match its feature. The
+    group and unit conditions of a hypothesis count only the units with a value of every
+    feature it uses (CR-1); without any such unit, T6 and T11 are SKIPPED(NO_HELD_OUT_GROUP)
+    too."""
     features = set(ds.hypotheses) | set(ds.covariates)
     missing = []
     for h in spec.hypotheses:
@@ -96,12 +133,14 @@ def check_preconditions(ds: ReplicatedCounts, spec: AnalysisSpec) -> dict:
     if wrong:
         raise InvalidSpec("; ".join(wrong))
     few = ds.n_independent < 2
-    one_group = len({u.group for u in ds.units}) < 2 or (spec.n_folds is not None
-                                                          and spec.n_folds < 2)
     pre: dict = {node("T1", None): RUN, node("T2", None): RUN}
     pre[node("T3", None)] = _skip("NO_CROSS_PAIR") if few else RUN
     pre[node("T8", None)] = _skip("NO_CROSS_PAIR") if few else RUN
     for h in spec.hypotheses:
+        keep = with_values(ds, used_features(spec, h))
+        no_units = not keep.any()
+        one_group = len({u.group for u, k in zip(ds.units, keep, strict=True) if k}) < 2 or (
+            spec.n_folds is not None and spec.n_folds < 2)
         held_out = (_skip("NO_CROSS_PAIR") if few else
                     _skip("NO_HELD_OUT_GROUP") if one_group else RUN)
         pre[node("T4", h)] = held_out
@@ -109,14 +148,16 @@ def check_preconditions(ds: ReplicatedCounts, spec: AnalysisSpec) -> dict:
         no_plant = plant(ds, spec, h) is None
         pre[node("T6", h)] = (_skip("NO_DISPERSION") if few else
                               _skip("NOT_APPLICABLE") if spec.metric != "loglik" else
-                              _skip("NO_PLANT") if no_plant else RUN)
+                              _skip("NO_PLANT") if no_plant else
+                              _skip("NO_HELD_OUT_GROUP") if no_units else RUN)
         pre[node("T7", h)] = (_skip("NO_DISPERSION") if few else
                               _skip("NO_HELD_OUT_GROUP") if one_group else
                               _skip("NO_PLANT") if no_plant else RUN)
         pre[node("T9", h)] = RUN if mechanistic_reference(ds, h) is not None else \
             _skip("NO_MECHANISTIC_MODEL")
         pre[node("T10", h)] = RUN
-        pre[node("T11", h)] = _skip("NO_DISPERSION") if few else RUN
+        pre[node("T11", h)] = (_skip("NO_DISPERSION") if few else
+                               _skip("NO_HELD_OUT_GROUP") if no_units else RUN)
     return pre
 
 
@@ -132,12 +173,20 @@ def build_plan(ds: ReplicatedCounts, spec: AnalysisSpec, pre: Mapping) -> Plan:
 
 
 class _Context:
-    """Objects shared between tasks of one run: models and one FitCache per hypothesis."""
+    """Objects shared between tasks of one run: models, one FitCache and one dataset per
+    hypothesis. `data(h)` holds the units with a value of every feature h's tasks use (CR-1);
+    the global tasks use `data(None)`."""
 
     def __init__(self, ds: ReplicatedCounts, spec: AnalysisSpec, outcomes: Mapping):
         self.ds, self.spec, self.outcomes = ds, spec, outcomes
         self._caches: dict = {}
         self._models: dict = {}
+        self._data: dict = {}
+
+    def data(self, h: str | None) -> ReplicatedCounts:
+        if h not in self._data:
+            self._data[h] = restricted(self.ds, with_values(self.ds, used_features(self.spec, h)))
+        return self._data[h]
 
     def seed(self, task: str, h: str | None) -> int:
         return rng.derive_seed(self.spec.seed, task, "" if h is None else h)
@@ -154,7 +203,7 @@ class _Context:
         return self._models[h]
 
     def plant(self, h: str) -> dict:
-        found = plant(self.ds, self.spec, h)
+        found = plant(self.data(h), self.spec, h)
         assert found is not None, "T6 and T7 run only with a plant (NO_PLANT otherwise)"
         return found
 
@@ -169,56 +218,58 @@ class _Context:
 
     def base_fit(self, h: str) -> Any:
         """The baseline fitted on all independent replicates pooled."""
-        return resolution.pooled_baseline(self.ds, self.models(h)[0], self.cache(h))
+        return resolution.pooled_baseline(self.data(h), self.models(h)[0], self.cache(h))
 
     @property
     def observed_design(self) -> Design:
         return Design(R=self.ds.n_independent, m=1.0)
 
-    @property
-    def library_reads(self) -> float:
-        """Mean reads per independent library."""
-        return float(np.mean([sum(int(y.sum()) for y in self.ds.counts[(r, "main")])
-                              for r in self.ds.independent]))
+    def library_reads(self, h: str) -> float:
+        """Mean reads per independent library over h's units."""
+        ds = self.data(h)
+        return float(np.mean([sum(int(y.sum()) for y in ds.counts[(r, "main")])
+                              for r in ds.independent]))
 
 
 def _t1(c: _Context, h: Any) -> Any:
-    return FrozenMap({int(w): binning.bin_map(c.ds.units, int(w)) for w in c.spec.bin_widths})
+    return FrozenMap({int(w): binning.bin_map(c.data(None).units, int(w))
+                      for w in c.spec.bin_widths})
 
 
 def _t2(c: _Context, h: Any) -> Any:
-    return folds.assign(folds.group_totals(c.ds), c.spec.n_folds)
+    return folds.assign(folds.group_totals(c.data(None)), c.spec.n_folds)
 
 
 def _t3(c: _Context, h: Any) -> Any:
     s = c.spec
-    return dispersion.estimate(c.ds, c.bin_map, s.min_total, s.n_boot, c.seed("T3", None))
+    return dispersion.estimate(c.data(None), c.bin_map, s.min_total, s.n_boot,
+                               c.seed("T3", None))
 
 
 def _t8(c: _Context, h: Any) -> Any:
     s = c.spec
     base = models.GLM(s.baseline_covariates, [], s.prior_sd)
-    return resolution.sweep(c.ds, base, c.cache(None), s.bin_widths, s.depth_fractions,
+    return resolution.sweep(c.data(None), base, c.cache(None), s.bin_widths, s.depth_fractions,
                             s.agreement_threshold, s.min_total, s.n_boot, c.seed("T8", None))
 
 
 def _t4(c: _Context, h: str) -> Any:
     base, cand = c.models(h)
     s = c.spec
-    return transfer.run(c.ds, h, base, cand, c.cache(h), c.value("T2"), c.bin_map, s.min_total,
+    return transfer.run(c.data(h), h, base, cand, c.cache(h), c.value("T2"), c.bin_map, s.min_total,
                         s.n_boot, c.seed("T4", h))
 
 
 def _t5(c: _Context, h: str) -> Any:
     base, cand = c.models(h)
     s = c.spec
-    return nulls.run(c.ds, h, base, cand, c.cache(h), c.value("T2"), c.bin_map, s.min_total,
+    return nulls.run(c.data(h), h, base, cand, c.cache(h), c.value("T2"), c.bin_map, s.min_total,
                      s.strata, s.n_perm, c.seed("T5", h), components=s.components(h))
 
 
 def _t6(c: _Context, h: str) -> Any:
     s = c.spec
-    return forecast.forecast(c.ds, c.base_fit(h), h, s.delta_star, c.value("T3").beta,
+    return forecast.forecast(c.data(h), c.base_fit(h), h, s.delta_star, c.value("T3").beta,
                              c.observed_design, s.metric, s.alpha,
                              components=s.components(h), plant=c.plant(h))
 
@@ -226,7 +277,7 @@ def _t6(c: _Context, h: str) -> Any:
 def _t7(c: _Context, h: str) -> Any:
     base, cand = c.models(h)
     s = c.spec
-    return power.estimate(template=c.ds, base=c.base_fit(h), h=h, delta=s.delta_star,
+    return power.estimate(template=c.data(h), base=c.base_fit(h), h=h, delta=s.delta_star,
                           beta=c.value("T3").beta, design=c.observed_design, baseline=base,
                           candidate=cand, n_folds=s.n_folds, bin_map=c.bin_map,
                           min_total=s.min_total, n_sim=s.n_sim, alpha=s.alpha,
@@ -234,14 +285,15 @@ def _t7(c: _Context, h: str) -> Any:
 
 
 def _t9(c: _Context, h: str) -> Any:
-    ref = mechanistic_reference(c.ds, h)
+    ds = c.data(h)
+    ref = mechanistic_reference(ds, h)
     model, names = ref["model"], tuple(ref["parameters"])       # type: ignore[index]
-    view = folds.make_view(c.ds, tuple(c.ds.independent), sorted(u.id for u in c.ds.units),
-                           binning.bin_map(c.ds.units, 1), "main")
+    view = folds.make_view(ds, tuple(ds.independent), sorted(u.id for u in ds.units),
+                           binning.bin_map(ds.units, 1), "main")
     theta = c.cache(h).get_or_fit(model, view).theta
     contrast = np.zeros(len(names))
     contrast[names.index(h)] = 1.0
-    return identifiability.analyse(model, theta, c.library_reads,
+    return identifiability.analyse(model, theta, c.library_reads(h),
                                    list(ref.get("channels", ())),       # type: ignore[union-attr]
                                    list(ref.get("candidates", ())),     # type: ignore[union-attr]
                                    {h: contrast}, c.spec.se_max)
@@ -250,7 +302,7 @@ def _t9(c: _Context, h: str) -> Any:
 def _t10(c: _Context, h: str) -> Any:
     tasks = ("T3", "T4", "T5", "T6", "T7", "T8", "T9")
     return verdict.decide(h, {t: c.outcomes.get(node(t, h)) for t in tasks}, c.spec,
-                          feature=[c.ds.feature(f) for f in c.spec.components(h)])
+                          feature=[c.data(h).feature(f) for f in c.spec.components(h)])
 
 
 def _t11(c: _Context, h: str) -> Any:
@@ -258,10 +310,11 @@ def _t11(c: _Context, h: str) -> Any:
     beta, base, effect = c.value("T3").beta, c.base_fit(h), c.plant(h)
 
     def evaluator(d: Design) -> float:
-        return forecast.forecast(c.ds, base, h, s.delta_star, beta, d, s.metric, s.alpha,
+        return forecast.forecast(c.data(h), base, h, s.delta_star, beta, d, s.metric, s.alpha,
                                  components=s.components(h), plant=effect).power
 
-    return design.choose(s.design_space, s.prices, c.library_reads, evaluator, s.power_target)
+    return design.choose(s.design_space, s.prices, c.library_reads(h), evaluator,
+                         s.power_target)
 
 
 TASKS = {"T1": _t1, "T2": _t2, "T3": _t3, "T4": _t4, "T5": _t5, "T6": _t6, "T7": _t7,

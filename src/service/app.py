@@ -29,16 +29,18 @@ from core import planner
 from core.types import AnalysisSpec, InvalidDataset, InvalidSpec
 from data import export, manifest, specs, store
 from data.adapters import base
-from data.adapters.build import publish
+from data.adapters.build import discover, publish
 from data.adapters.build.drafts import Draft, DraftRepository
+from data.adapters.utils.discovery import DiscoveryError
 from data.adapters.utils.spec import MAX_SPEC_BYTES
 from data.contracts import DataError
+from data.discovery import registry as discovery_modules
 
 from . import __version__, convert, runner
 from . import models as m
 from .config import ServiceConfig
-from .errors import (ApiError, Conflict, LocalPathsDisabled, NotFound, RequestInvalid,
-                     RunNotFinished, UploadInvalid, UploadTooLarge)
+from .errors import (ApiError, Conflict, JobActive, LocalPathsDisabled, NotFound,
+                     RequestInvalid, RunNotFinished, UploadInvalid, UploadTooLarge)
 from .jobs import (BuilderJobs, InlineExecutor, JobManager, ProcessExecutor, WorkerLimits,
                    isolated_hooks, run_isolated)
 from .registry import DatasetEntry, EventLog, Registry, RunEntry, now
@@ -466,9 +468,16 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
             raise NotFound(f"no stored adapter {name} {version}")
 
     def draft_info(d: Draft) -> m.DraftInfo:
-        """The DraftInfo of a draft, naming its running validation job (AC-46)."""
+        """The DraftInfo of a draft, naming its running validation or discovery job (AC-46)."""
         job = registry.active_job(d.id)
-        return convert.draft_info(d, None if job is None else job.id)
+        return convert.draft_info(d, None if job is None else m.JobRef(job_id=job.id,
+                                                                        kind=job.kind))
+
+    def idle(draft_id: str) -> None:
+        """JobActive while a job of the draft runs (call under the registry's lock)."""
+        busy = registry.active_job(draft_id)
+        if busy is not None:
+            raise JobActive(f"draft {draft_id!r} has a running job {busy.id!r}")
 
     def read_upload(upload: UploadFile) -> bytes:
         if _size(upload) > config.max_upload_bytes:
@@ -509,7 +518,7 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
         return m.FileContent(path=path, text=drafts.read_file(draft_id, path))
 
     @router.put("/adapter-drafts/{draft_id}/files/{path:path}", response_model=m.DraftInfo,
-                responses=_errors(404, 413, 422))
+                responses=_errors(404, 409, 413, 422))
     def put_draft_file(draft_id: str, path: str, body: m.WriteFile) -> m.DraftInfo:
         size = len(body.text.encode("utf-8"))
         if size > MAX_SPEC_BYTES:
@@ -518,7 +527,7 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
         return draft_info(drafts.write_file(draft_id, path, body.text))
 
     @router.delete("/adapter-drafts/{draft_id}/files/{path:path}", response_model=m.DraftInfo,
-                   responses=_errors(404, 422))
+                   responses=_errors(404, 409, 422))
     def delete_draft_file(draft_id: str, path: str) -> m.DraftInfo:
         return draft_info(drafts.delete_file(draft_id, path))
 
@@ -538,7 +547,7 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
     @router.post("/adapter-drafts/{draft_id}/validate", status_code=202, response_model=m.JobRef,
                  responses=_errors(404, 409, 422))
     def validate_draft(draft_id: str) -> m.JobRef:
-        return m.JobRef(job_id=builder.validate(draft_id))
+        return m.JobRef(job_id=builder.validate(draft_id), kind="validate")
 
     @router.get("/adapter-drafts/{draft_id}/validation", response_model=m.ValidationReport,
                 responses=_errors(404, 409, 422))
@@ -561,6 +570,84 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
     def publish_draft(draft_id: str) -> m.StoredAdapterInfo:
         ref = publish.publish_draft(drafts, draft_id, drafts.home)
         return stored_info(ref.name, ref.version)
+
+    # --- Feature discovery (docs/DISCOVERY_SPEC_CHANGES.md) -----------------------------------
+
+    testing = config.discovery_test_modules
+
+    @router.get("/discovery/modules", response_model=list[m.DiscoveryModuleInfo])
+    def list_discovery_modules() -> list[m.DiscoveryModuleInfo]:
+        return [convert.discovery_module_info(module)
+                for module in discovery_modules.modules(testing=testing).values()]
+
+    @router.put("/adapter-drafts/{draft_id}/discovery-data", response_model=m.DraftInfo,
+                responses=_errors(404, 409, 413, 422))
+    def put_discovery_data(draft_id: str,
+                           files: Annotated[list[UploadFile], File()]) -> m.DraftInfo:
+        """Replace the draft's discovery data (manifest.toml at the root, as for a fixture)."""
+        drafts.path(draft_id)
+        paths = upload_paths([f.filename for f in files])
+        total = sum(_size(f) for f in files)
+        if total > config.discovery_max_bytes:
+            raise DiscoveryError("PAYLOAD_TOO_LARGE", [
+                f"the discovery data have {total} bytes; the limit is "
+                f"{config.discovery_max_bytes}"])
+        with registry.lock:
+            idle(draft_id)
+        return draft_info(discover.replace_data(
+            drafts, draft_id, [(rel, f.file) for f, rel in zip(files, paths, strict=True)],
+            config.discovery_max_bytes))
+
+    @router.delete("/adapter-drafts/{draft_id}/discovery-data", response_model=m.DraftInfo,
+                   responses=_errors(404, 409, 422))
+    def delete_discovery_data(draft_id: str) -> m.DraftInfo:
+        """Remove the draft's discovery data; applied features and runs stay."""
+        with registry.lock:
+            idle(draft_id)
+            return draft_info(discover.delete_data(drafts, draft_id))
+
+    @router.post("/adapter-drafts/{draft_id}/discover", status_code=202, response_model=m.JobRef,
+                 responses=_errors(404, 409, 422))
+    def discover_draft(draft_id: str, body: m.DiscoveryRequest) -> m.JobRef:
+        """Start a discovery job; the request is checked first (PARAMS_INVALID, ...)."""
+        drafts.get(draft_id)
+        if body.scheme.type == "insample":
+            raise DiscoveryError("SCHEME_NOT_ALLOWED", [
+                "scheme.type: insample is for the calibration suite only"])
+        module = discovery_modules.get_discovery_module(body.module, testing=testing)
+        request = convert.discovery_request(body)
+        discover.check_request(drafts.path(draft_id), module, request)
+        return m.JobRef(job_id=builder.discover(draft_id, body.module, request, testing),
+                        kind="discover")
+
+    @router.get("/adapter-drafts/{draft_id}/discovery", response_model=m.DiscoveryState,
+                responses=_errors(404, 422))
+    def get_discovery(draft_id: str) -> m.DiscoveryState:
+        return convert.discovery_state(discover.discovery_state(drafts, draft_id))
+
+    @router.get("/adapter-drafts/{draft_id}/discovery/runs/{run_id}",
+                response_model=m.RunDetail, responses=_errors(404, 422))
+    def get_discovery_run(draft_id: str, run_id: str) -> m.RunDetail:
+        return convert.run_detail(discover.run_detail(drafts, draft_id, run_id))
+
+    @router.post("/adapter-drafts/{draft_id}/discovery/runs/{run_id}/apply",
+                 response_model=m.DraftInfo, responses=_errors(404, 409, 422))
+    def apply_discovery_run(draft_id: str, run_id: str, body: m.ApplyDiscovery) -> m.DraftInfo:
+        """Write the selected candidates of the run into the draft, replacing the applied
+        run's."""
+        with registry.lock:
+            idle(draft_id)
+            return draft_info(discover.apply_run(drafts, draft_id, run_id,
+                                                 convert.selection(body.selection),
+                                                 body.name_prefix))
+
+    @router.delete("/adapter-drafts/{draft_id}/discovery", response_model=m.DraftInfo,
+                   responses=_errors(404, 409, 422))
+    def clear_discovery(draft_id: str) -> m.DraftInfo:
+        """Remove the discovered features, catalog entries and discovery block."""
+        with registry.lock:
+            idle(draft_id)
+            return draft_info(discover.clear_discovery(drafts, draft_id))
 
     @router.get("/jobs/{job_id}/events", response_class=StreamingResponse,
                 responses={200: SSE_RESPONSE, **_errors(404, 422)})

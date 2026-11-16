@@ -21,7 +21,7 @@ Each entry gives:
 - why it changed;
 - the code and tests it affects.
 
-Entries are in five groups:
+Entries are in six groups:
 
 - **A. Corrections.** The spec was wrong, contradicted itself, or could not be done as written.
 - **B. Additions.** The spec was silent or open, and a rule is added.
@@ -30,6 +30,9 @@ Entries are in five groups:
 - **E. Adapter builder.** The changes to *Adapter builder frontend: specification for TDD*
   (Nov 14, 2026), the builder screens built on this app. Its backend additions BA-1 to BA-3
   are logged with the API, as AC-46.
+- **F. Feature discovery.** The app side of *Feature discovery interface: specification for
+  TDD* (Nov 15, 2026), section 10. Its change log is `docs/DISCOVERY_SPEC_CHANGES.md`; its
+  backend additions are logged with the API, as AC-47.
 
 ## Status (Nov 13, 2026)
 
@@ -811,3 +814,48 @@ The builder spec's sections are cited as "builder 7.5" and so on. Its backend ad
     all, and the run form, which asks for at least one, gets them all checked.
   - **Cleanup:** `deleteBuilderState` deletes every dataset, every draft and every published
     version of the test adapter, before each builder test and after the file.
+
+## F. Feature discovery
+
+### F-1 The port, the domain and the panel
+
+- **Section:** discovery 10.1 to 10.3.
+- **Now:** as `docs/DISCOVERY_SPEC_CHANGES.md`, DI-15. In this app's terms:
+  - **Port.** `DiscoveryService` with the eight methods of 10.1; `AnalysisService` extends it.
+    `putDiscoveryData` sends a multipart PUT through the XHR upload, which now takes the method
+    (`sendMultipart`).
+  - **Jobs.** `JobRef.kind` (AC-47) tells the editor which job runs. The Validation panel
+    follows only a validation; the Discovery panel follows a discovery with
+    `useJobProgress(id, job, 'discover')`. A discovery's progress is open: each stage is added
+    as it finishes (`beforeDiscoveryEvents`). `StageRow.stage` is a string.
+  - **Caches.** `keys.discovery(id)` holds the state and the runs, keyed by the content hash;
+    an ended discovery, an apply or a clear refreshes it and the draft's files
+    (`keys.draftFiles`).
+  - **The open file reloads.** Apply and clear rewrite `adapter.yaml`. The editor's buffer takes
+    the server's new text when it holds nothing unsaved; unsaved text is kept, and its next save
+    gets V-14 if it touched a discovered entry.
+  - **Shared pieces.** `FolderUpload` (the fixture and the discovery data), `StageList` (moved to
+    `problems.tsx`), `DataTable`'s optional row checkboxes, `CodeEditor`'s `locked` lines.
+  - **Texts.** `PROBLEM_HINT` covers every discovery code; `WARNING_TEXT` the two new warnings.
+    `ALREADY_RUNNING` now reads "A validation or discovery job is already running.".
+
+### F-2 Tests
+
+- **Section:** discovery 10.4.
+- **Now:**
+  - **Where they are:**
+    - `test/api/discovery-contract.test.ts` (DC-01, DC-03 to DC-05), `test/api/upload.test.ts`
+      (DC-02);
+    - `test/domain/discovery.test.ts` (DD-01 to DD-08, YA-04, JP-04);
+    - `test/screens/discovery.test.tsx` (SC-24 to SC-30, the hypotheses mode);
+    - `test/lint/boundaries.test.ts` (SB-06);
+    - `e2e/discovery.spec.ts` (E2E-09, DI-16).
+  - **Fixtures.** `npm run fixtures` also captures `test/fixtures/tiny_discovery/` (DI-19);
+    `test/tiny-discovery.ts` types them. The recapture changed `tiny_builder` by the new
+    fields (`discovery_data`, `discovery`, `dropped`, `discovery_overlap`, `kind`) and the
+    conformance check CF-08: JP-01 and HK-10 now count eight checks.
+  - **The fake** gains the discovery methods and controls (DI-19).
+  - **Prettier** skips `test/data/tiny_discovery/`, which the service reads as written.
+  - **Windows.** Vitest must run from a path with an upper-case drive letter (`C:\…`). Started
+    from `c:\…` (as VS Code's terminal may), it loads two copies of itself and every suite
+    fails with "Cannot read properties of undefined (reading 'config')".

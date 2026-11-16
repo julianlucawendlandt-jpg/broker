@@ -318,6 +318,14 @@ class Feature(Record):
     def digest(self) -> str:
         return content_hash(self)
 
+    @cached_property
+    def missing(self) -> np.ndarray:
+        """Per unit: whether it has no value, a CONTINUOUS feature NaN at every position. The
+        planner excludes such units from every task that uses the feature (CR-1)."""
+        if self.kind != "CONTINUOUS":
+            return np.zeros(len(self.values), dtype=bool)
+        return np.array([bool(np.isnan(v).all()) for v in self.values], dtype=bool)
+
 
 def _check_feature(name: str, f: Feature, lengths: Sequence[int]) -> list[str]:
     if len(f.values) != len(lengths):
@@ -339,6 +347,12 @@ def _check_feature(name: str, f: Feature, lengths: Sequence[int]) -> list[str]:
     if f.kind in ("CATEGORICAL", "MULTI_CATEGORICAL") and (
             v.dtype.kind not in "iu" or v.min(initial=0) < -1 or v.max(initial=-1) >= f.levels):
         return [f"{name}: levels outside -1..{f.levels - 1}"]
+    if f.kind == "CONTINUOUS":
+        partial = [k for k, x in enumerate(f.values)
+                   if not (np.isfinite(x).all() or np.isnan(x).all())]
+        if partial:
+            return [f"{name}: unit {partial[0]} has non-finite values; a unit without a value "
+                    "is NaN at every position"]
     return []
 
 

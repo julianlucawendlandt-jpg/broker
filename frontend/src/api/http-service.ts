@@ -2,14 +2,18 @@
 import { openJobEvents, openRunEvents, type EventSourceFactory } from './events';
 import * as sdk from './generated';
 import { createClient, type Client } from './generated/client';
-import { postMultipart } from './multipart';
+import { sendMultipart } from './multipart';
 import { toApiError } from './problem';
 import type {
   AdapterInfo,
   AnalysisService,
   AnalysisSettings,
+  ApplyDiscovery,
   CreateDraft,
   Dataset,
+  DiscoveryModuleInfo,
+  DiscoveryRequest,
+  DiscoveryState,
   DraftInfo,
   FeaturePreview,
   FileContent,
@@ -19,6 +23,7 @@ import type {
   OnClosed,
   OnProgress,
   Run,
+  RunDetail,
   RunEvent,
   SpecPreview,
   Subscription,
@@ -95,11 +100,11 @@ export class HttpAnalysisService implements AnalysisService {
 
   /**
    * One multipart `files` part per file, the filename its relative path; `onProgress` as for
-   * postMultipart. The 201 body is the Dataset DTO of the contract.
+   * sendMultipart. The 201 body is the Dataset DTO of the contract.
    */
   async uploadDataset(files: UploadFile[], onProgress?: OnProgress) {
     const url = `${this.base}/datasets/upload`;
-    return (await postMultipart(url, filesParts(files), onProgress)) as Dataset;
+    return (await sendMultipart('POST', url, filesParts(files), onProgress)) as Dataset;
   }
 
   listDatasets() {
@@ -196,7 +201,8 @@ export class HttpAnalysisService implements AnalysisService {
   /** One multipart `file` part; the 201 body is the new draft's DraftInfo. */
   async importAdapter(zip: Blob, onProgress?: OnProgress) {
     const parts = [{ field: 'file', filename: 'adapter.zip', file: zip }];
-    return (await postMultipart(`${this.base}/adapters/import`, parts, onProgress)) as DraftInfo;
+    const url = `${this.base}/adapters/import`;
+    return (await sendMultipart('POST', url, parts, onProgress)) as DraftInfo;
   }
 
   listDrafts() {
@@ -237,7 +243,7 @@ export class HttpAnalysisService implements AnalysisService {
   /** One multipart `files` part per file, named by its path relative to the fixture folder. */
   async uploadFixture(id: string, files: UploadFile[], onProgress?: OnProgress) {
     const url = `${this.base}/adapter-drafts/${enc(id)}/fixture`;
-    return (await postMultipart(url, filesParts(files), onProgress)) as DraftInfo;
+    return (await sendMultipart('POST', url, filesParts(files), onProgress)) as DraftInfo;
   }
 
   validateDraft(id: string) {
@@ -262,6 +268,56 @@ export class HttpAnalysisService implements AnalysisService {
 
   publishDraft(id: string) {
     return unwrap<AdapterInfo>(sdk.publishDraft({ client: this.client, path: { draft_id: id } }));
+  }
+
+  // --- Feature discovery ----------------------------------------------------------------------
+
+  listDiscoveryModules() {
+    return unwrap<DiscoveryModuleInfo[]>(sdk.listDiscoveryModules({ client: this.client }));
+  }
+
+  /** One multipart `files` part per file, named by its path relative to the data folder. */
+  async putDiscoveryData(id: string, files: UploadFile[], onProgress?: OnProgress) {
+    const url = `${this.base}/adapter-drafts/${enc(id)}/discovery-data`;
+    return (await sendMultipart('PUT', url, filesParts(files), onProgress)) as DraftInfo;
+  }
+
+  deleteDiscoveryData(id: string) {
+    return unwrap<DraftInfo>(
+      sdk.deleteDiscoveryData({ client: this.client, path: { draft_id: id } }),
+    );
+  }
+
+  startDiscovery(id: string, request: DiscoveryRequest) {
+    return unwrap<JobRef>(
+      sdk.discoverDraft({ client: this.client, path: { draft_id: id }, body: request }),
+    );
+  }
+
+  getDiscovery(id: string) {
+    return unwrap<DiscoveryState>(
+      sdk.getDiscovery({ client: this.client, path: { draft_id: id } }),
+    );
+  }
+
+  getDiscoveryRun(id: string, runId: string) {
+    return unwrap<RunDetail>(
+      sdk.getDiscoveryRun({ client: this.client, path: { draft_id: id, run_id: runId } }),
+    );
+  }
+
+  applyDiscoveryRun(id: string, runId: string, body: ApplyDiscovery) {
+    return unwrap<DraftInfo>(
+      sdk.applyDiscoveryRun({
+        client: this.client,
+        path: { draft_id: id, run_id: runId },
+        body,
+      }),
+    );
+  }
+
+  clearDiscovery(id: string) {
+    return unwrap<DraftInfo>(sdk.clearDiscovery({ client: this.client, path: { draft_id: id } }));
   }
 
   subscribeJobEvents(

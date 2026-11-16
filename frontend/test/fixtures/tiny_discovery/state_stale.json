@@ -1,0 +1,36 @@
+{
+  "data": {
+    "sha256": "aced8fcc3abc95d64150f3c6e830a47e483691b67893a4e3997346bfc6233483",
+    "n_files": 3,
+    "bytes": 152872
+  },
+  "applied": {
+    "run": "r_f47c424b292c",
+    "applied_keys": [
+      "kmer:ATGAT",
+      "kmer:CTGAC",
+      "kmer:GCGCG"
+    ],
+    "stale": true
+  },
+  "runs": [
+    {
+      "run_id": "r_f47c424b292c",
+      "module": {
+        "name": "test_fixed",
+        "version": "0.1.0"
+      },
+      "stop": "CAP",
+      "consumption": {
+        "fraction": 0.8,
+        "n_units": 1360,
+        "steps": 1,
+        "stop": "CAP"
+      },
+      "n_candidates": 3,
+      "n_strong": 3,
+      "applied": true,
+      "stale": true
+    }
+  ]
+}

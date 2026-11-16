@@ -22,6 +22,8 @@ class ServiceConfig:
     worker_memory_mb: float = 4096.0
     worker_wall_seconds: float = 900.0
     worker_max_result_mb: float = 2048.0
+    discovery_max_mb: float = 4096.0      # a draft's discovery data
+    discovery_test_modules: bool = False  # offer the discovery test doubles (tests, demos)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "cors_origins", tuple(self.cors_origins))
@@ -34,7 +36,8 @@ class ServiceConfig:
             problems.append("max_upload_mb must be > 0")
         problems += [f"{name} must be > 0" for name in ("worker_cpu_seconds", "worker_memory_mb",
                                                         "worker_wall_seconds",
-                                                        "worker_max_result_mb")
+                                                        "worker_max_result_mb",
+                                                        "discovery_max_mb")
                      if not getattr(self, name) > 0]
         if problems:
             raise ValueError("; ".join(problems))
@@ -42,3 +45,7 @@ class ServiceConfig:
     @property
     def max_upload_bytes(self) -> int:
         return int(self.max_upload_mb * 2 ** 20)
+
+    @property
+    def discovery_max_bytes(self) -> int:
+        return int(self.discovery_max_mb * 2 ** 20)

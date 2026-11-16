@@ -12,7 +12,7 @@
     "data": {
       "stage": "spec",
       "status": "OK",
-      "duration_ms": 75
+      "duration_ms": 36
     }
   },
   {
@@ -21,7 +21,7 @@
     "data": {
       "stage": "logic",
       "status": "OK",
-      "duration_ms": 117
+      "duration_ms": 90
     }
   },
   {
@@ -30,7 +30,7 @@
     "data": {
       "stage": "build",
       "status": "OK",
-      "duration_ms": 315
+      "duration_ms": 157
     }
   },
   {
@@ -91,15 +91,23 @@
   },
   {
     "id": 12,
-    "type": "stage.finished",
+    "type": "check.finished",
     "data": {
-      "stage": "conformance",
-      "status": "OK",
-      "duration_ms": 4289
+      "check": "CF-08",
+      "passed": true
     }
   },
   {
     "id": 13,
+    "type": "stage.finished",
+    "data": {
+      "stage": "conformance",
+      "status": "OK",
+      "duration_ms": 1768
+    }
+  },
+  {
+    "id": 14,
     "type": "job.status",
     "data": {
       "status": "SUCCEEDED"

@@ -2,13 +2,12 @@
 // a logic file can be added or deleted; the fixture is replaced by uploading a folder.
 import { useId, useState, type FormEvent } from 'react';
 
-import type { DraftInfo, UploadFile } from '../../api/service';
+import type { DraftInfo } from '../../api/service';
 import { fileGroups, logicPath, SPEC_FILE } from '../../domain/drafts';
 import { useDeleteDraftFile, usePutDraftFile, useUploadFixture } from '../../state/builder-hooks';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
-import { UploadProgress } from '../../ui/feedback';
-import { FolderPicker } from '../../ui/FolderPicker';
 import { ProblemPanel } from '../../ui/ProblemPanel';
+import { FolderUpload } from './FolderUpload';
 
 const LOGIC_PREFIX = 'logic/';
 
@@ -187,36 +186,16 @@ function NewFile({ draft, onCreated }: { draft: DraftInfo; onCreated: (path: str
 /** The fixture: a folder with manifest.toml at its root replaces it (same rules as AddDataset). */
 function FixtureUpload({ draftId }: { draftId: string }) {
   const upload = useUploadFixture(draftId);
-  const [files, setFiles] = useState<UploadFile[]>([]);
-  const [sent, setSent] = useState<[number, number] | null>(null);
-
-  function choose(chosen: UploadFile[]) {
-    setSent(null);
-    upload.reset();
-    setFiles(chosen);
-  }
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    upload.mutate(
-      { files, onProgress: (done, total) => setSent([done, total]) },
-      { onSuccess: () => setFiles([]) },
-    );
-  }
-
   return (
-    <form onSubmit={submit}>
-      <FolderPicker
-        label="Fixture folder"
-        prompt="Drop the fixture folder here, or choose it:"
-        files={files}
-        onChoose={choose}
-      />
-      {sent ? <UploadProgress sent={sent[0]} total={sent[1]} /> : null}
-      <button type="submit" disabled={files.length === 0 || upload.isPending}>
-        {upload.isPending ? 'Uploading…' : 'Upload folder'}
-      </button>
-      {upload.isError ? <ProblemPanel error={upload.error} /> : null}
-    </form>
+    <FolderUpload
+      label="Fixture folder"
+      prompt="Drop the fixture folder here, or choose it:"
+      pending={upload.isPending}
+      error={upload.error}
+      onChoose={upload.reset}
+      onUpload={(files, onProgress, done) =>
+        upload.mutate({ files, onProgress }, { onSuccess: done })
+      }
+    />
   );
 }

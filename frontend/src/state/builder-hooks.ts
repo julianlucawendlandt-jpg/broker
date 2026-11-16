@@ -15,10 +15,13 @@ import {
   toApiError,
   type AnalysisService,
   type ApiError,
+  type ApplyDiscovery,
   type CreateDraft,
+  type DiscoveryRequest,
   type DraftInfo,
   type FileContent,
   type JobEvent,
+  type JobRef,
   type OnProgress,
   type UploadFile,
 } from '../api/service';
@@ -33,6 +36,7 @@ import {
 } from '../domain/editorBuffer';
 import {
   applyJobEvent,
+  beforeDiscoveryEvents,
   beforeJobEvents,
   isJobTerminal,
   type JobProgress,
@@ -221,10 +225,23 @@ function slotReducer(slot: Slot, { key, loaded, event }: SlotAction): Slot {
   return { key, buffer: bufferReducer(loadedBuffer(slot, key, loaded), event) };
 }
 
+/**
+ * Whether the buffer takes the file's text as read: once it is first read, and again when the
+ * server's text changed (discovery's apply or clear) while the buffer holds nothing unsaved.
+ */
+function takesLoaded(
+  b: { saved: string | null; text: string },
+  inflight: boolean,
+  loaded: string | undefined,
+): loaded is string {
+  if (loaded === undefined) return false;
+  return b.saved === null || (loaded !== b.saved && b.text === b.saved && !inflight);
+}
+
 /** The slot's buffer for `key`, with the file's text once it was read. */
 function loadedBuffer(slot: Slot, key: string, loaded: string | undefined): Buffer {
   const own = slot.key === key ? slot.buffer : EMPTY_BUFFER;
-  return own.saved === null && loaded !== undefined
+  return takesLoaded(own, own.inflight !== null, loaded)
     ? bufferReducer(own, { type: 'LOADED', text: loaded })
     : own;
 }
@@ -268,9 +285,10 @@ export function useEditorBuffer(id: string, path: string): EditorBuffer {
     if (live.current.key !== key) {
       live.current = { key, text: '', saved: null, inflight: null, failed: null };
     }
-    if (live.current.saved === null && loaded !== undefined) {
-      live.current.saved = loaded;
-      live.current.text = loaded;
+    const s = live.current;
+    if (takesLoaded(s, s.inflight !== null, loaded)) {
+      s.saved = loaded;
+      s.text = loaded;
     }
   }, [key, loaded]);
 
@@ -352,9 +370,9 @@ export function useValidateDraft(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => service.validateDraft(id),
-    onSuccess: ({ job_id }) =>
+    onSuccess: (job) =>
       queryClient.setQueryData<DraftInfo>(keys.draft(id), (old) =>
-        old === undefined ? old : { ...old, active_job: { job_id } },
+        old === undefined ? old : { ...old, active_job: job },
       ),
     // A 409: a job runs already, and the refetched draft names it (active_job).
     onError: (error) =>
@@ -364,13 +382,33 @@ export function useValidateDraft(id: string) {
   });
 }
 
-/** Once a job ended: the draft (last_validation), its report and the draft list. */
-function jobEnded(queryClient: QueryClient, draftId: string): Promise<unknown> {
+type JobKind = JobRef['kind'];
+
+/**
+ * Once a job ended: the draft and the draft list, and a validation's report or a discovery's
+ * state, runs and files (an auto-applied run rewrote adapter.yaml and learned/).
+ */
+function jobEnded(queryClient: QueryClient, draftId: string, kind: JobKind): Promise<unknown> {
+  const own =
+    kind === 'validate'
+      ? [keys.validation(draftId)]
+      : [keys.discovery(draftId), keys.draftFiles(draftId)];
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: keys.draft(draftId), exact: true }),
-    queryClient.invalidateQueries({ queryKey: keys.validation(draftId), exact: true }),
+    ...own.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     refreshDrafts(queryClient),
   ]);
+}
+
+const before = (kind: JobKind) =>
+  kind === 'discover' ? beforeDiscoveryEvents() : beforeJobEvents();
+
+/** Whether the polled draft shows the job ended: its last validation, or no longer active. */
+function endedIn(draft: DraftInfo | undefined, jobId: string, kind: JobKind): boolean {
+  if (draft === undefined) return false;
+  return kind === 'validate'
+    ? draft.last_validation?.job_id === jobId
+    : draft.active_job?.job_id !== jobId;
 }
 
 interface Folded {
@@ -378,39 +416,50 @@ interface Folded {
   progress: JobProgress;
 }
 
-function foldJob(state: Folded, { jobId, event }: { jobId: string; event: JobEvent }): Folded {
-  const progress = state.jobId === jobId ? state.progress : beforeJobEvents();
+interface Folding {
+  jobId: string;
+  kind: JobKind;
+  event: JobEvent;
+}
+
+function foldJob(state: Folded, { jobId, kind, event }: Folding): Folded {
+  const progress = state.jobId === jobId ? state.progress : before(kind);
   return { jobId, progress: applyJobEvent(progress, event) };
 }
 
 /**
- * The live progress of a validation job, like useRunProgress: its events are replayed from the
- * start and followed to the terminal status, which refreshes the draft and its report. If the
- * stream fails, the draft is polled every POLL_MS until its last validation is this job's; the
- * progress then reports the job SUCCEEDED (the report tells how the validation came out).
+ * The live progress of a validation (or discovery) job, like useRunProgress: its events are
+ * replayed from the start and followed to the terminal status, which refreshes what the job
+ * changed. If the stream fails, the draft is polled every POLL_MS until it shows the job ended
+ * (a validation: its last validation is this job's; a discovery: the job is no longer active);
+ * the progress then reports the job SUCCEEDED (the report or the runs tell how it came out).
  */
-export function useJobProgress(draftId: string, jobId: string | null): JobProgress | null {
+export function useJobProgress(
+  draftId: string,
+  jobId: string | null,
+  kind: JobKind = 'validate',
+): JobProgress | null {
   const service = useService();
   const queryClient = useQueryClient();
   const [polled, setPolled] = useState<string | null>(null); // the job whose stream failed
   const polling = jobId !== null && polled === jobId;
-  const [folded, dispatch] = useReducer(foldJob, { jobId: null, progress: beforeJobEvents() });
+  const [folded, dispatch] = useReducer(foldJob, { jobId: null, progress: before(kind) });
   const draft = useQuery({
     queryKey: keys.draft(draftId),
     queryFn: () => service.getDraft(draftId),
     refetchInterval: (query) =>
-      polling && query.state.data?.last_validation?.job_id !== jobId ? POLL_MS : false,
+      polling && !endedIn(query.state.data, jobId, kind) ? POLL_MS : false,
   });
-  const ended = polling && draft.data?.last_validation?.job_id === jobId;
+  const ended = polling && endedIn(draft.data, jobId, kind);
 
   useEffect(() => {
     if (jobId === null || polling) return;
     const subscription = service.subscribeJobEvents(
       jobId,
       (event) => {
-        dispatch({ jobId, event });
+        dispatch({ jobId, kind, event });
         if (event.type === 'job.status' && isJobTerminal(event.data.status)) {
-          void jobEnded(queryClient, draftId);
+          void jobEnded(queryClient, draftId, kind);
         }
       },
       (reason) => {
@@ -418,14 +467,14 @@ export function useJobProgress(draftId: string, jobId: string | null): JobProgre
       },
     );
     return () => subscription.close();
-  }, [draftId, jobId, polling, service, queryClient]);
+  }, [draftId, jobId, kind, polling, service, queryClient]);
 
   useEffect(() => {
-    if (ended) void jobEnded(queryClient, draftId);
-  }, [ended, draftId, queryClient]);
+    if (ended) void jobEnded(queryClient, draftId, kind);
+  }, [ended, draftId, kind, queryClient]);
 
   if (jobId === null) return null;
-  const progress = folded.jobId === jobId ? folded.progress : beforeJobEvents();
+  const progress = folded.jobId === jobId ? folded.progress : before(kind);
   if (!polling) return progress;
   return { ...progress, status: ended ? 'SUCCEEDED' : 'RUNNING' };
 }
@@ -477,5 +526,109 @@ export function usePublishDraft(id: string) {
       isCode(error, 'DRAFT_NOT_VALIDATED')
         ? queryClient.invalidateQueries({ queryKey: keys.draft(id), exact: true })
         : undefined,
+  });
+}
+
+// --- Feature discovery (docs/DISCOVERY_SPEC_CHANGES.md) -----------------------------------------
+
+/** The discovery modules the service offers; they change only with the service. */
+export function useDiscoveryModules() {
+  const service = useService();
+  return useQuery({
+    queryKey: keys.discoveryModules,
+    queryFn: () => service.listDiscoveryModules(),
+    staleTime: Infinity,
+  });
+}
+
+/** The draft's discovery data, applied run and runs, for its content `contentHash`. */
+export function useDiscovery(id: string, contentHash: string) {
+  const service = useService();
+  return useQuery({
+    queryKey: keys.discoveryState(id, contentHash),
+    queryFn: () => service.getDiscovery(id),
+  });
+}
+
+/** A run's review (null: none chosen), for the draft's content `contentHash`. */
+export function useDiscoveryRun(id: string, runId: string | null, contentHash: string) {
+  const service = useService();
+  return useQuery({
+    queryKey: keys.discoveryRun(id, runId ?? '', contentHash),
+    queryFn: runId === null ? skipToken : () => service.getDiscoveryRun(id, runId),
+  });
+}
+
+/** After a discovery write: the draft, its discovery state and runs, and (apply, clear) its
+ * files, which the open editor reloads when it holds nothing unsaved. */
+function discoveryChanged(queryClient: QueryClient, draft: DraftInfo, files: boolean) {
+  storeDraft(queryClient, draft);
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: keys.discovery(draft.id) }),
+    ...(files ? [queryClient.invalidateQueries({ queryKey: keys.draftFiles(draft.id) })] : []),
+    refreshDrafts(queryClient),
+  ]);
+}
+
+/** A 409 JOB_ACTIVE: a job runs, and the refetched draft names it (active_job). */
+function onJobActive(queryClient: QueryClient, id: string) {
+  return (error: ApiError) =>
+    isCode(error, 'JOB_ACTIVE')
+      ? queryClient.invalidateQueries({ queryKey: keys.draft(id), exact: true })
+      : undefined;
+}
+
+export function useUploadDiscoveryData(id: string) {
+  const service = useService();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ files, onProgress }: { files: UploadFile[]; onProgress?: OnProgress }) =>
+      service.putDiscoveryData(id, files, onProgress),
+    onSuccess: (draft) => discoveryChanged(queryClient, draft, false),
+    onError: onJobActive(queryClient, id),
+  });
+}
+
+export function useDeleteDiscoveryData(id: string) {
+  const service = useService();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => service.deleteDiscoveryData(id),
+    onSuccess: (draft) => discoveryChanged(queryClient, draft, false),
+    onError: onJobActive(queryClient, id),
+  });
+}
+
+export function useStartDiscovery(id: string) {
+  const service = useService();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (request: DiscoveryRequest) => service.startDiscovery(id, request),
+    onSuccess: (job) =>
+      queryClient.setQueryData<DraftInfo>(keys.draft(id), (old) =>
+        old === undefined ? old : { ...old, active_job: job },
+      ),
+    onError: onJobActive(queryClient, id),
+  });
+}
+
+export function useApplyDiscovery(id: string) {
+  const service = useService();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ runId, body }: { runId: string; body: ApplyDiscovery }) =>
+      service.applyDiscoveryRun(id, runId, body),
+    onSuccess: (draft) => discoveryChanged(queryClient, draft, true),
+    onError: onJobActive(queryClient, id),
+  });
+}
+
+export function useClearDiscovery(id: string) {
+  const service = useService();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => service.clearDiscovery(id),
+    onSuccess: (draft) => discoveryChanged(queryClient, draft, true),
+    onError: onJobActive(queryClient, id),
   });
 }

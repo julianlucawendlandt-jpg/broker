@@ -1,0 +1,11 @@
+{
+  "type": "about:blank",
+  "title": "No such run",
+  "status": 404,
+  "code": "RUN_NOT_FOUND",
+  "detail": "RUN_NOT_FOUND: no run 'nope'",
+  "problems": [
+    "no run 'nope'"
+  ],
+  "location": null
+}

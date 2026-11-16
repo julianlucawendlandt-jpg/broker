@@ -34,7 +34,7 @@ export interface PublishBarProps {
   draft: DraftInfo;
   status: BufferStatus;
   progress: JobProgress | null;
-  /** A validation runs or is being started. */
+  /** A job runs on the draft (a validation or a discovery), or a validation is being started. */
   running: boolean;
   flush: () => Promise<void>;
   onValidate: () => void;
@@ -106,7 +106,7 @@ export function PublishBar({
         </span>
         <div className="row">
           <button type="button" disabled={running} onClick={onValidate}>
-            {running ? 'Validating…' : 'Validate'}
+            {running && draft.active_job?.kind !== 'discover' ? 'Validating…' : 'Validate'}
           </button>
           <button
             type="button"

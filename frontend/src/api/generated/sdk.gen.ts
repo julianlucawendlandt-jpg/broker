@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type ServerSentEventsResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { CancelRunData, CancelRunErrors, CancelRunResponses, CreateDraftData, CreateDraftErrors, CreateDraftResponses, CreateRunData, CreateRunErrors, CreateRunResponses, DeleteAdapterData, DeleteAdapterErrors, DeleteAdapterResponses, DeleteDatasetData, DeleteDatasetErrors, DeleteDatasetResponses, DeleteDraftData, DeleteDraftErrors, DeleteDraftFileData, DeleteDraftFileErrors, DeleteDraftFileResponses, DeleteDraftResponses, ExportAdapterData, ExportAdapterErrors, ExportAdapterResponses, GetAdapterData, GetAdapterErrors, GetAdapterResponses, GetDatasetData, GetDatasetErrors, GetDatasetResponses, GetDraftData, GetDraftErrors, GetDraftFileData, GetDraftFileErrors, GetDraftFileResponses, GetDraftResponses, GetRecordData, GetRecordErrors, GetRecordResponses, GetRunData, GetRunErrors, GetRunResponses, GetTableData, GetTableErrors, GetTableResponses, GetTableTsvData, GetTableTsvErrors, GetTableTsvResponses, GetValidationData, GetValidationErrors, GetValidationResponses, GetVerdictsData, GetVerdictsErrors, GetVerdictsResponses, HealthData, HealthErrors, HealthResponses, ImportAdapterData, ImportAdapterErrors, ImportAdapterResponses, JobEventsData, JobEventsErrors, JobEventsResponse, JobEventsResponses, ListAdaptersData, ListAdaptersErrors, ListAdaptersResponses, ListDatasetsData, ListDatasetsErrors, ListDatasetsResponses, ListDraftsData, ListDraftsErrors, ListDraftsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ListVersionsData, ListVersionsErrors, ListVersionsResponses, PreviewFeatureData, PreviewFeatureErrors, PreviewFeatureResponses, PreviewSpecsData, PreviewSpecsErrors, PreviewSpecsResponses, PublishDraftData, PublishDraftErrors, PublishDraftResponses, PutDraftFileData, PutDraftFileErrors, PutDraftFileResponses, RegisterDatasetData, RegisterDatasetErrors, RegisterDatasetResponses, RunEventsData, RunEventsErrors, RunEventsResponse, RunEventsResponses, UploadDatasetData, UploadDatasetErrors, UploadDatasetResponses, UploadFixtureData, UploadFixtureErrors, UploadFixtureResponses, ValidateDraftData, ValidateDraftErrors, ValidateDraftResponses } from './types.gen';
+import type { ApplyDiscoveryRunData, ApplyDiscoveryRunErrors, ApplyDiscoveryRunResponses, CancelRunData, CancelRunErrors, CancelRunResponses, ClearDiscoveryData, ClearDiscoveryErrors, ClearDiscoveryResponses, CreateDraftData, CreateDraftErrors, CreateDraftResponses, CreateRunData, CreateRunErrors, CreateRunResponses, DeleteAdapterData, DeleteAdapterErrors, DeleteAdapterResponses, DeleteDatasetData, DeleteDatasetErrors, DeleteDatasetResponses, DeleteDiscoveryDataData, DeleteDiscoveryDataErrors, DeleteDiscoveryDataResponses, DeleteDraftData, DeleteDraftErrors, DeleteDraftFileData, DeleteDraftFileErrors, DeleteDraftFileResponses, DeleteDraftResponses, DiscoverDraftData, DiscoverDraftErrors, DiscoverDraftResponses, ExportAdapterData, ExportAdapterErrors, ExportAdapterResponses, GetAdapterData, GetAdapterErrors, GetAdapterResponses, GetDatasetData, GetDatasetErrors, GetDatasetResponses, GetDiscoveryData, GetDiscoveryErrors, GetDiscoveryResponses, GetDiscoveryRunData, GetDiscoveryRunErrors, GetDiscoveryRunResponses, GetDraftData, GetDraftErrors, GetDraftFileData, GetDraftFileErrors, GetDraftFileResponses, GetDraftResponses, GetRecordData, GetRecordErrors, GetRecordResponses, GetRunData, GetRunErrors, GetRunResponses, GetTableData, GetTableErrors, GetTableResponses, GetTableTsvData, GetTableTsvErrors, GetTableTsvResponses, GetValidationData, GetValidationErrors, GetValidationResponses, GetVerdictsData, GetVerdictsErrors, GetVerdictsResponses, HealthData, HealthErrors, HealthResponses, ImportAdapterData, ImportAdapterErrors, ImportAdapterResponses, JobEventsData, JobEventsErrors, JobEventsResponse, JobEventsResponses, ListAdaptersData, ListAdaptersErrors, ListAdaptersResponses, ListDatasetsData, ListDatasetsErrors, ListDatasetsResponses, ListDiscoveryModulesData, ListDiscoveryModulesErrors, ListDiscoveryModulesResponses, ListDraftsData, ListDraftsErrors, ListDraftsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ListVersionsData, ListVersionsErrors, ListVersionsResponses, PreviewFeatureData, PreviewFeatureErrors, PreviewFeatureResponses, PreviewSpecsData, PreviewSpecsErrors, PreviewSpecsResponses, PublishDraftData, PublishDraftErrors, PublishDraftResponses, PutDiscoveryDataData, PutDiscoveryDataErrors, PutDiscoveryDataResponses, PutDraftFileData, PutDraftFileErrors, PutDraftFileResponses, RegisterDatasetData, RegisterDatasetErrors, RegisterDatasetResponses, RunEventsData, RunEventsErrors, RunEventsResponse, RunEventsResponses, UploadDatasetData, UploadDatasetErrors, UploadDatasetResponses, UploadFixtureData, UploadFixtureErrors, UploadFixtureResponses, ValidateDraftData, ValidateDraftErrors, ValidateDraftResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -44,6 +44,74 @@ export const deleteDraft = <ThrowOnError extends boolean = false>(options: Optio
  * Get Draft
  */
 export const getDraft = <ThrowOnError extends boolean = false>(options: Options<GetDraftData, ThrowOnError>): RequestResult<GetDraftResponses, GetDraftErrors, ThrowOnError> => (options.client ?? client).get<GetDraftResponses, GetDraftErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}', ...options });
+
+/**
+ * Discover Draft
+ *
+ * Start a discovery job; the request is checked first (PARAMS_INVALID, ...).
+ */
+export const discoverDraft = <ThrowOnError extends boolean = false>(options: Options<DiscoverDraftData, ThrowOnError>): RequestResult<DiscoverDraftResponses, DiscoverDraftErrors, ThrowOnError> => (options.client ?? client).post<DiscoverDraftResponses, DiscoverDraftErrors, ThrowOnError>({
+    url: '/api/v1/adapter-drafts/{draft_id}/discover',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Clear Discovery
+ *
+ * Remove the discovered features, catalog entries and discovery block.
+ */
+export const clearDiscovery = <ThrowOnError extends boolean = false>(options: Options<ClearDiscoveryData, ThrowOnError>): RequestResult<ClearDiscoveryResponses, ClearDiscoveryErrors, ThrowOnError> => (options.client ?? client).delete<ClearDiscoveryResponses, ClearDiscoveryErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}/discovery', ...options });
+
+/**
+ * Get Discovery
+ */
+export const getDiscovery = <ThrowOnError extends boolean = false>(options: Options<GetDiscoveryData, ThrowOnError>): RequestResult<GetDiscoveryResponses, GetDiscoveryErrors, ThrowOnError> => (options.client ?? client).get<GetDiscoveryResponses, GetDiscoveryErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}/discovery', ...options });
+
+/**
+ * Delete Discovery Data
+ *
+ * Remove the draft's discovery data; applied features and runs stay.
+ */
+export const deleteDiscoveryData = <ThrowOnError extends boolean = false>(options: Options<DeleteDiscoveryDataData, ThrowOnError>): RequestResult<DeleteDiscoveryDataResponses, DeleteDiscoveryDataErrors, ThrowOnError> => (options.client ?? client).delete<DeleteDiscoveryDataResponses, DeleteDiscoveryDataErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}/discovery-data', ...options });
+
+/**
+ * Put Discovery Data
+ *
+ * Replace the draft's discovery data (manifest.toml at the root, as for a fixture).
+ */
+export const putDiscoveryData = <ThrowOnError extends boolean = false>(options: Options<PutDiscoveryDataData, ThrowOnError>): RequestResult<PutDiscoveryDataResponses, PutDiscoveryDataErrors, ThrowOnError> => (options.client ?? client).put<PutDiscoveryDataResponses, PutDiscoveryDataErrors, ThrowOnError>({
+    ...formDataBodySerializer,
+    url: '/api/v1/adapter-drafts/{draft_id}/discovery-data',
+    ...options,
+    headers: {
+        'Content-Type': null,
+        ...options.headers
+    }
+});
+
+/**
+ * Get Discovery Run
+ */
+export const getDiscoveryRun = <ThrowOnError extends boolean = false>(options: Options<GetDiscoveryRunData, ThrowOnError>): RequestResult<GetDiscoveryRunResponses, GetDiscoveryRunErrors, ThrowOnError> => (options.client ?? client).get<GetDiscoveryRunResponses, GetDiscoveryRunErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}/discovery/runs/{run_id}', ...options });
+
+/**
+ * Apply Discovery Run
+ *
+ * Write the selected candidates of the run into the draft, replacing the applied
+ * run's.
+ */
+export const applyDiscoveryRun = <ThrowOnError extends boolean = false>(options: Options<ApplyDiscoveryRunData, ThrowOnError>): RequestResult<ApplyDiscoveryRunResponses, ApplyDiscoveryRunErrors, ThrowOnError> => (options.client ?? client).post<ApplyDiscoveryRunResponses, ApplyDiscoveryRunErrors, ThrowOnError>({
+    url: '/api/v1/adapter-drafts/{draft_id}/discovery/runs/{run_id}/apply',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Delete Draft File
@@ -198,6 +266,11 @@ export const previewSpecs = <ThrowOnError extends boolean = false>(options: Opti
         ...options.headers
     }
 });
+
+/**
+ * List Discovery Modules
+ */
+export const listDiscoveryModules = <ThrowOnError extends boolean = false>(options?: Options<ListDiscoveryModulesData, ThrowOnError>): RequestResult<ListDiscoveryModulesResponses, ListDiscoveryModulesErrors, ThrowOnError> => (options?.client ?? client).get<ListDiscoveryModulesResponses, ListDiscoveryModulesErrors, ThrowOnError>({ url: '/api/v1/discovery/modules', ...options });
 
 /**
  * Health

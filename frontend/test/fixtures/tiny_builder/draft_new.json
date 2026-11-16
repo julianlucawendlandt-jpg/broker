@@ -26,5 +26,7 @@
       "location": null
     }
   ],
-  "active_job": null
+  "active_job": null,
+  "discovery_data": null,
+  "discovery": null
 }

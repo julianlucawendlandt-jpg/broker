@@ -30,5 +30,7 @@
   "content_hash": "4b4b76d49193a727be422f2359512c0770230edf15a3823313749bf1aece8d24",
   "last_validation": null,
   "problems": [],
-  "active_job": null
+  "active_job": null,
+  "discovery_data": null,
+  "discovery": null
 }

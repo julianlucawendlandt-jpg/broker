@@ -1,7 +1,8 @@
 """Layer 4: `python -m service [--host 127.0.0.1] [--port 8765] [--max-concurrent-runs 1]
 [--executor process|inline] [--no-local-paths] [--cors-origin URL ...] [--max-upload-mb 500]
 [--adapter-home DIR] [--worker-cpu-seconds 600] [--worker-memory-mb 4096]
-[--worker-wall-seconds 900] [--worker-max-result-mb 2048]`.
+[--worker-wall-seconds 900] [--worker-max-result-mb 2048] [--discovery-max-mb 4096]
+[--discovery-test-modules]`.
 
 Runs the API with uvicorn until interrupted; the workspace is removed at shutdown.
 """
@@ -38,6 +39,11 @@ def parse_args(argv: Sequence[str] | None = None) -> ServiceConfig:
         parser.add_argument(f"--worker-{name.replace('_', '-')}", type=float,
                             default=getattr(defaults, f"worker_{name}"),
                             help="a limit of the workers that run stored adapters")
+    parser.add_argument("--discovery-max-mb", type=float, default=defaults.discovery_max_mb,
+                        help="the size limit of a draft's discovery data")
+    parser.add_argument("--discovery-test-modules", action="store_true",
+                        help="offer the discovery test doubles (test_fixed, test_random_kmer, "
+                             "test_planted_oracle)")
     args = parser.parse_args(argv)
     return ServiceConfig(host=args.host, port=args.port,
                          max_concurrent_runs=args.max_concurrent_runs, executor=args.executor,
@@ -47,7 +53,9 @@ def parse_args(argv: Sequence[str] | None = None) -> ServiceConfig:
                          worker_cpu_seconds=args.worker_cpu_seconds,
                          worker_memory_mb=args.worker_memory_mb,
                          worker_wall_seconds=args.worker_wall_seconds,
-                         worker_max_result_mb=args.worker_max_result_mb)
+                         worker_max_result_mb=args.worker_max_result_mb,
+                         discovery_max_mb=args.discovery_max_mb,
+                         discovery_test_modules=args.discovery_test_modules)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

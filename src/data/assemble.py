@@ -7,6 +7,7 @@ quantile edges see exactly the units that reach the core.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -138,9 +139,23 @@ def _channels(manifest: Manifest) -> tuple[str, ...]:
     return tuple(seen)
 
 
-def build(manifest: Manifest) -> BuildResult:
-    """Run the adapter's stages in order and build the dataset. The core's InvalidDataset
-    passes through unchanged; ContractViolation if check_contract finds anything."""
+@dataclass(frozen=True)
+class DataStages:
+    """What the read, units and count_tables stages give, units without reads dropped."""
+    adapter: Any
+    params: Mapping[str, Any]
+    raw: Any
+    records: list                   # UnitRecord, kept units
+    drops: list                     # Drop
+    n_annotated: int
+    channels: tuple
+    arrays: Mapping                 # (replicate, channel) -> {unit id: counts}
+    accounts: Mapping               # (replicate, channel) -> ReadAccount
+
+
+def data_stages(manifest: Manifest) -> DataStages:
+    """Run the adapter's read, units and count_tables stages and drop the units without reads
+    (`drop_empty`); the features are not computed."""
     adapter = base.for_manifest(manifest)
     params = resolve_params(adapter.param_defaults, manifest.params)
     raw = adapter.read(manifest, params)
@@ -163,7 +178,17 @@ def build(manifest: Manifest) -> BuildResult:
     full = arrays
     records, arrays, empty = drop_empty(records, arrays, independent)
     accounts = {key: _move_dropped(acc, full[key], empty) for key, acc in accounts.items()}
-    drops += empty
+    return DataStages(adapter=adapter, params=params, raw=raw, records=records,
+                      drops=drops + empty, n_annotated=n_annotated, channels=channels,
+                      arrays=arrays, accounts=accounts)
+
+
+def build(manifest: Manifest) -> BuildResult:
+    """Run the adapter's stages in order and build the dataset. The core's InvalidDataset
+    passes through unchanged; ContractViolation if check_contract finds anything."""
+    st = data_stages(manifest)
+    adapter, params, raw, records = st.adapter, st.params, st.raw, st.records
+    channels, arrays = st.channels, st.arrays
     fs = adapter.features(raw, records, params)
     catalog = list(adapter.catalog(params, fs.names))
     ds = ReplicatedCounts(
@@ -179,6 +204,6 @@ def build(manifest: Manifest) -> BuildResult:
     problems = check_contract(ds, catalog, adapter.analysis_defaults)
     if problems:
         raise ContractViolation(problems)
-    report = qc.report(n_annotated, drops, accounts, ds)
+    report = qc.report(st.n_annotated, st.drops, st.accounts, ds)
     return BuildResult(dataset=ds, qc=report, catalog=tuple(catalog),
                        adapter=(adapter.name, str(adapter.version)))

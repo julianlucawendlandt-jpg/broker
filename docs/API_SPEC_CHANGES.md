@@ -521,3 +521,30 @@ small backend additions. Its change log is `docs/FRONTEND_SPEC_CHANGES.md`, grou
   - the location `convert.problem` gives a Starlark error.
 
   `frontend/openapi.json` and `frontend/src/api/generated` are regenerated.
+
+### AC-47 Feature discovery
+
+*Feature discovery interface: specification for TDD* (Nov 15, 2026), section 9, adds eight
+routes and the job kind `discover`. Its change log is `docs/DISCOVERY_SPEC_CHANGES.md`
+(DI-12 to DI-14). What it changes in this spec's API:
+
+- **New routes:** `GET /discovery/modules`; `PUT` and `DELETE
+  /adapter-drafts/{id}/discovery-data`; `POST /adapter-drafts/{id}/discover`; `GET` and
+  `DELETE /adapter-drafts/{id}/discovery`; `GET /adapter-drafts/{id}/discovery/runs/{run_id}`;
+  `POST /adapter-drafts/{id}/discovery/runs/{run_id}/apply`.
+- **New error codes:** those of 9.3, plus `JOB_ACTIVE`, `YAML_NOT_EDITABLE` and
+  `DISCOVERY_BUDGET_EXCEEDED`.
+- **New warnings:** `LEARNED_FEATURE_SPARSE`, `FIXTURE_ALL_DROPPED`.
+- **Changed DTOs** (all additions):
+  - `JobRef.kind`, `"validate"` or `"discover"` (DI-14, beyond the spec);
+  - `DraftInfo.discovery_data` and `DraftInfo.discovery` (BA-5);
+  - `FeatureSummary.dropped` and `DatasetSummary.discovery_overlap` (BA-4);
+  - `EventStageFinished.stage` is any string, with optional `run_id`, `fraction`, `n_units`,
+    `n_candidates` and `n_strong`.
+- **File routes** document their 409 (`FILE_OWNED_BY_DISCOVERY`).
+- **`ServiceConfig` and CLI:** `discovery_max_mb` (`--discovery-max-mb`) and
+  `discovery_test_modules` (`--discovery-test-modules`).
+- **Unchanged:** `api_version` stays 0.2.0: every change is an addition.
+- **Tests.** `test/test_discovery_api.py` (API-01 to API-12); `test_service_contract.py` lists
+  the routes, bodies and the multipart PUT; the AP-10 `active_job` assertion gains `kind`.
+  `frontend/openapi.json` and `frontend/src/api/generated` are regenerated.

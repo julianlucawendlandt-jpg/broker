@@ -75,6 +75,7 @@ addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importli
 xfail_strict = true
 markers = [
     "slow: statistical or end-to-end test (seconds to minutes); deselected by default",
+    "calibration: discovery calibration acceptance (hours; also slow); run with `pytest -m calibration`",
 ]
 filterwarnings = ["error::RuntimeWarning"]
 

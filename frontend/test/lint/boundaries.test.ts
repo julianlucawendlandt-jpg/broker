@@ -1,6 +1,7 @@
-// SB-01 to SB-05: the architecture rules of eslint.config.js, probed with small sources placed
+// SB-01 to SB-06: the architecture rules of eslint.config.js, probed with small sources placed
 // (virtually) in each layer, and the strict type check.
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -135,4 +136,21 @@ describe('SB-03 strict types, no any', () => {
     expect(run.stdout).toBe('');
     expect(run.status).toBe(0);
   }, 120_000);
+});
+
+describe('SB-06 discovery.ts is pure domain', () => {
+  const FILE = 'src/domain/discovery.ts';
+
+  it.each([
+    "import { InfoChip } from '../ui/chips';",
+    "import { useDiscovery } from '../state/builder-hooks';",
+    "import { useState } from 'react';",
+  ])('may not: %s', async (code) => {
+    expect(await broken(FILE, code)).not.toEqual([]);
+  });
+
+  it('the real file breaks no rule', async () => {
+    const code = readFileSync(path.join(ROOT, FILE), 'utf8');
+    expect(await broken(FILE, code)).toEqual([]);
+  });
 });

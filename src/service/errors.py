@@ -42,6 +42,12 @@ class Conflict(ApiError):
     status, code, title = 409, "CONFLICT", "Conflict"
 
 
+class JobActive(Conflict):
+    """A discovery action on a draft whose validation or discovery job runs (discovery spec
+    9.3); the builder's older actions keep CONFLICT."""
+    code, title = "JOB_ACTIVE", "Job active"
+
+
 class LocalPathsDisabled(ApiError):
     status, code, title = 403, "LOCAL_PATHS_DISABLED", "Local paths disabled"
 

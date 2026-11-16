@@ -1,14 +1,16 @@
 """`DraftRepository`: editable adapter definitions under `<home>/.drafts/` (section 8).
 
 A draft is a definition directory `<id>/` (the layout of utils.definition) with its metadata
-beside it in `<id>.json` and the last finished validation in `<id>.validation.json`, so the
-directory itself holds nothing but the definition. Every write replaces a file atomically, under
+beside it in `<id>.json`, the last finished validation in `<id>.validation.json` and its
+discovery data and runs in `<id>.discovery/` (build.discover), so the directory itself holds
+nothing but the definition. Every write replaces a file atomically, under
 the repository's lock; publishing (build.publish.publish_draft) takes the same lock, so the
 content it checks against the last validation is the content it copies.
 """
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -22,11 +24,19 @@ from typing import Any
 
 from ..load.repository import AdapterRepository
 from ..utils import spec as s
-from ..utils.definition import (FIXTURE_DIR, FIXTURE_MANIFEST, HASH_FILE, LOGIC_DIR, SPEC_FILE,
-                                layout_problems, path_problems, tree_hash, walk)
+from ..utils.definition import (FIXTURE_DIR, FIXTURE_MANIFEST, HASH_FILE, LEARNED_DIR,
+                                LOGIC_DIR, SPEC_FILE,
+                                layout_problems, path_problems, read_definition, tree_hash,
+                                walk)
+from ..utils.discovered import STALE_DISCOVERY, canonical_json, definition_problems
+from ..utils.discovery import DiscoveryError
 from ..utils.errors import AdapterExists, DraftNotFound, SpecError
 
 DRAFTS = ".drafts"
+DISCOVERY_SUFFIX = ".discovery"
+DATA_DIR = "data"                   # <id>.discovery/data: the discovery data
+DATA_SUMMARY = "data.json"          # <id>.discovery/data.json: its data_summary
+OWNED = re.compile(r"(learned|discovery_data)(/|\Z)")      # written by discovery only
 DRAFT_ID = re.compile(r"[0-9a-f]{16}\Z")
 EDITABLE = re.compile(r"(adapter\.yaml|logic/[A-Za-z0-9_][A-Za-z0-9_.-]*\.star)\Z")
 TEMPLATE = """\
@@ -71,6 +81,63 @@ def _now() -> str:
     return dt.datetime.now(dt.UTC).isoformat(timespec="milliseconds")
 
 
+def discovery_dir(draft_dir: str) -> str:
+    """Where a draft's discovery data and runs live: beside its definition directory."""
+    return os.path.normpath(draft_dir) + DISCOVERY_SUFFIX
+
+
+def data_dir(draft_dir: str) -> str:
+    return os.path.join(discovery_dir(draft_dir), DATA_DIR)
+
+
+def data_summary(draft_dir: str) -> dict[str, Any] | None:
+    """{sha256, n_files, bytes} of the draft's discovery data (sha256 of the canonical JSON of
+    [relative path, file sha256] of every file, sorted); None without discovery data. Computed
+    once after an upload and kept in data.json."""
+    root = data_dir(draft_dir)
+    if not os.path.isfile(os.path.join(root, FIXTURE_MANIFEST)):
+        return None
+    cache = os.path.join(discovery_dir(draft_dir), DATA_SUMMARY)
+    if os.path.isfile(cache):
+        with open(cache, encoding="utf-8") as fh:
+            return json.load(fh)
+    files = []
+    for rel, path, link in walk(root):
+        if not link and os.path.isfile(path):
+            with open(path, "rb") as fh:
+                files.append((rel, hashlib.file_digest(fh, "sha256").hexdigest(),
+                              os.path.getsize(path)))
+    found = {"sha256": hashlib.sha256(canonical_json([[rel, d] for rel, d, _ in files]))
+             .hexdigest(), "n_files": len(files), "bytes": sum(n for _, _, n in files)}
+    _write_atomic(cache, json.dumps(found).encode("utf-8"))
+    return found
+
+
+def forget_data_summary(draft_dir: str) -> None:
+    """Drop the kept data_summary (before the discovery data change)."""
+    cache = os.path.join(discovery_dir(draft_dir), DATA_SUMMARY)
+    if os.path.exists(cache):
+        os.remove(cache)
+
+
+def applied_discovery(text: str, problems: Sequence[str]) -> dict[str, Any] | None:
+    """{run, applied_keys, stale} of adapter.yaml's discovery block (stale: V-13 fails); None
+    without a readable block."""
+    try:
+        data = s.load_yaml(text)
+    except SpecError:
+        return None
+    block = data.get("discovery") if isinstance(data, dict) else None
+    if not isinstance(block, dict):
+        return None
+    applied = block.get("applied")
+    keys = applied.get("keys") if isinstance(applied, dict) else None
+    return {"run": block.get("run") if isinstance(block.get("run"), str) else None,
+            "applied_keys": [k for k in keys if isinstance(k, str)]
+            if isinstance(keys, list) else [],
+            "stale": any(p.startswith(STALE_DISCOVERY + ":") for p in problems)}
+
+
 def _write_atomic(path: str, data: bytes) -> None:
     tmp = f"{path}.{secrets.token_hex(4)}.tmp"
     with open(tmp, "wb") as fh:
@@ -90,11 +157,13 @@ class Draft:
     content_hash: str                   # utils.definition.tree_hash
     last_validation: Mapping | None     # {job_id, content_hash, ok, finished_at}
     problems: tuple[str, ...]           # layout and fast checks (V-01 .. V-05) of the files now
+    discovery_data: Mapping | None = None   # data_summary of the discovery data
+    discovery: Mapping | None = None        # applied_discovery
 
 
 def fast_problems(root: str, name: str, version: str, reserved: Sequence[str]) -> list[str]:
-    """The layout problems and the fast checks V-01 .. V-05 of a definition directory, and a
-    name or version in adapter.yaml other than the draft's (empty if none)."""
+    """The layout problems and the fast checks V-01 .. V-05 and V-10 .. V-16 of a definition
+    directory, and a name or version in adapter.yaml other than the draft's (empty if none)."""
     problems = layout_problems(root)
     spec_path = os.path.join(root, SPEC_FILE)
     if not os.path.isfile(spec_path):
@@ -109,6 +178,11 @@ def fast_problems(root: str, name: str, version: str, reserved: Sequence[str]) -
         return [*problems, f"{SPEC_FILE} is not UTF-8 text"]
     except SpecError as err:
         return [*problems, *err.problems]
+    if not problems:
+        try:
+            problems = definition_problems(read_definition(root), spec)
+        except SpecError as err:                    # logic/ that is not UTF-8
+            problems = list(err.problems)
     return problems + [f"{key}: {got!r} is not the draft's {key} {want!r}"
                        for key, got, want in (("name", spec.name, name),
                                               ("version", spec.version, version))
@@ -170,13 +244,18 @@ class DraftRepository:
             files = tuple((rel, os.path.getsize(p)) for rel, p, link in walk(root)
                           if not link and os.path.isfile(p))
             base = meta.get("base")
+            problems = tuple(fast_problems(root, meta["name"], meta["version"], self.reserved))
+            try:
+                with open(os.path.join(root, SPEC_FILE), encoding="utf-8") as fh:
+                    applied = applied_discovery(fh.read(), problems)
+            except (OSError, UnicodeDecodeError):
+                applied = None
             return Draft(id=draft_id, name=meta["name"], version=meta["version"],
                          base=None if base is None else (base[0], base[1]),
                          created_at=meta["created_at"], updated_at=meta["updated_at"],
                          files=files, content_hash=tree_hash(root),
-                         last_validation=self.last_validation(draft_id),
-                         problems=tuple(fast_problems(root, meta["name"], meta["version"],
-                                                      self.reserved)))
+                         last_validation=self.last_validation(draft_id), problems=problems,
+                         discovery_data=data_summary(root), discovery=applied)
 
     def list(self) -> list[Draft]:
         """Every draft, oldest first."""
@@ -247,6 +326,9 @@ class DraftRepository:
 
     @staticmethod
     def _editable(relpath: str) -> str:
+        if isinstance(relpath, str) and OWNED.match(relpath):
+            raise DiscoveryError("FILE_OWNED_BY_DISCOVERY", [
+                f"{relpath!r}: discovery writes this; apply or clear a discovery run instead"])
         if not (isinstance(relpath, str) and EDITABLE.match(relpath)):
             raise SpecError([f"{relpath!r}: only {SPEC_FILE} and {LOGIC_DIR}/<name>.star can be "
                              "edited"])
@@ -308,6 +390,38 @@ class DraftRepository:
             self._touch(draft_id)
             return self.get(draft_id)
 
+    def replace_discovered(self, draft_id: str, spec_text: str,
+                           learned: Mapping[str, bytes]) -> Draft:
+        """Replace adapter.yaml and learned/ together ({"learned/...": bytes}; empty removes
+        learned/), atomically: on any failure the draft keeps both as they were. For
+        build.discover, which owns learned/."""
+        with self.lock, self.staging() as tmp:
+            root = self.path(draft_id)
+            new = os.path.join(tmp, LEARNED_DIR)
+            for rel, data in learned.items():
+                path = os.path.join(tmp, *rel.split("/"))
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "wb") as fh:
+                    fh.write(data)
+            spec_path = os.path.join(tmp, SPEC_FILE)
+            with open(spec_path, "wb") as fh:
+                fh.write(spec_text.encode("utf-8"))
+            old, kept = os.path.join(root, LEARNED_DIR), os.path.join(tmp, "old")
+            if os.path.exists(old):
+                os.replace(old, kept)
+            try:
+                if learned:
+                    os.replace(new, old)
+                os.replace(spec_path, os.path.join(root, SPEC_FILE))
+            except BaseException:
+                if learned and os.path.exists(old):
+                    shutil.rmtree(old)
+                if os.path.exists(kept):
+                    os.replace(kept, old)
+                raise
+            self._touch(draft_id)
+            return self.get(draft_id)
+
     def delete(self, draft_id: str) -> None:
         with self.lock:
             root = self.path(draft_id)
@@ -315,6 +429,7 @@ class DraftRepository:
                 if os.path.exists(path):
                     os.remove(path)
             shutil.rmtree(root)
+            shutil.rmtree(discovery_dir(root), ignore_errors=True)
 
     # --- validation records --------------------------------------------------------------------
 

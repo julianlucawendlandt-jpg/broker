@@ -242,12 +242,12 @@ def test_ap04_validation_job(session):
     names = [e for _, e, _ in session.events]
     assert names[0] == "job.status" and names[-1] == "job.status"
     assert json.loads(session.events[-1][2]) == {"status": "SUCCEEDED"}
-    assert names.count("stage.finished") == 4 and names.count("check.finished") == 7
+    assert names.count("stage.finished") == 4 and names.count("check.finished") == 8
     report = session.report
     assert report["ok"] is True and report["problems"] == []
     assert [(s["stage"], s["status"]) for s in report["stages"]] == [
         ("spec", "OK"), ("logic", "OK"), ("build", "OK"), ("conformance", "OK")]
-    assert [x["check"] for x in report["conformance"]] == [f"CF-0{k}" for k in range(1, 8)]
+    assert [x["check"] for x in report["conformance"]] == [f"CF-0{k}" for k in range(1, 9)]
     assert all(x["passed"] for x in report["conformance"])
     assert report["dataset"]["n_positions"] == 3 and report["qc"] is not None
 
@@ -315,7 +315,8 @@ def test_ap10_active_job_locations_nested_paths(svc):
     assert r.json() == {"path": "logic/helpers.star", "text": text}
     # The draft names its running validation job, and no job once it ended.
     job = c.post(f"{API}/adapter-drafts/{draft['id']}/validate").json()["job_id"]
-    assert c.get(f"{API}/adapter-drafts/{draft['id']}").json()["active_job"] == {"job_id": job}
+    assert c.get(f"{API}/adapter-drafts/{draft['id']}").json()["active_job"] == {
+        "job_id": job, "kind": "validate"}
     parse_sse(c.get(f"{API}/jobs/{job}/events").text)
     after = c.get(f"{API}/adapter-drafts/{draft['id']}").json()
     assert (after["active_job"], after["last_validation"]["job_id"]) == (None, job)

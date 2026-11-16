@@ -55,13 +55,25 @@ ENDPOINTS = {
     ("get", "/adapters/{name}/{version}/export"): ("200", "application/zip"),
     ("post", "/adapters/import"): ("201", "DraftInfo"),
     ("delete", "/adapters/{name}/{version}"): ("204", None),
+    # feature discovery (docs/DISCOVERY_SPEC_CHANGES.md)
+    ("get", "/discovery/modules"): ("200", "[DiscoveryModuleInfo]"),
+    ("put", "/adapter-drafts/{draft_id}/discovery-data"): ("200", "DraftInfo"),
+    ("delete", "/adapter-drafts/{draft_id}/discovery-data"): ("200", "DraftInfo"),
+    ("post", "/adapter-drafts/{draft_id}/discover"): ("202", "JobRef"),
+    ("get", "/adapter-drafts/{draft_id}/discovery"): ("200", "DiscoveryState"),
+    ("delete", "/adapter-drafts/{draft_id}/discovery"): ("200", "DraftInfo"),
+    ("get", "/adapter-drafts/{draft_id}/discovery/runs/{run_id}"): ("200", "RunDetail"),
+    ("post", "/adapter-drafts/{draft_id}/discovery/runs/{run_id}/apply"): ("200", "DraftInfo"),
 }
 REQUEST_BODIES = {("post", "/datasets"): "RegisterDataset",
                   ("post", "/datasets/{dataset_id}/preview"): "AnalysisSettings",
                   ("post", "/runs"): "CreateRun",
                   ("post", "/adapter-drafts"): "CreateDraft",
                   ("put", "/adapter-drafts/{draft_id}/files/{path}"): "WriteFile",
-                  ("post", "/adapter-drafts/{draft_id}/preview"): "PreviewRequest"}
+                  ("post", "/adapter-drafts/{draft_id}/preview"): "PreviewRequest",
+                  ("post", "/adapter-drafts/{draft_id}/discover"): "DiscoveryRequest",
+                  ("post", "/adapter-drafts/{draft_id}/discovery/runs/{run_id}/apply"):
+                      "ApplyDiscovery"}
 
 
 @pytest.fixture(scope="module")
@@ -109,8 +121,11 @@ def test_ct02_every_endpoint_with_its_response_model(schema):
     for (method, path), model in REQUEST_BODIES.items():
         body = schema["paths"][API_PREFIX + path][method]["requestBody"]
         assert body["content"]["application/json"]["schema"] == _ref(model)
-    for path in ("/datasets/upload", "/adapter-drafts/{draft_id}/fixture", "/adapters/import"):
-        upload = schema["paths"][API_PREFIX + path]["post"]["requestBody"]
+    for method, path in (("post", "/datasets/upload"),
+                         ("post", "/adapter-drafts/{draft_id}/fixture"),
+                         ("post", "/adapters/import"),
+                         ("put", "/adapter-drafts/{draft_id}/discovery-data")):
+        upload = schema["paths"][API_PREFIX + path][method]["requestBody"]
         assert "multipart/form-data" in upload["content"], path
 
 

@@ -727,6 +727,11 @@ button.file[aria-current='true'] {
   background: color-mix(in srgb, var(--critical) 14%, transparent);
 }
 
+.cm-locked-line {
+  background: var(--surface-2);
+  color: var(--text-secondary);
+}
+
 .stage-list {
   list-style: none;
   padding-left: 0;

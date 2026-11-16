@@ -37,6 +37,13 @@ export interface Marker {
   message: string;
 }
 
+/** 1-based lines `line`..`end` that cannot be typed in, and why (shown on hover). */
+export interface LockedLines {
+  line: number;
+  end: number;
+  title: string;
+}
+
 /** A request to put the cursor on a 1-based line, applied once per `seq` (never reused). */
 export interface Jump {
   line: number;
@@ -52,12 +59,14 @@ export interface CodeEditorProps {
   /** Ctrl/Cmd+S. */
   onSave: () => void;
   markers?: readonly Marker[];
+  locked?: readonly LockedLines[];
   jump?: Jump | null;
 }
 
 export const TAB_HINT = 'Tab indents. To leave the editor, press Esc, then Tab.';
 
 const NO_MARKERS: readonly Marker[] = [];
+const NO_LOCKS: readonly LockedLines[] = [];
 
 /** A text set from outside (the file as read): not an edit of the user. */
 const external = Annotation.define<boolean>();
@@ -83,6 +92,51 @@ const markerLines = EditorView.decorations.compute([markerField, 'doc'], (state)
   return Decoration.set(ranges, true);
 });
 
+const setLocked = StateEffect.define<readonly LockedLines[]>();
+
+const lockedField = StateField.define<readonly LockedLines[]>({
+  create: () => NO_LOCKS,
+  update: (locks, tr) => tr.effects.reduce((l, e) => (e.is(setLocked) ? e.value : l), locks),
+});
+
+/** The locked character ranges of a state, whole lines from the start of the first. */
+function lockedRanges(state: EditorState): { from: number; to: number; title: string }[] {
+  const { doc } = state;
+  return state
+    .field(lockedField)
+    .filter((l) => l.line >= 1 && l.line <= l.end && l.end <= doc.lines)
+    .map((l) => ({ from: doc.line(l.line).from, to: doc.line(l.end).to, title: l.title }));
+}
+
+const lockedLines = EditorView.decorations.compute([lockedField, 'doc'], (state) => {
+  const { doc } = state;
+  const marks = lockedRanges(state).flatMap(({ from, to, title }) => {
+    const deco = Decoration.line({ class: 'cm-locked-line', attributes: { title } });
+    const out = [];
+    for (let n = doc.lineAt(from).number; n <= doc.lineAt(to).number; n += 1) {
+      out.push(deco.range(doc.line(n).from));
+    }
+    return out;
+  });
+  return Decoration.set(marks, true);
+});
+
+/**
+ * Drops a typed change inside locked lines: one that replaces any of their text, or inserts
+ * strictly inside them (inserting at their start or end adds a line before or after them).
+ */
+const lockFilter = EditorState.transactionFilter.of((tr) => {
+  if (!tr.docChanged || tr.annotation(external) === true) return tr;
+  const ranges = lockedRanges(tr.startState);
+  let blocked = false;
+  tr.changes.iterChangedRanges((fromA, toA) => {
+    blocked ||= ranges.some(({ from, to }) =>
+      fromA === toA ? from < fromA && fromA < to : fromA < to && toA > from,
+    );
+  });
+  return blocked ? [] : tr;
+});
+
 function language(path: string) {
   return path.endsWith('.star') ? StreamLanguage.define(python) : yaml();
 }
@@ -94,6 +148,7 @@ export function CodeEditor({
   onChange,
   onSave,
   markers = NO_MARKERS,
+  locked = NO_LOCKS,
   jump = null,
 }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
@@ -125,6 +180,9 @@ export function CodeEditor({
           editable.current.of(EditorState.readOnly.of(true)),
           markerField,
           markerLines,
+          lockedField,
+          lockedLines,
+          lockFilter,
           EditorView.contentAttributes.of({ 'aria-label': `Editor for ${path}` }),
           keymap.of([
             {
@@ -176,6 +234,10 @@ export function CodeEditor({
   useEffect(() => {
     view.current?.dispatch({ effects: setMarkers.of(markers) });
   }, [markers, path]);
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: setLocked.of(locked) });
+  }, [locked, path]);
 
   useEffect(() => {
     const v = view.current;

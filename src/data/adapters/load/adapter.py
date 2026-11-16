@@ -29,7 +29,20 @@ from ...contracts import (ContractViolation, Drop, FeatureSet, HypothesisDef, Lo
 from ..utils import spec as s
 from ..utils import tables
 from ..utils.definition import FIXTURE_MANIFEST, StoredDefinition
+from ..utils.discovered import applied_feature, check_definition
 from ..utils.errors import SpecError, StarlarkError
+from ..utils.learned import SEQ_TOO_SHORT, USED_FOR_DISCOVERY, LearnedFeature, score_feature
+from ..utils.unitset import UnitSet, unit_ids64
+
+def _standardized(values: Sequence[float]) -> np.ndarray:
+    """z-scores over the units with a value (population sd, 1 when it is 0); NaN stays NaN."""
+    v = np.asarray(values, dtype=np.float64)
+    present = v[~np.isnan(v)]
+    if len(present):
+        sd = present.std()
+        v = (v - present.mean()) / (sd if sd > 0 else 1.0)
+    return v
+
 
 # (definition, resolved params, function, arguments, unit ids or None, arity) -> results
 HookCaller = Callable[[StoredDefinition, Mapping[str, Any], str, Sequence[Any],
@@ -146,15 +159,14 @@ class SpecAdapter:
         self.param_defaults = {name: d.python_default for name, d in spec.param_decls.items()}
         self.analysis_defaults = _plain(spec.analysis_defaults or {})
         self._hooks = hooks or local_hooks
+        self._learned: dict[str, tuple[LearnedFeature, UnitSet]] = {}
 
     @classmethod
     def from_definition(cls, definition: StoredDefinition, *, reserved: Sequence[str] = (),
                         hooks: HookCaller | None = None) -> SpecAdapter:
-        """The adapter of a definition: its spec parsed and checked (V-01 to V-05). The logic is
-        loaded when a hook is first called."""
-        spec = s.check(definition.spec_text, logic_files=set(definition.logic),
-                       reserved=reserved)
-        return cls(definition, spec, hooks)
+        """The adapter of a definition: its spec parsed and checked (V-01 to V-05, and V-10 to
+        V-16 of applied discovery). The logic is loaded when a hook is first called."""
+        return cls(definition, check_definition(definition, reserved=reserved), hooks)
 
     def conformance_fixture(self, folder: str) -> str:
         """Copy the definition's fixture/ into `folder` (as the built-in adapter modules'
@@ -422,6 +434,9 @@ class SpecAdapter:
             if any(n != P for n in lengths):
                 raise ContractViolation([f"feature {f.name}: crossing with the position needs "
                                          f"units of one length, found {sorted(set(lengths))}"])
+            if isinstance(f.source, s.Learned):         # NaN stays NaN (CR-1)
+                return fk.by_fraction(_standardized(values), P, ids, standardise=False,
+                                      missing=True)
             if isinstance(enc, s.Continuous):
                 return fk.by_fraction(values, P, ids, standardise=enc.standardize)
             if isinstance(enc, s.Flag):
@@ -485,6 +500,8 @@ class SpecAdapter:
                 values = [fk.window_codes(u[src.of], width, last=src.last is not None).tolist()
                           for u in units]
                 levels = 4 * width
+            elif isinstance(src, s.Learned):
+                values = self._learned_values(f.name, src, units, ids)
             elif isinstance(src, s.Permute):        # encoded as its source (V-04)
                 order = rng.derive(0, *src.seed).permutation(len(units))
                 values = [unit_level[src.of][j] for j in order]
@@ -496,6 +513,53 @@ class SpecAdapter:
             if f.unit_level:
                 unit_level[f.name] = values
             yield f, values, levels, fn
+
+    def learned(self, file: str) -> tuple[LearnedFeature, UnitSet]:
+        """(a learned feature of the definition, its run's training-unit set), read once."""
+        if file not in self._learned:
+            self._learned[file] = applied_feature(self.definition, file)
+        return self._learned[file]
+
+    def _learned_values(self, name: str, src: s.Learned, units: Sequence[Mapping[str, Any]],
+                        ids: Sequence[str]) -> list[float]:
+        """A learned feature's value per unit, NaN where the exclusion rule or a short window
+        leaves none (discovery spec 5.3)."""
+        missing = [u["id"] for u in units if not isinstance(u.get(src.of), str)]
+        if missing:
+            raise ContractViolation([f"feature {name}: unit {u} has no {src.of}"
+                                     for u in missing])
+        feature, training = self.learned(src.file)
+        values, _ = score_feature(feature, [u[src.of] for u in units], unit_ids64(ids),
+                                  training)
+        return values.tolist()
+
+    def learned_dropped(self, unit_ids: Sequence[str], missing: Mapping[str, np.ndarray]
+                        ) -> dict[str, dict[str, int]]:
+        """Per learned feature in `missing` (its core Feature's missing mask over the units
+        `unit_ids`): the units without a value per reason (BA-4)."""
+        ids = unit_ids64(unit_ids)
+        out = {}
+        for f in self.spec.features:
+            if isinstance(f.source, s.Learned) and f.name in missing:
+                feature, training = self.learned(f.source.file)
+                held = (np.zeros(len(ids), dtype=bool) if feature.outcome_blind
+                        else training.contains(ids))
+                gone = np.asarray(missing[f.name], dtype=bool)
+                out[f.name] = {USED_FOR_DISCOVERY: int(held.sum()),
+                               SEQ_TOO_SHORT: int((gone & ~held).sum())}
+        return out
+
+    def discovery_overlap(self, unit_ids: Sequence[str]) -> dict[str, Any] | None:
+        """{run, n_overlap, fraction, independent} of the units against the applied run's
+        training-unit set (BA-4); None without applied discovery."""
+        files = [f.source.file for f in self.spec.features if isinstance(f.source, s.Learned)]
+        if self.spec.discovery is None or not files:
+            return None
+        feature, training = self.learned(files[0])
+        n = int(training.contains(unit_ids64(unit_ids)).sum())
+        return {"run": feature.run_id, "n_overlap": n,
+                "fraction": n / len(unit_ids) if len(unit_ids) else 0.0,
+                "independent": n == 0}
 
     def features(self, raw: SpecRaw, records: Sequence[UnitRecord],
                  params: Mapping[str, Any]) -> FeatureSet:

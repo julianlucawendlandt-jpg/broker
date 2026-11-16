@@ -17,8 +17,9 @@ Entries are in four groups:
 - **A. Corrections.** The spec was wrong or contradicted itself, and the text changes.
 - **B. Additions.** The spec was silent or ambiguous, and a rule is added.
 - **A2. Core change requests.** Generalisations requested by *Data module: test
-  specification for TDD* (Nov 13, 2026), CR-1 and CR-2 (SC-07, SC-08), and by *Analysis
-  service API: specification for TDD* (Nov 13, 2026), CR-3 (SC-09).
+  specification for TDD* (Nov 13, 2026), CR-1 and CR-2 (SC-07, SC-08), by *Analysis
+  service API: specification for TDD* (Nov 13, 2026), CR-3 (SC-09), and by *Feature discovery
+  interface: specification for TDD* (Nov 15, 2026), its own CR-1 (SC-45).
 - **C. Test-suite changes.** The tests changed but the spec did not.
 
 The last section lists the interface details the tests pin.
@@ -786,6 +787,25 @@ earlier version claimed:
     `design._RowPattern` and patches `design.PAIR_LIMIT`;
   - `test_nulls.py::test_n07_permutations_release_their_design_matrices` uses
     `layout._IdentityLRU` and patches `design._DESIGNS`.
+
+### SC-45 Missing feature values (the discovery spec's CR-1)
+
+- **Request:** *Feature discovery interface: specification for TDD* (Nov 15, 2026), 5.4: "the
+  core accepts NaN in a feature column, excludes those units from every task that uses that
+  feature, and reports the per-task `n_units`." (This CR-1 is the discovery spec's, not the
+  data spec's of SC-07.) Its change log is `docs/DISCOVERY_SPEC_CHANGES.md`.
+- **Now:**
+  - **What is missing.** A unit has no value for a CONTINUOUS feature when the feature is NaN
+    at every position of the unit (`Feature.missing`, per unit). Other kinds are never
+    missing.
+  - **Checks.** `_check_feature` accepts a CONTINUOUS unit that is finite everywhere or NaN
+    everywhere; partly NaN is still a violation.
+  - **Planner.** Each hypothesis's tasks use the units that have values for the baseline and
+    for every component of the hypothesis; the unit groups (`one_group`) are taken on that
+    subset, and the task's `n_units` reports it. If no unit has those values, T6 and T11 are
+    SKIPPED with `NO_HELD_OUT_GROUP`, as with a single group.
+  - Features without missing values give the same plan and results as before.
+- **Tests:** `test/test_core_missing.py` (CO-01).
 
 ---
 

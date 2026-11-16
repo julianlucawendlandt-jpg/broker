@@ -1,6 +1,6 @@
 // The Validation panel (builder spec 7.7): the live stages and checks of a running job, then
 // the draft's latest report. A problem shows under the stage it stopped in.
-import type { DraftInfo, Problem, ValidationReport, Warning } from '../../api/service';
+import type { DraftInfo, ValidationReport, Warning } from '../../api/service';
 import { isStale } from '../../domain/drafts';
 import {
   isJobTerminal,
@@ -10,20 +10,20 @@ import {
 } from '../../domain/jobProgress';
 import { checkRecords, featureRecords, summaryFacts, warningText } from '../../domain/validation';
 import { useValidation } from '../../state/builder-hooks';
-import { CheckChip, StageChip, StaleChip } from '../../ui/chips';
+import { CheckChip, StaleChip } from '../../ui/chips';
 import { DataTable } from '../../ui/DataTable';
 import { Facts } from '../../ui/Facts';
-import { Skeleton, Spinner } from '../../ui/feedback';
+import { Skeleton } from '../../ui/feedback';
 import { ProblemPanel } from '../../ui/ProblemPanel';
 import { fmtTime } from '../common';
 import { QcBlock } from '../QcBlock';
-import { ProblemList, type OnLocation } from './problems';
+import { StageList, type OnLocation } from './problems';
 
 export const NOT_VALIDATED = 'Not validated yet.';
 export const STALE_TEXT = 'The draft changed since this validation.';
 
 const CHECK_COLUMNS = ['check', 'passed', 'detail'] as const;
-const FEATURE_COLUMNS = ['name', 'role', 'kind', 'n_columns'] as const;
+const FEATURE_COLUMNS = ['name', 'role', 'kind', 'n_columns', 'dropped'] as const;
 
 export interface ValidationPanelProps {
   draft: DraftInfo;
@@ -124,41 +124,6 @@ function Report({
         </>
       ) : null}
       {report.qc ? <QcBlock qc={report.qc} /> : null}
-    </>
-  );
-}
-
-/** The four stages; the problems under the first failed one (else after the list). */
-function StageList({
-  rows,
-  problems,
-  onLocation,
-}: {
-  rows: readonly StageRow[];
-  problems: readonly Problem[];
-  onLocation: OnLocation;
-}) {
-  const failedAt = rows.findIndex((r) => r.status === 'FAILED');
-  const list = <ProblemList problems={problems} onLocation={onLocation} />;
-  return (
-    <>
-      <h3>Stages</h3>
-      <ol className="stage-list">
-        {rows.map((row, i) => (
-          <li key={row.stage} aria-label={`Stage ${row.stage}`}>
-            <div className="row">
-              <span className="mono">{row.stage}</span>
-              <StageChip status={row.status} />
-              {row.status === 'RUNNING' ? <Spinner label={`${row.stage} running`} /> : null}
-              {row.durationMs === null ? null : (
-                <small className="muted">{row.durationMs} ms</small>
-              )}
-            </div>
-            {i === failedAt ? list : null}
-          </li>
-        ))}
-      </ol>
-      {failedAt < 0 ? list : null}
     </>
   );
 }

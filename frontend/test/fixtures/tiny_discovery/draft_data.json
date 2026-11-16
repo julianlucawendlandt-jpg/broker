@@ -1,0 +1,36 @@
+{
+  "id": "draft_000000000004",
+  "name": "disc_demo",
+  "version": "1.0.0",
+  "base": null,
+  "created_at": "2026-01-01T00:00:11.000000Z",
+  "updated_at": "2026-01-01T00:00:12.000000Z",
+  "files": [
+    {
+      "path": "adapter.yaml",
+      "size": 1227
+    },
+    {
+      "path": "fixture/manifest.toml",
+      "size": 209
+    },
+    {
+      "path": "fixture/r1.csv",
+      "size": 1697
+    },
+    {
+      "path": "fixture/r2.csv",
+      "size": 1693
+    }
+  ],
+  "content_hash": "81d25db1a11cb1f9c74ccc1be0a88f1f8428cb33d66eb11a9922b2d7414f7ab9",
+  "last_validation": null,
+  "problems": [],
+  "active_job": null,
+  "discovery_data": {
+    "sha256": "aced8fcc3abc95d64150f3c6e830a47e483691b67893a4e3997346bfc6233483",
+    "n_files": 3,
+    "bytes": 152872
+  },
+  "discovery": null
+}

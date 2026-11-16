@@ -1,5 +1,6 @@
 // Multipart uploads with progress (spec 4.4, builder spec 4.2): XMLHttpRequest is the one
-// browser API that reports upload progress. Dataset, fixture and zip uploads all use it.
+// browser API that reports upload progress. Dataset, fixture, discovery data and zip uploads
+// all use it.
 import { toApiError } from './problem';
 import type { OnProgress } from './service';
 
@@ -19,18 +20,23 @@ function parseBody(text: string): unknown {
 }
 
 /**
- * POST `parts` to `url` as multipart/form-data; the parsed body of a 2xx answer. `onProgress
- * (sent, total)` follows the request body in bytes, with a last call sent === total once the
- * server answered (total = the files' sizes if the browser reported no progress). Any other
- * answer rejects with its ApiError, a failed connection with NETWORK.
+ * Send `parts` to `url` as multipart/form-data with `method`; the parsed body of a 2xx answer.
+ * `onProgress(sent, total)` follows the request body in bytes, with a last call sent === total
+ * once the server answered (total = the files' sizes if the browser reported no progress). Any
+ * other answer rejects with its ApiError, a failed connection with NETWORK.
  */
-export function postMultipart(url: string, parts: Part[], onProgress?: OnProgress) {
+export function sendMultipart(
+  method: 'POST' | 'PUT',
+  url: string,
+  parts: Part[],
+  onProgress?: OnProgress,
+) {
   return new Promise<unknown>((resolve, reject) => {
     const form = new FormData();
     for (const { field, filename, file } of parts) form.append(field, file, filename);
     let total = parts.reduce((sum, { file }) => sum + file.size, 0);
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', url);
+    xhr.open(method, url);
     xhr.upload.onprogress = (e) => {
       if (!e.lengthComputable) return;
       total = e.total;
