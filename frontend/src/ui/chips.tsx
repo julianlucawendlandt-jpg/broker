@@ -29,8 +29,9 @@ export function StatusChip({ status }: { status: RunStatus | TaskStatus }) {
   return <Chip tone={STATUS_TONES[status]} text={status} />;
 }
 
-export function LabelChip({ label }: { label: VerdictLabel }) {
-  return <Chip tone={labelTone(label)} text={label} />;
+/** A verdict label; `tone` overrides the label's own (one verdict's tone, see verdictTone). */
+export function LabelChip({ label, tone }: { label: VerdictLabel; tone?: Tone }) {
+  return <Chip tone={tone ?? labelTone(label)} text={label} />;
 }
 
 /** A neutral chip with an explanation on hover (verdict modifiers). */

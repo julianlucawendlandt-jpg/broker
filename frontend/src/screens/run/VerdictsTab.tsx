@@ -11,10 +11,11 @@ import {
   countByLabel,
   evidenceRows,
   LABEL_ORDER,
-  labelText,
   modifierText,
   reasonText,
   sortVerdicts,
+  verdictText,
+  verdictTone,
 } from '../../domain/verdicts';
 import { useVerdicts } from '../../state/hooks';
 import { InfoChip, LabelChip } from '../../ui/chips';
@@ -83,14 +84,14 @@ function VerdictCard({
     <article className="card" aria-label={`Verdict for ${v.hypothesis}`}>
       <div className="row spread">
         <h3 style={{ margin: 0 }}>{v.hypothesis}</h3>
-        <LabelChip label={v.label} />
+        <LabelChip label={v.label} tone={verdictTone(v)} />
       </div>
       {showSpec ? (
         <small className="muted">
           spec <code>{v.spec_id}</code>
         </small>
       ) : null}
-      <p>{labelText(v.label)}</p>
+      <p>{verdictText(v)}</p>
       {v.reason ? <p className="note">Reason: {reasonText(v.reason)}</p> : null}
       {v.modifiers.length > 0 ? (
         <div className="row" style={{ gap: '0.4rem', marginBottom: '0.5rem' }}>

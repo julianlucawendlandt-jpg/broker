@@ -69,6 +69,27 @@ export function labelTone(label: VerdictLabel): Tone {
   return TONES[label];
 }
 
+/** RECOVERABLE whose cross-replicate interval still reaches zero. Not a contradiction: the
+ * label needs every pair's gain > 0 and p <= alpha, while the interval resamples units, and the
+ * pairs share their held-out units (core SC-06: the interval is evidence, not a gate). */
+export function isImpreciseRecovery(v: Pick<Verdict, 'label' | 'modifiers'>): boolean {
+  return v.label === 'RECOVERABLE' && v.modifiers.includes('TRANSFER_IMPRECISE');
+}
+
+export const IMPRECISE_RECOVERY_TEXT =
+  'Detected and consistent across replicate pairs, but the size of the gain is uncertain ' +
+  'across units: its interval reaches zero.';
+
+/** The tone of one verdict: its label's tone, except an imprecise recovery, which warns. */
+export function verdictTone(v: Pick<Verdict, 'label' | 'modifiers'>): Tone {
+  return isImpreciseRecovery(v) ? 'warning' : labelTone(v.label);
+}
+
+/** The sentence for one verdict: its label's text, or the imprecise-recovery text. */
+export function verdictText(v: Pick<Verdict, 'label' | 'modifiers'>): string {
+  return isImpreciseRecovery(v) ? IMPRECISE_RECOVERY_TEXT : labelText(v.label);
+}
+
 function byP(a: Verdict, b: Verdict): number {
   const pa = toNumber(a.evidence.p);
   const pb = toNumber(b.evidence.p);

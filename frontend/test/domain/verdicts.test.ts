@@ -6,6 +6,8 @@ import type { Verdict, VerdictLabel } from '../../src/api/service';
 import {
   countByLabel,
   evidenceRows,
+  IMPRECISE_RECOVERY_TEXT,
+  isImpreciseRecovery,
   LABEL_ORDER,
   LABEL_TEXT,
   labelText,
@@ -15,6 +17,8 @@ import {
   REASON_TEXT,
   reasonText,
   sortVerdicts,
+  verdictText,
+  verdictTone,
 } from '../../src/domain/verdicts';
 import { tiny } from '../tiny-ribo';
 
@@ -87,6 +91,29 @@ describe('verdicts', () => {
 
   it('labelTone', () => {
     expect(LABEL_ORDER.map(labelTone)).toEqual(['good', 'neutral', 'warning', 'critical', 'muted']);
+  });
+
+  it('an imprecise recovery warns and says why; other verdicts keep their label', () => {
+    const imprecise = {
+      ...verdict('P', 'RECOVERABLE', 0.01),
+      modifiers: ['TRANSFER_IMPRECISE' as const],
+    };
+    expect(isImpreciseRecovery(imprecise)).toBe(true);
+    expect(verdictTone(imprecise)).toBe('warning');
+    expect(verdictText(imprecise)).toBe(IMPRECISE_RECOVERY_TEXT);
+
+    const clean = verdict('Q', 'RECOVERABLE', 0.01);
+    expect(verdictTone(clean)).toBe('good');
+    expect(verdictText(clean)).toBe(LABEL_TEXT.RECOVERABLE);
+
+    // the modifier only changes a RECOVERABLE verdict
+    const under = {
+      ...verdict('R', 'UNDERPOWERED', 0.3),
+      modifiers: ['TRANSFER_IMPRECISE' as const],
+    };
+    expect(isImpreciseRecovery(under)).toBe(false);
+    expect(verdictTone(under)).toBe('warning');
+    expect(verdictText(under)).toBe(LABEL_TEXT.UNDERPOWERED);
   });
 
   it('VD-04 evidenceRows omits null fields and formats the CI', () => {
