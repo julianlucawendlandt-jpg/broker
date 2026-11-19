@@ -807,6 +807,30 @@ earlier version claimed:
   - Features without missing values give the same plan and results as before.
 - **Tests:** `test/test_core_missing.py` (CO-01).
 
+### SC-46 Verdict calibration on a two-sample design (CAL-01, CAL-02)
+
+- **No spec change.** New tests in `test/test_core_calibration.py`, marked `slow`.
+- **Why:** Dai, Shen & Pan (arXiv 2103.04985) test feature relevance with the same statistic as
+  T4, a held-out loss difference with and without the feature. Near the null that difference
+  degenerates, and their normal-approximation test rejects 0.193 at nominal 0.05. T5 instead
+  takes p from refits under permutation, which needs no variance estimate. N-06 already shows
+  that p is exact on occupancy data with one feature. Nothing checked the T10 label, or a
+  two-position unit (where the within-unit permutation is a sign flip) with correlated
+  features in the baseline.
+- **Now:**
+  - **Design.** Two positions per unit (control, treated); six designed sites with reference
+    coding, 80 % of units carrying three alternatives and 20 % two; the tested site next to
+    the other five, a treated intercept and a continuous covariate in the baseline;
+    Dirichlet-multinomial counts (β = 60), three replicates, 400 units.
+  - **CAL-01.** Under the null, p ≤ 0.05 and RECOVERABLE each occur in at most 21 of 200
+    datasets (exceeded with probability < 10⁻³ at an exact level).
+  - **CAL-02.** Positive control: an effect of 1.0 on one alternative is RECOVERABLE in at
+    least 16 of 20 datasets, so CAL-01 cannot pass by never rejecting.
+  - A fast test checks the premise: the sites are correlated and the design has full rank.
+- **Note for adapters:** if every unit carries exactly the same number of alternatives, their
+  columns sum to that number times the treated intercept, and the design is rank-deficient
+  even with reference coding.
+
 ---
 
 ## Interface details the tests pin (formerly test/README.md)
