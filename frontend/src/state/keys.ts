@@ -37,6 +37,8 @@ export const keys = {
     ['drafts', id, 'discovery', 'state', contentHash] as const,
   discoveryRun: (id: string, runId: string, contentHash: string) =>
     ['drafts', id, 'discovery', 'run', runId, contentHash] as const,
+  /** Plans themselves are not cached: usePlan sends each one (planning frontend spec 6). */
+  planPresets: ['plan-presets'] as const,
 };
 
 /** ['datasets'] and ['datasets', id]: the views that show run counts. */

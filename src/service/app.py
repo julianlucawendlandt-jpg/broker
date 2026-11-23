@@ -25,9 +25,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import core
 import data
-from core import planner
-from core.types import AnalysisSpec, InvalidDataset, InvalidSpec
-from data import export, manifest, specs, store
+from core import planner, prospective
+from core.types import AnalysisSpec, InvalidDataset, InvalidPlan, InvalidSpec
+from data import export, manifest, plans, specs, store
 from data.adapters import base
 from data.adapters.build import discover, publish
 from data.adapters.build.drafts import Draft, DraftRepository
@@ -185,7 +185,7 @@ def _on_http_error(request: Request, exc: StarletteHTTPException) -> JSONRespons
 
 
 def _add_error_handlers(app: FastAPI) -> None:
-    for cls in (ApiError, DataError, InvalidSpec, InvalidDataset, Exception):
+    for cls in (ApiError, DataError, InvalidSpec, InvalidDataset, InvalidPlan, Exception):
         app.add_exception_handler(cls, _on_error)
     app.add_exception_handler(RequestValidationError, _on_invalid_request)
     app.add_exception_handler(StarletteHTTPException, _on_http_error)
@@ -249,6 +249,7 @@ def create_app(config: ServiceConfig | None = None, *,
     app.include_router(_router(config, registry, jobs, workspace), prefix=API_PREFIX)
     app.include_router(_builder_router(config, registry, drafts, builder, limits),
                        prefix=API_PREFIX)
+    app.include_router(_planning_router(), prefix=API_PREFIX)
     _with_event_schemas(app)
     return app
 
@@ -293,8 +294,10 @@ def _router(config: ServiceConfig, registry: Registry, jobs: JobManager,
             return entry
 
     def table(run_id: str, name: str) -> list[tuple[str, ...]]:
-        if name not in export.HEADERS:
-            raise NotFound(f"no table {name!r}; tables: {', '.join(export.HEADERS)}")
+        # HEADERS also names the plan tables, which no run has.
+        run_tables = [n for n in export.HEADERS if n not in export.PLAN_SCHEMAS]
+        if name not in run_tables:
+            raise NotFound(f"no table {name!r}; tables: {', '.join(run_tables)}")
         return succeeded(run_id).tables[name]
 
     # --- Service and adapters ------------------------------------------------------------------
@@ -703,3 +706,31 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
         return Response(status_code=204)
 
     return router
+
+
+# Plans are the first core work in request threads (the analysis runs in worker processes),
+# and the core's design and layout caches are not thread-safe: one plan at a time.
+_PLAN_LOCK = threading.Lock()
+
+
+def _planning_router() -> APIRouter:
+    """Experiment planning: answered in the request thread, with no dataset, adapter, worker
+    or stored state. Every number of a plan is a cell of `data.export.plan_tables`."""
+    router = APIRouter(responses=_errors(500))
+
+    @router.get("/plan-presets", response_model=list[m.PresetInfo])
+    def list_plan_presets() -> list[m.PresetInfo]:
+        return [convert.preset_info(p) for p in plans.PRESETS.values()]
+
+    @router.post("/plans", response_model=m.PlanResponse, responses=_errors(422))
+    def create_plan(body: m.PlanRequestBody) -> m.PlanResponse:
+        req = plans.resolve(body.model_dump(exclude_unset=True))
+        if req.spec.n_sim > 0:
+            raise InvalidPlan([("question.n_sim: simulation is not offered by the service in "
+                                "v1; use python -m data.plan")])
+        with _PLAN_LOCK:
+            result = prospective.run(req.scenario, req.spec)
+        return convert.plan_response(plans.plan_id(req), export.plan_tables(result, req))
+
+    return router
+

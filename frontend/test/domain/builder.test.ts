@@ -298,7 +298,9 @@ describe('validation', () => {
       'LOCAL_PATHS_DISABLED',
       'INTERNAL',
     ];
-    expect(new Set(enumOf('Problem'))).toEqual(new Set([...before, ...HINTED_CODES]));
+    // The Plan page shows a PLAN_INVALID line under the field it names (planning frontend spec 4).
+    const placed = ['PLAN_INVALID'];
+    expect(new Set(enumOf('Problem'))).toEqual(new Set([...before, ...placed, ...HINTED_CODES]));
     for (const code of HINTED_CODES) expect(problemHint(code)).toMatch(/^[A-Z].+\.$/);
     expect(problemHint('NOT_FOUND')).toBeNull();
     expect(problemHint('NETWORK')).toBeNull();

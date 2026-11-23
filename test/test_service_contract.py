@@ -2,13 +2,16 @@
 from __future__ import annotations
 
 import inspect
+import json
 import os
 import re
 import typing
 
+import planning_snapshots
 import pytest
 
 from core import planner, verdict
+from data import plans
 from service import models as m
 from service.app import API_PREFIX, create_app
 from service.openapi import schema_text
@@ -65,6 +68,9 @@ ENDPOINTS = {
     ("delete", "/adapter-drafts/{draft_id}/discovery"): ("200", "DraftInfo"),
     ("get", "/adapter-drafts/{draft_id}/discovery/runs/{run_id}"): ("200", "RunDetail"),
     ("post", "/adapter-drafts/{draft_id}/discovery/runs/{run_id}/apply"): ("200", "DraftInfo"),
+    # experiment planning (docs/PLANNING_SPEC_CHANGES.md)
+    ("get", "/plan-presets"): ("200", "[PresetInfo]"),
+    ("post", "/plans"): ("200", "PlanResponse"),
 }
 REQUEST_BODIES = {("post", "/datasets"): "RegisterDataset",
                   ("post", "/datasets/{dataset_id}/preview"): "AnalysisSettings",
@@ -75,7 +81,8 @@ REQUEST_BODIES = {("post", "/datasets"): "RegisterDataset",
                   ("post", "/adapter-drafts/{draft_id}/preview"): "PreviewRequest",
                   ("post", "/adapter-drafts/{draft_id}/discover"): "DiscoveryRequest",
                   ("post", "/adapter-drafts/{draft_id}/discovery/runs/{run_id}/apply"):
-                      "ApplyDiscovery"}
+                      "ApplyDiscovery",
+                  ("post", "/plans"): "PlanRequestBody"}
 
 
 @pytest.fixture(scope="module")
@@ -140,6 +147,28 @@ def test_ct02_event_schemas(schema):
     assert [m.EVENTS[n].__name__ for n in sorted(m.EVENTS)] == [
         "EventRunError", "EventRunStatus", "EventSpecFinished", "EventTaskFinished"]
     assert set(m.JOB_EVENTS) == {"job.status", "stage.finished", "check.finished", "job.error"}
+
+
+def test_sv06_existing_operations_unchanged(schema):
+    """Planning spec SV-06: every operation before planning is byte-identical; planning only
+    adds its two paths, its models and the PLAN_INVALID code."""
+    before = planning_snapshots.load("api_paths")
+    now = {p: json.dumps(op, sort_keys=True, ensure_ascii=False)
+           for p, op in schema["paths"].items()}
+    assert {p: now.get(p) for p in before} == before
+    assert set(now) - set(before) == {f"{API_PREFIX}/plan-presets", f"{API_PREFIX}/plans"}
+    schemas = schema["components"]["schemas"]
+    assert {"PresetInfo", "PlanRequestBody", "PlanResponse"} <= set(schemas)
+    assert "PLAN_INVALID" in typing.get_args(m.ErrorCode)
+
+
+def test_sv06_plan_body_is_the_plan_file():
+    """The request body has the tables and keys of a plan file (`data.plans.TABLES`)."""
+    tables = m.PlanRequestBody.model_fields
+    assert set(tables) == set(plans.TABLES)
+    for name, field in tables.items():
+        keys = set(plans.TABLES[name]) | ({"id"} if name == "plan" else set())
+        assert set(field.annotation.model_fields) == keys, name
 
 
 def _enum(alias):

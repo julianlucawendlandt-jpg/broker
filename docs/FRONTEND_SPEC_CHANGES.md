@@ -893,3 +893,94 @@ The builder spec's sections are cited as "builder 7.5" and so on. Its backend ad
   line). `tiny_discovery` is recaptured: the modules list has five modules with their
   `score_description`, and run ids change. `tiny_builder` changed by durations only and was
   left as it was.
+
+## G. Experiment planning
+
+The planning frontend spec (v1). The backend's change log is `docs/PLANNING_SPEC_CHANGES.md`.
+
+### G-1 Where the code is
+
+- **Section:** planning frontend 3 and 6. The paths follow this app's layers.
+- **Now:**
+  - **Port.** `PlanningService` (`listPlanPresets`, `createPlan(body, signal)`).
+    `AnalysisService` extends it, and `http-service.ts` implements it. The cache key is
+    `keys.planPresets`.
+  - **Domain.**
+    - `domain/plan/planState.ts`: the form state, `fromQuery`, `toQuery`, `browserProblems`,
+      `toBody`, `fieldOf` and `placeProblem`.
+    - `domain/plan/units.ts`: conversions and number formats.
+    - `domain/plan/results.ts`: the headline, the ceiling, assumptions and design rows.
+    - `domain/plan/planToml.ts`: the download.
+    - `domain/plan/glossary.ts`: the glossary.
+    - `domain/charts/planFrontier.ts`: the frontier chart.
+  - **State.** `state/plan-hooks.ts` (`usePlanPresets`, `usePlan`).
+  - **Screens.** `screens/plan/` holds the page, the form parts and the result parts.
+  - **UI.** `ui/Term.tsx` explains a glossary term. `ui/chips.tsx` gains `GuessChip` and
+    `SourceChip`.
+  - **Route and navigation.** `/plan` is lazy and appears in the nav as "Plan an experiment".
+- **Dependencies (dev only):** `smol-toml` 1.9.1, which parses the download in tests, and
+  `@axe-core/playwright` 4.14.0 for FE-20.
+
+### G-2 Behaviour the spec left open
+
+- **Slider step.** The log slider steps by 0.01 in ln(fold). A finer step rounds back to the
+  same two-decimal fold near 1.05×, so the arrow keys did not move it.
+- **"No extra noise".** Turning it on clears the β text, which is sent as `inf`. Turning it off
+  leaves β empty, so the preset's value applies.
+- **Even baseline.** "Even" is never sent; the service's default is even. Limitation: if a
+  preset carried an uneven baseline, "Even" could not override it. No current preset has one.
+- **What is sent.** Preset fields (β, unevenness, library factor) are sent only when touched.
+  Every other field is always sent, so `n_folds` shows the "you" badge even at its default.
+- **Extra wording cases.**
+  - When the target is missed, the headline's "what would reach it" list leaves out the
+    variant count if `required_units` is null. It leaves out "one of the designs below" if no
+    design reaches the target.
+  - The ceiling says "Not even 1,000× the variants reach …" when `required_units` is null
+    (`MAX_UNIT_FACTOR`).
+- **Rounding.** Power is rounded down to whole percent, with a 1e-12 nudge so that 0.8 shows
+  as 80%. Folds are rounded up to two decimals, with a 1e-9 nudge. Both round against hope
+  (W-2).
+- **Presets unavailable.** If the preset list fails, the page continues as "None", using the
+  shown values.
+- **FP-1** (a currency label) is not implemented. Costs show without a unit.
+
+### G-3 Tests
+
+- **Where they are:**
+  - `test/domain/plan.test.ts` (FE-01 to FE-06, results, the glossary, the chart);
+  - `test/api/plan-contract.test.ts`;
+  - `test/state/plan-hooks.test.tsx` (FE-12);
+  - `test/screens/plan.test.tsx` (FE-07 to FE-11, FE-13, the slider step);
+  - `e2e/plan.spec.ts` (FE-16 to FE-20).
+- **FE-14** is the existing `npm run api:check`.
+- **Fixtures.** `npm run fixtures` also captures `test/fixtures/plans/` from a running service.
+  `node scripts/fixtures.mjs plans` captures only these. `test/plan-fixtures.ts` types them.
+  The fake and the MSW handlers serve them.
+- **VA-01** lists `PLAN_INVALID` as a placed code: its problems go under the fields, so it has
+  no hint.
+- **FE-16** is two tests:
+  - **The timing.** It loads the page once first, so the dev server's first compile is not
+    counted.
+  - **The slider and the copied link.**
+- **FE-16's 3 s limit fails on a laptop (4.3 to 4.7 s).** The default plan (10,000 variants)
+  alone takes about 3.5 to 4 s in the service. This is the backend speed of SV-08 and FP-5,
+  not the page.
+- **FE-17** runs `uv run python -m data.plan` from `src/`.
+
+### G-4 Not part of this change
+
+- **E2E-09 fails on HEAD as well.** `outline.getByText('discovered')` is a case-insensitive
+  substring match. It counts the six badges and also the outline's "Discovered" radio label,
+  so it finds 7. Untouched (FE-21).
+
+### G-5 Colour contrast across the app
+
+- **Section:** planning frontend FE-20.
+- **Now:** the axe scan excludes `.app-header`. The header's nav links use `--accent` (#2a78d6)
+  on the header surface, which is 4.3:1 against a required 4.5:1. That fails on every page.
+  Other tokens below 4.5:1 for small text:
+  - `--text-muted`: 4.14 to 4.44:1;
+  - `--neutral`: 4.27:1.
+- **Workaround on the Plan page:** small text uses the `note` class, and `SourceChip` uses the
+  secondary text colour.
+- **Open:** fix the tokens app-wide, then drop the exclusion.

@@ -1,0 +1,223 @@
+{
+ "HEADERS": {
+  "design": [
+   "dataset",
+   "spec_id",
+   "hypothesis",
+   "status",
+   "R",
+   "m",
+   "cost",
+   "power"
+  ],
+  "dispersion": [
+   "dataset",
+   "spec_id",
+   "beta",
+   "ci_lo",
+   "ci_hi",
+   "multinomial_compatible",
+   "pairs_used"
+  ],
+  "forecast": [
+   "dataset",
+   "spec_id",
+   "hypothesis",
+   "status",
+   "power",
+   "s",
+   "F",
+   "n_eff_max"
+  ],
+  "identifiability": [
+   "dataset",
+   "spec_id",
+   "hypothesis",
+   "status",
+   "contrast_se",
+   "contrast_status",
+   "ranking"
+  ],
+  "nulls": [
+   "dataset",
+   "spec_id",
+   "hypothesis",
+   "stratum",
+   "g_obs",
+   "null_mean",
+   "null_sd",
+   "n_perm",
+   "p"
+  ],
+  "power": [
+   "dataset",
+   "spec_id",
+   "hypothesis",
+   "delta",
+   "R",
+   "N",
+   "m",
+   "beta",
+   "power",
+   "ci_lo",
+   "ci_hi",
+   "threshold",
+   "n_sim"
+  ],
+  "qc_reads": [
+   "dataset",
+   "replicate",
+   "channel",
+   "total",
+   "assigned",
+   "out_of_window",
+   "unknown_unit",
+   "dropped_unit",
+   "median_reads",
+   "mean_reads"
+  ],
+  "qc_units": [
+   "dataset",
+   "unit_id",
+   "reason"
+  ],
+  "resolution": [
+   "dataset",
+   "spec_id",
+   "fraction",
+   "w",
+   "r",
+   "ci_lo",
+   "ci_hi",
+   "effective_width"
+  ],
+  "tasks": [
+   "dataset",
+   "spec_id",
+   "task",
+   "hypothesis",
+   "status",
+   "reason"
+  ],
+  "transfer": [
+   "dataset",
+   "spec_id",
+   "hypothesis",
+   "train",
+   "test",
+   "cross",
+   "g_rw",
+   "g_eu",
+   "ci_rw_lo",
+   "ci_rw_hi",
+   "n_units"
+  ],
+  "verdicts": [
+   "dataset",
+   "spec_id",
+   "hypothesis",
+   "label",
+   "reason",
+   "modifiers",
+   "g_rw",
+   "ci_rw_lo",
+   "ci_rw_hi",
+   "p",
+   "power",
+   "power_source",
+   "beta"
+  ]
+ },
+ "SCHEMAS": {
+  "design": [
+   "hypothesis",
+   "status",
+   "R",
+   "m",
+   "cost",
+   "power"
+  ],
+  "dispersion": [
+   "beta",
+   "ci_lo",
+   "ci_hi",
+   "multinomial_compatible",
+   "pairs_used"
+  ],
+  "forecast": [
+   "hypothesis",
+   "status",
+   "power",
+   "s",
+   "F",
+   "n_eff_max"
+  ],
+  "identifiability": [
+   "hypothesis",
+   "status",
+   "contrast_se",
+   "contrast_status",
+   "ranking"
+  ],
+  "nulls": [
+   "hypothesis",
+   "stratum",
+   "g_obs",
+   "null_mean",
+   "null_sd",
+   "n_perm",
+   "p"
+  ],
+  "power": [
+   "hypothesis",
+   "delta",
+   "R",
+   "N",
+   "m",
+   "beta",
+   "power",
+   "ci_lo",
+   "ci_hi",
+   "threshold",
+   "n_sim"
+  ],
+  "resolution": [
+   "fraction",
+   "w",
+   "r",
+   "ci_lo",
+   "ci_hi",
+   "effective_width"
+  ],
+  "tasks": [
+   "task",
+   "hypothesis",
+   "status",
+   "reason"
+  ],
+  "transfer": [
+   "hypothesis",
+   "train",
+   "test",
+   "cross",
+   "g_rw",
+   "g_eu",
+   "ci_rw_lo",
+   "ci_rw_hi",
+   "n_units"
+  ],
+  "verdicts": [
+   "hypothesis",
+   "label",
+   "reason",
+   "modifiers",
+   "g_rw",
+   "ci_rw_lo",
+   "ci_rw_hi",
+   "p",
+   "power",
+   "power_source",
+   "beta"
+  ]
+ }
+}

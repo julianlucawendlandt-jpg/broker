@@ -10,6 +10,9 @@
 // (test/data/tiny_discovery is written by `python test/discovery_draft.py
 // frontend/test/data/tiny_discovery`.)
 //
+// The Plan page's responses go to test/fixtures/plans (planning frontend spec FE-15); rerun
+// whenever openapi.json changes. `node scripts/fixtures.mjs plans` captures only those.
+//
 // Responses are saved as the API sent them, except for three normalisations that keep the
 // files free of machine details and stable across captures: the local folder of the inputs
 // becomes /data, ids become ds_000000000001 / run_000000000001 / draft_000000000001 /
@@ -25,6 +28,7 @@ const DATA = path.join(ROOT, 'test', 'data');
 const OUT = path.join(ROOT, 'test', 'fixtures', 'tiny_ribo');
 const BUILDER_OUT = path.join(ROOT, 'test', 'fixtures', 'tiny_builder');
 const DISCOVERY_OUT = path.join(ROOT, 'test', 'fixtures', 'tiny_discovery');
+const PLANS_OUT = path.join(ROOT, 'test', 'fixtures', 'plans');
 const DEMO = path.join(DATA, 'tiny_discovery');
 const ADAPTER_ZIP = path.join(DATA, 'mpra_polysome_stored-1.0.0.zip');
 const STORED = 'mpra_polysome_stored';
@@ -253,7 +257,68 @@ async function discovery() {
   await call('DELETE', route(), undefined, 204);
 }
 
+/**
+ * The Plan page's request bodies, each the body the page sends for its URL query (a domain test
+ * checks `toBody(fromQuery(query))` against it), and the default plan the page opens with.
+ */
+const PLAN_DEFAULT = {
+  plan: { id: 'web', preset: 'placeholder' },
+  scenario: {
+    n_units: 10000,
+    n_bins: 4,
+    n_replicates: 3,
+    reads_per_library: 20000000,
+    prevalence: 0.05,
+    n_folds: 5,
+    seed: 0,
+  },
+  question: { effect: Math.log(1.5), power_target: 0.8, alpha: 0.05 },
+  design_space: { replicates: [2, 3, 4], depth_multipliers: [0.5, 1, 2, 4] },
+  prices: { per_library: 0, per_million_reads: 0 },
+};
+const planBody = (scenario = {}, prices = {}) => ({
+  ...PLAN_DEFAULT,
+  scenario: { ...PLAN_DEFAULT.scenario, ...scenario },
+  prices: { ...PLAN_DEFAULT.prices, ...prices },
+});
+/** name -> [query, body]: one plan for each case of the page's headline and notices. */
+const PLANS = {
+  defaults: ['', planBody()], // reaches the target
+  short: [
+    'v=1&units=1000&reads=10k&lib=300&mreads=4',
+    planBody(
+      { n_units: 1000, reads_per_library: 10000 },
+      { per_library: 300, per_million_reads: 4 },
+    ),
+  ], // short of the target; more reads help; priced
+  ceiling: ['v=1&units=2000&beta=5', planBody({ n_units: 2000, beta: 5 })], // FE-18
+  ceiling_guess: ['v=1&units=500&reads=10k', planBody({ n_units: 500, reads_per_library: 10000 })], // the ceiling with the placeholder preset's beta
+  unreachable: [
+    'v=1&units=40&reads=10k&beta=2',
+    planBody({ n_units: 40, reads_per_library: 10000, beta: 2 }),
+  ], // no effect up to the MDE search's largest reaches the target
+  no_noise: ['v=1&beta=inf', planBody({ beta: 'Infinity' })],
+};
+const PLAN_INVALID = ['v=1&units=100&prev=0.1', planBody({ n_units: 100, prevalence: 0.001 })];
+
+/** The Plan page's responses (planning frontend spec FE-15): the presets and every plan. */
+async function plans() {
+  await rm(PLANS_OUT, { recursive: true, force: true });
+  const keep = (name, value) => save(name, value, PLANS_OUT);
+  await keep('presets', await call('GET', '/plan-presets', undefined, 200));
+  for (const [name, [query, body]] of Object.entries(PLANS)) {
+    await keep(name, { query, body, response: await call('POST', '/plans', body, 200) });
+  }
+  const [query, body] = PLAN_INVALID;
+  await keep('problem_invalid', { query, body, problem: await call('POST', '/plans', body, 422) });
+}
+
 async function main() {
+  if (process.argv[2] === 'plans') {
+    await plans();
+    console.log(`fixtures written to ${path.relative(process.cwd(), PLANS_OUT)}`);
+    return;
+  }
   await rm(OUT, { recursive: true, force: true });
   await rm(BUILDER_OUT, { recursive: true, force: true });
   await rm(DISCOVERY_OUT, { recursive: true, force: true });
@@ -301,7 +366,8 @@ async function main() {
   await call('DELETE', `/datasets/${dataset.id}`, undefined, 204);
   await builder();
   await discovery();
-  for (const out of [OUT, BUILDER_OUT, DISCOVERY_OUT]) {
+  await plans();
+  for (const out of [OUT, BUILDER_OUT, DISCOVERY_OUT, PLANS_OUT]) {
     console.log(`fixtures written to ${path.relative(process.cwd(), out)}`);
   }
 }

@@ -13,8 +13,9 @@ from typing import Any
 from pydantic import BaseModel
 
 from core import planner
-from core.types import AnalysisSpec, InvalidDataset, InvalidSpec, ResultSet, TaskOutcome
-from data import export, qc, specs
+from core.types import (AnalysisSpec, InvalidDataset, InvalidPlan, InvalidSpec, ResultSet,
+                        TaskOutcome)
+from data import export, plans, qc, specs
 from data.adapters.base import Adapter
 from data.adapters.build import discover
 from data.adapters.build.drafts import Draft
@@ -47,6 +48,7 @@ DOMAIN_ERRORS: tuple[tuple[type[Exception], int, str, str], ...] = (
     (UnknownAdapter, 422, "UNKNOWN_ADAPTER", "Unknown adapter"),
     (InvalidDataset, 422, "INVALID_DATASET", "Invalid dataset"),
     (InvalidSpec, 422, "INVALID_SPEC", "Invalid analysis spec"),
+    (InvalidPlan, 422, "PLAN_INVALID", "Invalid plan"),
     (DiscoveryModuleUnknown, 404, "DISCOVERY_MODULE_UNKNOWN", "Unknown discovery module"),
     (BudgetExceeded, 422, "DISCOVERY_BUDGET_EXCEEDED", "Discovery budget exceeded"),
 )
@@ -88,7 +90,7 @@ def problem(exc: BaseException) -> m.Problem:
         if isinstance(exc, cls):
             if isinstance(exc, ManifestError | ContractViolation | SpecError):
                 problems = list(exc.problems)
-            elif isinstance(exc, InvalidDataset):
+            elif isinstance(exc, InvalidDataset | InvalidPlan):
                 problems = list(exc.violations)
             else:
                 problems = [str(exc)]
@@ -402,3 +404,44 @@ def task_event(spec_id: str, outcome: TaskOutcome) -> dict[str, Any]:
 def table_infos(tables: Mapping[str, Sequence[Sequence[str]]]) -> list[m.TableInfo]:
     return [m.TableInfo(name=name, columns=list(export.HEADERS[name]), n_rows=len(rows))
             for name, rows in tables.items()]
+
+
+# --- Experiment planning -----------------------------------------------------------------------
+
+def preset_info(preset: plans.Preset) -> m.PresetInfo:
+    return m.PresetInfo(name=preset.name, beta=real(preset.beta),
+                        depth_spread=preset.depth_spread,
+                        baseline=None if preset.baseline is None else list(preset.baseline),
+                        source=preset.source, placeholder=preset.placeholder)
+
+
+# plan_summary / plan_designs columns by type; every other one is a number ("" for None).
+_TEXT_COLUMNS = frozenset({"plan", "choice_status"})
+_INT_COLUMNS = frozenset({"required_units", "n_units", "d", "K", "choice_R", "R", "n_sim"})
+_BOOL_COLUMNS = frozenset({"depth_can_reach_target", "reaches_target", "chosen"})
+
+
+def _cell(column: str, text: str) -> Any:
+    """A plan table cell as its JSON value: "" -> None, TRUE / FALSE -> booleans, counts ->
+    int, other numbers -> `real` (inf as "Infinity")."""
+    if column in _TEXT_COLUMNS:
+        return text
+    if text == "":
+        return None
+    if column in _BOOL_COLUMNS:
+        return text == "TRUE"
+    return int(text) if column in _INT_COLUMNS else real(float(text))
+
+
+def plan_response(plan_id: str, tables: Mapping[str, Sequence[Sequence[str]]]) -> m.PlanResponse:
+    """The cells of `data.export.plan_tables`, parsed by their column's type; assumption values
+    stay as written."""
+    def rows(name: str, parse: bool = True) -> list[dict[str, Any]]:
+        columns = export.PLAN_SCHEMAS[name][1:]                  # without plan_id
+        return [{c: _cell(c, x) if parse else x for c, x in zip(columns, r[1:], strict=True)}
+                for r in tables[name]]
+
+    return m.PlanResponse(plan_id=plan_id, summary=m.PlanSummary(**rows("plan_summary")[0]),
+                          designs=[m.PlanDesign(**r) for r in rows("plan_designs")],
+                          assumptions=[m.PlanAssumption(**r)
+                                       for r in rows("plan_assumptions", parse=False)])

@@ -1,0 +1,232 @@
+{
+  "query": "v=1&units=1000&reads=10k&lib=300&mreads=4",
+  "body": {
+    "plan": {
+      "id": "web",
+      "preset": "placeholder"
+    },
+    "scenario": {
+      "n_units": 1000,
+      "n_bins": 4,
+      "n_replicates": 3,
+      "reads_per_library": 10000,
+      "prevalence": 0.05,
+      "n_folds": 5,
+      "seed": 0
+    },
+    "question": {
+      "effect": 0.4054651081081644,
+      "power_target": 0.8,
+      "alpha": 0.05
+    },
+    "design_space": {
+      "replicates": [
+        2,
+        3,
+        4
+      ],
+      "depth_multipliers": [
+        0.5,
+        1,
+        2,
+        4
+      ]
+    },
+    "prices": {
+      "per_library": 300,
+      "per_million_reads": 4
+    }
+  },
+  "response": {
+    "plan_id": "b13170ecff34",
+    "summary": {
+      "plan": "web",
+      "effect": 0.4054651081081644,
+      "effect_fold": 1.5,
+      "alpha": 0.05,
+      "power_target": 0.8,
+      "power": 0.5130339072017658,
+      "mde": 0.5637033217499265,
+      "mde_fold": 1.7571678235560058,
+      "saturated_power": 0.926386050048642,
+      "depth_can_reach_target": true,
+      "required_units": 1933,
+      "n_units": 1000,
+      "n_eff_max": 51,
+      "s_unit": 0.0036526048611111106,
+      "F": 1.4930549019607842,
+      "N": 10000,
+      "d": 4,
+      "K": 5,
+      "choice_status": "FEASIBLE",
+      "choice_R": 2,
+      "choice_m": 4,
+      "choice_cost": 600.32,
+      "choice_power": 0.8073710537810503,
+      "confirmation_power": null,
+      "confirmation_ci_lo": null,
+      "confirmation_ci_hi": null,
+      "n_sim": 0
+    },
+    "designs": [
+      {
+        "R": 2,
+        "m": 0.5,
+        "cost": 600.04,
+        "power": 0.3245163508800474,
+        "reaches_target": false,
+        "chosen": false
+      },
+      {
+        "R": 2,
+        "m": 1,
+        "cost": 600.08,
+        "power": 0.5130339072017658,
+        "reaches_target": false,
+        "chosen": false
+      },
+      {
+        "R": 2,
+        "m": 2,
+        "cost": 600.16,
+        "power": 0.6905442126860194,
+        "reaches_target": false,
+        "chosen": false
+      },
+      {
+        "R": 2,
+        "m": 4,
+        "cost": 600.32,
+        "power": 0.8073710537810503,
+        "reaches_target": true,
+        "chosen": true
+      },
+      {
+        "R": 3,
+        "m": 0.5,
+        "cost": 900.06,
+        "power": 0.3245163508800474,
+        "reaches_target": false,
+        "chosen": false
+      },
+      {
+        "R": 3,
+        "m": 1,
+        "cost": 900.1200000000001,
+        "power": 0.5130339072017658,
+        "reaches_target": false,
+        "chosen": false
+      },
+      {
+        "R": 3,
+        "m": 2,
+        "cost": 900.24,
+        "power": 0.6905442126860194,
+        "reaches_target": false,
+        "chosen": false
+      },
+      {
+        "R": 3,
+        "m": 4,
+        "cost": 900.48,
+        "power": 0.8073710537810503,
+        "reaches_target": true,
+        "chosen": false
+      },
+      {
+        "R": 4,
+        "m": 0.5,
+        "cost": 1200.08,
+        "power": 0.3245163508800474,
+        "reaches_target": false,
+        "chosen": false
+      },
+      {
+        "R": 4,
+        "m": 1,
+        "cost": 1200.16,
+        "power": 0.5130339072017658,
+        "reaches_target": false,
+        "chosen": false
+      },
+      {
+        "R": 4,
+        "m": 2,
+        "cost": 1200.32,
+        "power": 0.6905442126860194,
+        "reaches_target": false,
+        "chosen": false
+      },
+      {
+        "R": 4,
+        "m": 4,
+        "cost": 1200.64,
+        "power": 0.8073710537810503,
+        "reaches_target": true,
+        "chosen": false
+      }
+    ],
+    "assumptions": [
+      {
+        "name": "beta",
+        "value": "50.0",
+        "source": "preset:placeholder"
+      },
+      {
+        "name": "n_eff_max",
+        "value": "51.0",
+        "source": "derived"
+      },
+      {
+        "name": "depth_spread",
+        "value": "1.0",
+        "source": "preset:placeholder"
+      },
+      {
+        "name": "depth_p90_p10",
+        "value": "11.0",
+        "source": "derived"
+      },
+      {
+        "name": "baseline",
+        "value": "0.25;0.25;0.25;0.25",
+        "source": "preset:placeholder"
+      },
+      {
+        "name": "prevalence",
+        "value": "0.05",
+        "source": "user"
+      },
+      {
+        "name": "n_flagged",
+        "value": "50",
+        "source": "derived"
+      },
+      {
+        "name": "effect",
+        "value": "0.4054651081081644",
+        "source": "user"
+      },
+      {
+        "name": "effect_fold",
+        "value": "1.5",
+        "source": "derived"
+      },
+      {
+        "name": "n_folds",
+        "value": "5",
+        "source": "user"
+      },
+      {
+        "name": "reads_per_unit_mean",
+        "value": "10.0",
+        "source": "derived"
+      },
+      {
+        "name": "replicates_affect_power",
+        "value": "FALSE",
+        "source": "derived"
+      }
+    ]
+  }
+}

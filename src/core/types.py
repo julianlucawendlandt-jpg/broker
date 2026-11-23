@@ -41,6 +41,18 @@ class InvalidSpec(CoreError, ValueError):
     """The AnalysisSpec cannot be run on the dataset (for example it names a missing feature)."""
 
 
+class InvalidPlan(CoreError, ValueError):
+    """A Scenario, PlanSpec or plan request failed validation; `.violations` lists every
+    problem, each as "<field>: <problem>"."""
+
+    def __init__(self, violations: Sequence[str]):
+        self.violations = tuple(violations)
+        super().__init__("invalid plan: " + "; ".join(self.violations))
+
+    def __reduce__(self) -> tuple:
+        return type(self), (self.violations,)
+
+
 class MissingFeature(CoreError, KeyError):
     """A model needs a covariate or hypothesis the dataset does not have."""
 
@@ -634,6 +646,171 @@ class AnalysisSpec(Record):
         return content_hash({f.name: getattr(self, f.name) for f in dataclasses.fields(self)})
 
 
+# --- Planning inputs (experiment planning v1) --------------------------------------------------
+
+MAX_PLAN_ROWS = 5_000_000          # n_units x n_bins of one scenario
+MAX_SEED = 2 ** 63 - 1
+
+
+def flagged_count(n_units: int, prevalence: float) -> int:
+    """floor(prevalence * n_units + 0.5): half rounds up, never Python's round-half-even."""
+    return math.floor(prevalence * n_units + 0.5)
+
+
+def _is_int(v: Any) -> bool:
+    return isinstance(v, int | np.integer) and not isinstance(v, bool | np.bool_)
+
+
+def _is_number(v: Any) -> bool:
+    return (isinstance(v, int | float | np.integer | np.floating)
+            and not isinstance(v, bool | np.bool_))
+
+
+def _finite(v: Any) -> bool:
+    return _is_number(v) and math.isfinite(v)
+
+
+def _numbers(v: Any) -> bool:
+    """A non-empty sequence of numbers."""
+    return (isinstance(v, list | tuple | np.ndarray) and len(v) > 0
+            and all(_is_number(x) for x in v))
+
+
+class _Problems(list):
+    """The violations of one record, each "<field>: must be <rule>, got <value>"."""
+
+    def check(self, name: str, value: Any, ok: bool, rule: str) -> bool:
+        if not ok:
+            self.append(f"{name}: must be {rule}, got {value!r}")
+        return ok
+
+
+@_register
+@dataclass(frozen=True, eq=False)
+class Scenario(Record):
+    """The shape of the data an experiment will produce: n_units variants, each read out over
+    n_bins bins, in n_replicates independent libraries. Validated on construction (every
+    problem, then one InvalidPlan); numbers are stored as floats and the baseline normalised
+    to sum 1."""
+    n_units: int                   # variants, >= 2 * n_folds
+    n_bins: int                    # bins each unit is read out over, 2 .. 64
+    n_replicates: int              # independent libraries in the reference design, >= 2
+    reads_per_library: float       # reads per library over all units, finite, > 0
+    depth_spread: float            # sd of log per-unit depth, 0 .. 3 (0: every unit equal)
+    beta: float                    # replicate concentration, > 0; inf = multinomial
+    prevalence: float              # share of units with the feature
+    baseline: tuple | None = None  # read share per bin without the feature; None = uniform
+    n_folds: int = 5               # groups = folds (D-4), 2 .. 50
+    seed: int = 0
+
+    def __post_init__(self) -> None:
+        p = _Problems()
+        folds_ok = p.check("n_folds", self.n_folds, _is_int(self.n_folds)
+                           and 2 <= self.n_folds <= 50, "an integer in 2 .. 50")
+        least = 2 * self.n_folds if folds_ok else 4
+        units_ok = p.check("n_units", self.n_units, _is_int(self.n_units)
+                           and self.n_units >= least, f"an integer >= {least} (2 x n_folds)")
+        bins_ok = p.check("n_bins", self.n_bins, _is_int(self.n_bins)
+                          and 2 <= self.n_bins <= 64, "an integer in 2 .. 64")
+        if units_ok and bins_ok and self.n_units * self.n_bins > MAX_PLAN_ROWS:
+            p.append(f"size: n_units x n_bins = {self.n_units} x {self.n_bins} = "
+                     f"{self.n_units * self.n_bins} rows, more than MAX_PLAN_ROWS = "
+                     f"{MAX_PLAN_ROWS}")
+        p.check("n_replicates", self.n_replicates, _is_int(self.n_replicates)
+                and self.n_replicates >= 2, "an integer >= 2")
+        p.check("reads_per_library", self.reads_per_library, _finite(self.reads_per_library)
+                and self.reads_per_library > 0, "a finite number > 0")
+        p.check("depth_spread", self.depth_spread, _finite(self.depth_spread)
+                and 0 <= self.depth_spread <= 3, "a number in 0 .. 3")
+        p.check("beta", self.beta, _is_number(self.beta) and self.beta > 0,
+                "a number > 0 (inf: multinomial)")
+        if (p.check("prevalence", self.prevalence, _is_number(self.prevalence)
+                    and 0 < self.prevalence < 1, "a number in (0, 1)") and units_ok):
+            n, k = self.n_units, flagged_count(self.n_units, self.prevalence)
+            p.check("prevalence", self.prevalence, 1 <= k <= n - 1,
+                    f"a share flagging 1 .. {n - 1} of {n} units (it flags {k})")
+        if self.baseline is not None:
+            size = f"{self.n_bins} " if bins_ok else ""
+            p.check("baseline", self.baseline, _numbers(self.baseline)
+                    and (not bins_ok or len(self.baseline) == self.n_bins)
+                    and all(_finite(v) and v > 0 for v in self.baseline),
+                    f"None or {size}finite numbers > 0")
+        p.check("seed", self.seed, _is_int(self.seed) and 0 <= self.seed <= MAX_SEED,
+                "an integer in 0 .. 2**63 - 1")
+        if p:
+            raise InvalidPlan(p)
+        for name in ("reads_per_library", "depth_spread", "beta", "prevalence"):
+            object.__setattr__(self, name, float(getattr(self, name)))
+        if self.baseline is not None:
+            total = math.fsum(float(v) for v in self.baseline)
+            object.__setattr__(self, "baseline", tuple(float(v / total) for v in self.baseline))
+
+    @cached_property
+    def content_hash(self) -> str:
+        return content_hash({f.name: getattr(self, f.name) for f in dataclasses.fields(self)})
+
+
+_DESIGN_SPACE_KEYS = ("replicates", "depth_multipliers")
+_PRICE_KEYS = ("per_library", "per_million_reads")
+
+
+@_register
+@dataclass(frozen=True, eq=False)
+class PlanSpec(Record):
+    """The planning question: an effect (delta, D-3), the error rates, the design grid and the
+    prices. Validated on construction (every problem, then one InvalidPlan); numbers are stored
+    as floats and replicate counts as ints, so equal specs hash equal."""
+    effect: float                  # delta, finite, > 0
+    alpha: float = 0.05            # 0 < alpha < 0.5
+    power_target: float = 0.8      # alpha < power_target < 1
+    design_space: Mapping = field(default_factory=lambda: {
+        "replicates": (2, 3, 4), "depth_multipliers": (0.5, 1.0, 2.0, 4.0)})
+    prices: Mapping = field(default_factory=lambda: {
+        "per_library": 0.0, "per_million_reads": 0.0})
+    n_sim: int = 0                 # simulation check of the reference design; 0 = off
+    seed: int = 0
+
+    def __post_init__(self) -> None:
+        p = _Problems()
+        p.check("effect", self.effect, _finite(self.effect) and self.effect > 0,
+                "a finite number > 0")
+        alpha_ok = p.check("alpha", self.alpha, _is_number(self.alpha)
+                           and 0 < self.alpha < 0.5, "a number in (0, 0.5)")
+        low = self.alpha if alpha_ok else 0
+        p.check("power_target", self.power_target, _is_number(self.power_target)
+                and low < self.power_target < 1, f"a number in ({low!r}, 1)")
+        space, prices = self.design_space, self.prices
+        if p.check("design_space", space, isinstance(space, Mapping)
+                   and sorted(space) == sorted(_DESIGN_SPACE_KEYS),
+                   "a table of exactly " + ", ".join(_DESIGN_SPACE_KEYS)):
+            reps, mults = space["replicates"], space["depth_multipliers"]
+            p.check("design_space.replicates", reps, _numbers(reps)
+                    and all(_is_int(r) and r >= 2 for r in reps), "integers >= 2")
+            p.check("design_space.depth_multipliers", mults, _numbers(mults)
+                    and all(_finite(x) and x > 0 for x in mults), "finite numbers > 0")
+        if p.check("prices", prices, isinstance(prices, Mapping)
+                   and sorted(prices) == sorted(_PRICE_KEYS),
+                   "a table of exactly " + ", ".join(_PRICE_KEYS)):
+            for key in _PRICE_KEYS:
+                p.check(f"prices.{key}", prices[key], _finite(prices[key]) and prices[key] >= 0,
+                        "a finite number >= 0")
+        p.check("n_sim", self.n_sim, _is_int(self.n_sim) and self.n_sim >= 0, "an integer >= 0")
+        p.check("seed", self.seed, _is_int(self.seed) and 0 <= self.seed <= MAX_SEED,
+                "an integer in 0 .. 2**63 - 1")
+        if p:
+            raise InvalidPlan(p)
+        for name in ("effect", "alpha", "power_target"):
+            object.__setattr__(self, name, float(getattr(self, name)))
+        object.__setattr__(self, "design_space", _freeze({
+            "replicates": tuple(int(r) for r in space["replicates"]),
+            "depth_multipliers": tuple(float(x) for x in space["depth_multipliers"])}))
+        object.__setattr__(self, "prices", _freeze({k: float(prices[k]) for k in _PRICE_KEYS}))
+
+    @cached_property
+    def content_hash(self) -> str:
+        return content_hash({f.name: getattr(self, f.name) for f in dataclasses.fields(self)})
+
+
 # --- Intermediate and output types -------------------------------------------------------------
 
 
@@ -805,3 +982,25 @@ class ResultSet(Record):
 
     def value(self, task: str, hypothesis: str | None = None) -> Any:
         return self.outcomes[(task, hypothesis)].value
+
+
+@dataclass(frozen=True, eq=False)
+class PlanResult(Record):
+    """The answer of `core.prospective` (planning spec 3.1). Powers are forecasts; the replicate
+    count does not enter them (D-7), only the cost."""
+    provenance: Mapping            # template, scenario (or None), spec hashes; core_version
+    reference: Design              # Design(R=n_replicates, m=1.0)
+    power: float                   # at the reference design and spec.effect
+    s_unit: float                  # signal per read at delta = 1
+    d: int                         # columns of the tested feature
+    K: int                         # folds
+    F: float                       # forecast's F at the reference design
+    N: float                       # reads per library at the reference design
+    n_eff_max: float               # 1 + beta
+    mde: float | None              # smallest delta reaching the target; None above MDE_MAX
+    saturated_power: float         # power at the reference as depth -> infinity
+    depth_can_reach_target: bool   # saturated_power >= power_target
+    required_units: int | None     # variants needed at the reference per-unit depth
+    designs: DesignChoice          # core.design.choose over spec.design_space
+    confirmation: PowerResult | None   # core.power.estimate at the reference, if n_sim > 0
+    assumptions: Mapping           # numbers and booleans only (PR-14)

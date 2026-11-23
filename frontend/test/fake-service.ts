@@ -1,6 +1,6 @@
 // FakeAnalysisService: the port in memory (spec 4.6, builder spec 4.4, discovery spec 10.1). It
-// behaves like the API on TinyRibo, on the stored MPRA test adapter and on the discovery demo
-// draft: fixtures are its responses, and a run, a validation or a discovery job advances only
+// behaves like the API on TinyRibo, on the stored MPRA test adapter, on the discovery demo
+// draft and on the Plan page's captured plans: fixtures are its responses, and a run, a validation or a discovery job advances only
 // when a test calls `advance` or `advanceJob`.
 import {
   ApiError,
@@ -19,6 +19,8 @@ import {
   type JobStatus,
   type OnClosed,
   type OnProgress,
+  type PlanRequestBody,
+  type PlanResponse,
   type Problem,
   type Run,
   type RunDetail,
@@ -33,6 +35,7 @@ import {
 } from '../src/api/service';
 import { selectionValid } from '../src/domain/discovery';
 import { stableJson } from '../src/domain/settings';
+import { PLAN_FIXTURES, plans } from './plan-fixtures';
 import { builder, type DraftTexts } from './tiny-builder';
 import { discovery } from './tiny-discovery';
 import { copy, tiny } from './tiny-ribo';
@@ -109,6 +112,9 @@ export class FakeAnalysisService implements AnalysisService {
   private nextJob = { events: builder.jobPassed, report: builder.reportPassed };
   private discoveryModules: DiscoveryModuleInfo[] = copy(discovery.modules);
   private nextDiscovery = { events: discovery.jobReview, run: discovery.runDetail };
+  private readonly planAnswers = new Map<string, PlanResponse>(
+    Object.values(PLAN_FIXTURES).map((p) => [stableJson(p.body), p.response]),
+  );
   private serial = 100;
   private writes = 0;
 
@@ -693,6 +699,31 @@ export class FakeAnalysisService implements AnalysisService {
     const job = this.jobs.get(jobId);
     const sent = job?.sent ?? [];
     return subscribe(this.jobSubscribers, jobId, job?.status, sent, onEvent, onClosed, afterId);
+  }
+
+  // --- Experiment planning --------------------------------------------------------------------
+
+  async listPlanPresets() {
+    this.enter('listPlanPresets');
+    return copy(plans.presets);
+  }
+
+  /**
+   * The captured answer to a captured body (the PLAN_INVALID one rejects with its problem); any
+   * other body gets the default plan's answer. The signal is recorded with the call.
+   */
+  async createPlan(body: PlanRequestBody, signal?: AbortSignal) {
+    this.enter('createPlan', body, signal);
+    const key = stableJson(body);
+    if (key === stableJson(plans.problemInvalid.body)) {
+      throw new ApiError(copy(plans.problemInvalid.problem));
+    }
+    return copy(this.planAnswers.get(key) ?? plans.defaults.response);
+  }
+
+  /** The answer the next requests with `body` get. */
+  setPlan(body: PlanRequestBody, response: PlanResponse): void {
+    this.planAnswers.set(stableJson(body), copy(response));
   }
 
   // --- Internals ------------------------------------------------------------------------------

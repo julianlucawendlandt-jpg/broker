@@ -24,6 +24,9 @@ import type {
   FileContent,
   Health,
   JobRef,
+  PlanRequestBody,
+  PlanResponse,
+  PresetInfo,
   Problem,
   Run,
   RunDetail,
@@ -85,6 +88,12 @@ export type {
   Modifier,
   ModuleRef,
   ParamInfo,
+  PlanAssumption,
+  PlanDesign,
+  PlanRequestBody,
+  PlanResponse,
+  PlanSummary,
+  PresetInfo,
   PreviewUnit,
   Problem,
   QcInfo,
@@ -222,8 +231,18 @@ export interface DiscoveryService {
   clearDiscovery(id: string): Promise<DraftInfo>;
 }
 
+/**
+ * Experiment planning (docs/PLANNING_SPEC_CHANGES.md; the Plan page: G in
+ * docs/FRONTEND_SPEC_CHANGES.md). A plan is answered in the request; nothing is stored.
+ */
+export interface PlanningService {
+  listPlanPresets(): Promise<PresetInfo[]>;
+  /** `signal` aborts the request (a newer plan replaces it); the call then rejects. */
+  createPlan(body: PlanRequestBody, signal?: AbortSignal): Promise<PlanResponse>;
+}
+
 /** Every method resolves with the DTO or rejects with an ApiError; nothing else is thrown. */
-export interface AnalysisService extends BuilderService, DiscoveryService {
+export interface AnalysisService extends BuilderService, DiscoveryService, PlanningService {
   health(): Promise<Health>;
   listAdapters(): Promise<AdapterInfo[]>;
   registerDataset(manifestPath: string): Promise<Dataset>;

@@ -706,7 +706,7 @@ export type EventJobError = {
     /**
      * Code
      */
-    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'LOCAL_PATHS_DISABLED' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED';
+    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'LOCAL_PATHS_DISABLED' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID';
     /**
      * Detail
      */
@@ -751,7 +751,7 @@ export type EventRunError = {
     /**
      * Code
      */
-    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'LOCAL_PATHS_DISABLED' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED';
+    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'LOCAL_PATHS_DISABLED' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID';
     /**
      * Detail
      */
@@ -1086,6 +1086,289 @@ export type ParamInfo = {
 };
 
 /**
+ * PlanAssumption
+ *
+ * A plan_assumptions row (without plan_id): the value as the table writes it.
+ */
+export type PlanAssumption = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Value
+     */
+    value: string;
+};
+
+/**
+ * PlanDesign
+ *
+ * A plan_designs row (without plan_id).
+ */
+export type PlanDesign = {
+    /**
+     * R
+     */
+    R: number;
+    /**
+     * Chosen
+     */
+    chosen: boolean;
+    /**
+     * Cost
+     */
+    cost: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * M
+     */
+    m: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * Power
+     */
+    power: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * Reaches Target
+     */
+    reaches_target: boolean;
+};
+
+/**
+ * PlanDesignSpace
+ *
+ * Not `DesignSpace`, which requires channels that planning does not use.
+ */
+export type PlanDesignSpace = {
+    /**
+     * Depth Multipliers
+     */
+    depth_multipliers?: Array<number>;
+    /**
+     * Replicates
+     */
+    replicates?: Array<number>;
+};
+
+/**
+ * PlanHeader
+ */
+export type PlanHeader = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Preset
+     */
+    preset?: string | null;
+};
+
+/**
+ * PlanPrices
+ *
+ * Not `Prices`, which requires per_channel prices that planning does not use.
+ */
+export type PlanPrices = {
+    /**
+     * Per Library
+     */
+    per_library?: number;
+    /**
+     * Per Million Reads
+     */
+    per_million_reads?: number;
+};
+
+/**
+ * PlanRequestBody
+ *
+ * The tables of a plan file (`python -m data.plan`) as JSON. A value left out reaches
+ * `data.plans.resolve`, which reports a missing required one, or one out of range, as
+ * PLAN_INVALID with its path; only a value of the wrong JSON type is REQUEST_INVALID.
+ */
+export type PlanRequestBody = {
+    design_space?: PlanDesignSpace;
+    plan: PlanHeader;
+    prices?: PlanPrices;
+    question: QuestionFields;
+    scenario: ScenarioFields;
+};
+
+/**
+ * PlanResponse
+ *
+ * The plan tables of `data.export.plan_tables`, typed: the summary, one row per design
+ * and one per assumption.
+ */
+export type PlanResponse = {
+    /**
+     * Assumptions
+     */
+    assumptions: Array<PlanAssumption>;
+    /**
+     * Designs
+     */
+    designs: Array<PlanDesign>;
+    /**
+     * Plan Id
+     */
+    plan_id: string;
+    summary: PlanSummary;
+};
+
+/**
+ * PlanSummary
+ *
+ * The plan_summary row of `data.export.plan_tables` (without plan_id), typed.
+ */
+export type PlanSummary = {
+    /**
+     * F
+     */
+    F: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * K
+     */
+    K: number;
+    /**
+     * N
+     */
+    N: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * Alpha
+     */
+    alpha: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * Choice R
+     */
+    choice_R: number;
+    /**
+     * Choice Cost
+     */
+    choice_cost: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * Choice M
+     */
+    choice_m: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * Choice Power
+     */
+    choice_power: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * Choice Status
+     */
+    choice_status: string;
+    /**
+     * Confirmation Ci Hi
+     */
+    confirmation_ci_hi: number | 'Infinity' | '-Infinity' | 'NaN' | null;
+    /**
+     * Confirmation Ci Lo
+     */
+    confirmation_ci_lo: number | 'Infinity' | '-Infinity' | 'NaN' | null;
+    /**
+     * Confirmation Power
+     */
+    confirmation_power: number | 'Infinity' | '-Infinity' | 'NaN' | null;
+    /**
+     * D
+     */
+    d: number;
+    /**
+     * Depth Can Reach Target
+     */
+    depth_can_reach_target: boolean;
+    /**
+     * Effect
+     */
+    effect: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * Effect Fold
+     */
+    effect_fold: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * Mde
+     */
+    mde: number | 'Infinity' | '-Infinity' | 'NaN' | null;
+    /**
+     * Mde Fold
+     */
+    mde_fold: number | 'Infinity' | '-Infinity' | 'NaN' | null;
+    /**
+     * N Eff Max
+     */
+    n_eff_max: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * N Sim
+     */
+    n_sim: number;
+    /**
+     * N Units
+     */
+    n_units: number;
+    /**
+     * Plan
+     */
+    plan: string;
+    /**
+     * Power
+     */
+    power: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * Power Target
+     */
+    power_target: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * Required Units
+     */
+    required_units: number | null;
+    /**
+     * S Unit
+     */
+    s_unit: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * Saturated Power
+     */
+    saturated_power: number | 'Infinity' | '-Infinity' | 'NaN';
+};
+
+/**
+ * PresetInfo
+ *
+ * A preset of the shape quantities (`data.plans.PRESETS`).
+ */
+export type PresetInfo = {
+    /**
+     * Baseline
+     */
+    baseline: Array<number> | null;
+    /**
+     * Beta
+     */
+    beta: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * Depth Spread
+     */
+    depth_spread: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Placeholder
+     */
+    placeholder: boolean;
+    /**
+     * Source
+     */
+    source: string;
+};
+
+/**
  * PreviewRequest
  */
 export type PreviewRequest = {
@@ -1149,7 +1432,7 @@ export type Problem = {
     /**
      * Code
      */
-    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'LOCAL_PATHS_DISABLED' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED';
+    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'LOCAL_PATHS_DISABLED' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID';
     /**
      * Detail
      */
@@ -1216,6 +1499,32 @@ export type QcInfo = {
      * Units Kept
      */
     units_kept: number;
+};
+
+/**
+ * QuestionFields
+ */
+export type QuestionFields = {
+    /**
+     * Alpha
+     */
+    alpha?: number;
+    /**
+     * Effect
+     */
+    effect?: number;
+    /**
+     * N Sim
+     */
+    n_sim?: number;
+    /**
+     * Power Target
+     */
+    power_target?: number;
+    /**
+     * Seed
+     */
+    seed?: number;
 };
 
 /**
@@ -1474,6 +1783,52 @@ export type RunSummary = {
      * Stop
      */
     stop: 'SATURATED' | 'CAP' | 'EMPTY';
+};
+
+/**
+ * ScenarioFields
+ */
+export type ScenarioFields = {
+    /**
+     * Baseline
+     */
+    baseline?: Array<number> | null;
+    /**
+     * Beta
+     */
+    beta?: number | 'Infinity' | '-Infinity' | 'NaN';
+    /**
+     * Depth Spread
+     */
+    depth_spread?: number;
+    /**
+     * N Bins
+     */
+    n_bins?: number;
+    /**
+     * N Folds
+     */
+    n_folds?: number;
+    /**
+     * N Replicates
+     */
+    n_replicates?: number;
+    /**
+     * N Units
+     */
+    n_units?: number;
+    /**
+     * Prevalence
+     */
+    prevalence?: number;
+    /**
+     * Reads Per Library
+     */
+    reads_per_library?: number;
+    /**
+     * Seed
+     */
+    seed?: number;
 };
 
 /**
@@ -3263,6 +3618,62 @@ export type JobEventsResponses = {
 };
 
 export type JobEventsResponse = JobEventsResponses[keyof JobEventsResponses];
+
+export type ListPlanPresetsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/plan-presets';
+};
+
+export type ListPlanPresetsErrors = {
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ListPlanPresetsError = ListPlanPresetsErrors[keyof ListPlanPresetsErrors];
+
+export type ListPlanPresetsResponses = {
+    /**
+     * Response List Plan Presets
+     *
+     * Successful Response
+     */
+    200: Array<PresetInfo>;
+};
+
+export type ListPlanPresetsResponse = ListPlanPresetsResponses[keyof ListPlanPresetsResponses];
+
+export type CreatePlanData = {
+    body: PlanRequestBody;
+    path?: never;
+    query?: never;
+    url: '/api/v1/plans';
+};
+
+export type CreatePlanErrors = {
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type CreatePlanError = CreatePlanErrors[keyof CreatePlanErrors];
+
+export type CreatePlanResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlanResponse;
+};
+
+export type CreatePlanResponse = CreatePlanResponses[keyof CreatePlanResponses];
 
 export type ListRunsData = {
     body?: never;

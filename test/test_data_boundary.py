@@ -10,7 +10,11 @@ the core and the data module only public names.
 
 Adapter builder spec section 2 (docs/ADAPTER_BUILDER_SPEC_CHANGES.md): `adapters.utils` imports
 neither `load` nor `build`, `load` never imports `build`, nothing under `data.adapters` starts a
-process, and nothing outside `data.adapters.utils` imports `starlark`."""
+process, and nothing outside `data.adapters.utils` imports `starlark`.
+
+Experiment planning v1 (DP-09): `data.plans` imports only `core.types` from the core, and
+`data.plan` is the only data module that imports `core.prospective` (CORE_EXTRA); no data
+module imports `core.scenario`."""
 from __future__ import annotations
 
 import ast
@@ -27,12 +31,13 @@ LAYER = {"contracts": 0, "manifest": 1, "counts": 1, "featurekit": 1, "qc": 1,
          **{f"adapters.load{m}": 2 for m in ("", ".adapter", ".repository")},
          **{f"discovery{m}": 2 for m in ("", ".registry", ".testing", ".objectives",
                                          ".patterns", ".kmer_assoc", ".gapped_pair")},
-         "assemble": 3, "conformance": 3, "specs": 4,
+         "assemble": 3, "conformance": 3, "specs": 4, "plans": 4,
          **{f"adapters.build{m}": 4 for m in ("", ".drafts", ".validate", ".preview", ".publish",
                                               ".discover")},
-         "export": 5, "store": 6, "pipeline": 6}
+         "export": 5, "store": 6, "pipeline": 6, "plan": 6}
 CORE_ALLOWED = {"core.types", "core.rng"}
-CORE_EXTRA = {"pipeline": {"core.planner"}, "export": {"core"}}
+CORE_EXTRA = {"pipeline": {"core.planner"}, "export": {"core"},
+              "plan": {"core", "core.prospective"}}
 # manifest.load reads the adapter registry inside the function (DS-02), never at import time.
 LAZY_UPWARD = {("manifest", "adapters")}
 
@@ -101,6 +106,15 @@ def test_data_layers_import_downward():
                         (short, target.split(".")[0]) in LAZY_UPWARD and not top):
                     bad.append((short, name))
     assert bad == []
+
+
+def test_dp09_planning_import_rules():
+    core_imports = {rel: {n for n, _ in _imports(path, package) if n.split(".")[0] == "core"}
+                    for path, rel, package in _modules("data")}
+    assert core_imports["data.plans"] == {"core.types"}
+    assert [rel for rel, names in core_imports.items() if "core.prospective" in names] == [
+        "data.plan"]
+    assert [rel for rel, names in core_imports.items() if "core.scenario" in names] == []
 
 
 def test_adapter_subpackages_follow_the_import_rules():

@@ -4,6 +4,10 @@ Every table is long format with a fixed column order, and every row starts with 
 `spec_id` (the QC tables start with `dataset`). Only outcomes with status RAN produce rows,
 except in `tasks`, which lists every outcome. Rows follow the planner's node order, which lists
 tasks in execution order and, within a task, hypotheses in the spec's order.
+
+The plan tables (experiment planning v1) are keyed by `plan_id` instead: `plan_tables` turns a
+PlanResult into them, and both the plan command line and the service read a plan from these
+cells.
 """
 from __future__ import annotations
 
@@ -17,11 +21,12 @@ from typing import Any
 import numpy as np
 
 import core
-from core.types import AnalysisSpec, ResultSet
+from core.types import AnalysisSpec, PlanResult, ResultSet
 
 from . import __version__ as DATA_VERSION
 from . import qc as qc_module
 from .contracts import BuildResult, ContractViolation, Manifest, QCReport
+from .plans import PlanRequest, plan_id
 from .specs import spec_id
 
 KEY = ("dataset", "spec_id")
@@ -45,6 +50,16 @@ HEADERS: dict[str, tuple[str, ...]] = {
     "qc_units": qc_module.UNITS_COLUMNS,
     "qc_reads": qc_module.READS_COLUMNS,
 }
+PLAN_SCHEMAS: dict[str, tuple[str, ...]] = {
+    "plan_summary": ("plan_id", "plan", "effect", "effect_fold", "alpha", "power_target",
+                     "power", "mde", "mde_fold", "saturated_power", "depth_can_reach_target",
+                     "required_units", "n_units", "n_eff_max", "s_unit", "F", "N", "d", "K",
+                     "choice_status", "choice_R", "choice_m", "choice_cost", "choice_power",
+                     "confirmation_power", "confirmation_ci_lo", "confirmation_ci_hi", "n_sim"),
+    "plan_designs": ("plan_id", "R", "m", "cost", "power", "reaches_target", "chosen"),
+    "plan_assumptions": ("plan_id", "name", "value", "source"),
+}
+HEADERS.update(PLAN_SCHEMAS)
 
 
 def fmt(value: Any) -> str:
@@ -174,6 +189,41 @@ def run_tables(results: Sequence[tuple[str, ResultSet]], dataset_id: str,
     for name, rows in qc_module.tables(qc_report, dataset_id).items():
         out[name] = [tuple(fmt(x) for x in r) for r in rows]
     return out
+
+
+def _fold(x: float) -> float:
+    """e^x; inf where it overflows (a log-ratio effect beyond about 709)."""
+    return math.exp(x) if x < math.log(np.finfo(np.float64).max) else math.inf
+
+
+def plan_tables(result: PlanResult, req: PlanRequest) -> dict[str, list[tuple[str, ...]]]:
+    """Every table of one plan, cells as text (`fmt`): plan_summary (one row), plan_designs
+    (one row per design of `result.designs.frontier`, in `design.enumerate_designs` order)
+    and plan_assumptions (one row per assumption, with its source: the request's for a request
+    field, "derived" otherwise; a baseline of None as the uniform shares used)."""
+    pid, spec, choice, sim = plan_id(req), req.spec, result.designs, result.confirmation
+    summary = (pid, req.id, spec.effect, _fold(spec.effect), spec.alpha, spec.power_target,
+               result.power, result.mde, None if result.mde is None else _fold(result.mde),
+               result.saturated_power, result.depth_can_reach_target, result.required_units,
+               req.scenario.n_units, result.n_eff_max, result.s_unit, result.F, result.N,
+               result.d, result.K, choice.status, choice.design.R, choice.design.m,
+               choice.cost, choice.power,
+               *((None,) * 3 if sim is None else (sim.power, *sim.ci)), spec.n_sim)
+    designs = [(pid, d.R, d.m, cost, pw, pw >= spec.power_target, d == choice.design)
+               for d, cost, pw in choice.frontier]
+
+    def source(name: str) -> str:
+        for key in (f"scenario.{name}", f"question.{name}"):
+            if key in req.sources:
+                return req.sources[key]
+        return "derived"
+
+    uniform = (1.0 / req.scenario.n_bins,) * req.scenario.n_bins
+    assumptions = [(pid, name, uniform if name == "baseline" and value is None else value,
+                    source(name)) for name, value in result.assumptions.items()]
+    rows = {"plan_summary": [summary], "plan_designs": designs,
+            "plan_assumptions": assumptions}
+    return {name: [tuple(fmt(x) for x in r) for r in table] for name, table in rows.items()}
 
 
 def tsv_text(name: str, rows: Sequence[Sequence]) -> str:

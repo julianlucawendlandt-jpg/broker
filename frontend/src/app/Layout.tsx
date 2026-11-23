@@ -20,6 +20,9 @@ export function Layout({ baseUrl }: { baseUrl: string }) {
           <NavLink to="/adapters" end>
             Adapters
           </NavLink>
+          <NavLink to="/plan" end>
+            Plan an experiment
+          </NavLink>
         </nav>
         <span className="health" role="status">
           <span className={down ? 'dot down' : health.data ? 'dot ok' : 'dot'} aria-hidden="true" />

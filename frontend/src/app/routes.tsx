@@ -1,6 +1,6 @@
 // The routes of spec 7.1 and builder spec 7.1. Every screen has its own error boundary, so the
 // header stays usable. The adapter builder's screens load lazily: the dataset and run screens
-// never download the editor (builder spec 3, SB-05).
+// never download the editor (builder spec 3, SB-05). The Plan page (/plan) loads lazily too.
 import { Navigate, type RouteObject } from 'react-router';
 
 import { AddDataset } from '../screens/AddDataset';
@@ -48,6 +48,12 @@ export function routes(baseUrl: string): RouteObject[] {
               path: 'drafts/:id',
               lazy: async () => ({
                 Component: (await import('../screens/builder/DraftEditor')).DraftEditor,
+              }),
+            },
+            {
+              path: 'plan',
+              lazy: async () => ({
+                Component: (await import('../screens/plan/PlanPage')).PlanPage,
               }),
             },
             { path: '*', element: <NotFound /> },

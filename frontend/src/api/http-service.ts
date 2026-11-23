@@ -22,6 +22,9 @@ import type {
   JobRef,
   OnClosed,
   OnProgress,
+  PlanRequestBody,
+  PlanResponse,
+  PresetInfo,
   RenameDraft,
   Run,
   RunDetail,
@@ -335,5 +338,15 @@ export class HttpAnalysisService implements AnalysisService {
   ): Subscription {
     const url = `${this.base}/jobs/${enc(jobId)}/events`;
     return openJobEvents(url, onEvent, onClosed, afterId, this.openEvents);
+  }
+
+  // --- Experiment planning --------------------------------------------------------------------
+
+  listPlanPresets() {
+    return unwrap<PresetInfo[]>(sdk.listPlanPresets({ client: this.client }));
+  }
+
+  createPlan(body: PlanRequestBody, signal?: AbortSignal) {
+    return unwrap<PlanResponse>(sdk.createPlan({ client: this.client, body, signal }));
   }
 }

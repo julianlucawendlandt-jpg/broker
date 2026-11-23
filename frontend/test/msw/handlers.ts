@@ -9,6 +9,7 @@ import {
   type CreateDraft,
   type RenameDraft,
   type DiscoveryRequest,
+  type PlanRequestBody,
   type TableName,
 } from '../../src/api/service';
 import type { FakeAnalysisService } from '../fake-service';
@@ -99,6 +100,11 @@ export function handlers(fake: FakeAnalysisService) {
       return respond(() => fake.getTablePage(param(params.id), name, offset, limit));
     }),
     get('/runs/:id/record', ({ params }) => respond(() => fake.getRunRecord(param(params.id)))),
+    get('/plan-presets', () => respond(() => fake.listPlanPresets())),
+    post('/plans', async ({ request }) => {
+      const body = await json<PlanRequestBody>(request);
+      return respond(() => fake.createPlan(body));
+    }),
     ...builderHandlers(fake),
   ];
 }

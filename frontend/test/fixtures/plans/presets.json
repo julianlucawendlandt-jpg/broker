@@ -1,0 +1,10 @@
+[
+  {
+    "name": "placeholder",
+    "beta": 50,
+    "depth_spread": 1,
+    "baseline": null,
+    "source": "Placeholder: beta set below the Sensor-seq estimate of about 66; depth spread a guess (90th to 10th percentile ratio about 13). Replace with measured presets.",
+    "placeholder": true
+  }
+]

@@ -1,0 +1,12 @@
+{
+ "core.design.choose": "(design_space: 'Mapping', prices: 'Mapping', base_reads: 'float', evaluator: 'Callable[[Design], float]', target: 'float') -> 'DesignChoice'",
+ "core.design.cost": "(design: 'Design', prices: 'Mapping', base_reads: 'float') -> 'float'",
+ "core.forecast.forecast": "(template: 'ReplicatedCounts', base: 'Any', hypothesis: 'str', delta: 'float', beta: 'float', design: 'Design', metric: 'str', alpha: 'float', components: 'Sequence[str] | None' = None, plant: 'Mapping[str, Any] | None' = None) -> 'Forecast'",
+ "core.forecast.gain_distribution": "(s: 'float', F: 'float', d: 'int', N: 'float', K: 'int') -> 'tuple[float, float, float, float]'",
+ "core.forecast.information_matrix": "(template: 'ReplicatedCounts', base: 'Any', components: 'Sequence[str]', depths: 'Mapping[str, float]') -> 'tuple[np.ndarray, float]'",
+ "core.forecast.power_from": "(dist: 'tuple[float, float, float, float]', alpha: 'float') -> 'tuple[float, float]'",
+ "core.forecast.signal_from_plant": "(b: 'np.ndarray', i_h: 'np.ndarray', n_total: 'float') -> 'float'",
+ "core.planner.run": "(ds: 'ReplicatedCounts', spec: 'AnalysisSpec', on_event: 'Callable[[TaskOutcome], Any] | None' = None) -> 'ResultSet'",
+ "core.power.estimate": "(template: 'ReplicatedCounts', base: 'Any', h: 'str', delta: 'float', beta: 'float', design: 'Design', baseline: 'Any', candidate: 'Any', n_folds: 'int | None', bin_map: 'BinMap', min_total: 'int', n_sim: 'int', alpha: 'float', seed: 'int', plants: 'Sequence[tuple[str, Any]] | None' = None) -> 'PowerResult'",
+ "core.simulate.simulate": "(template: 'ReplicatedCounts', base: 'FittedModel | Mapping[str, np.ndarray]', plants: 'Sequence[tuple[str, Any]]', beta: 'float', design: 'Design', seed: 'int') -> 'ReplicatedCounts'"
+}

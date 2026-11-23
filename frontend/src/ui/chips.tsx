@@ -79,6 +79,19 @@ export function CheckChip({ passed }: { passed: boolean }) {
   return passed ? <Chip tone="good" text="Passed" /> : <Chip tone="critical" text="Failed" />;
 }
 
+/** A value from a placeholder preset (planning frontend spec W-3). */
+export function GuessChip() {
+  return <Chip tone="warning" text="guess" title="A placeholder value, not a measurement" />;
+}
+
+/**
+ * Where a plan's assumption comes from (planning frontend spec 5.4). In secondary text, not the
+ * neutral tone: small text in that tone is below 4.5:1 contrast (FE-20).
+ */
+export function SourceChip({ text }: { text: string }) {
+  return <span className="chip tone-source">{text}</span>;
+}
+
 /** Marks a result of content that has changed since. */
 export function StaleChip({ title }: { title: string }) {
   return <Chip tone="warning" text="Stale" title={title} />;

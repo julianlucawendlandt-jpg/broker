@@ -30,7 +30,9 @@ ErrorCode = Literal[
     "DISCOVERY_DATA_MISSING", "DATA_STAGES_INVALID", "JOB_ACTIVE", "RUN_NOT_FOUND", "RUN_STALE",
     "CANDIDATE_UNKNOWN", "FEATURE_NAME_CLASH", "YAML_NOT_EDITABLE", "FILE_OWNED_BY_DISCOVERY",
     "PAYLOAD_TOO_LARGE", "DISCOVERY_MODULE_CONTRACT_VIOLATION", "DISCOVERY_MODULE_FAILED",
-    "DISCOVERY_BUDGET_EXCEEDED"]
+    "DISCOVERY_BUDGET_EXCEEDED",
+    # experiment planning (docs/PLANNING_SPEC_CHANGES.md)
+    "PLAN_INVALID"]
 JobStatus = RunStatus
 
 # The core's codes (core.verdict, core.planner), as named schemas: a generated client gets one
@@ -689,3 +691,121 @@ class TablePage(Model):
     offset: int
     limit: int
     total: int
+
+
+# --- Experiment planning (docs/PLANNING_SPEC_CHANGES.md) ---------------------------------------
+
+class PresetInfo(Model):
+    """A preset of the shape quantities (`data.plans.PRESETS`)."""
+    name: str
+    beta: Real
+    depth_spread: float
+    baseline: list[float] | None
+    source: str                          # where the values come from
+    placeholder: bool                    # True: a guess, not measured
+
+
+class PlanHeader(Model):
+    id: str
+    preset: str | None = _optional()
+
+
+class ScenarioFields(Model):
+    n_units: int = _optional()
+    n_bins: int = _optional()
+    n_replicates: int = _optional()
+    reads_per_library: float = _optional()
+    depth_spread: float = _optional()
+    beta: Real = _optional()             # "Infinity": multinomial
+    prevalence: float = _optional()
+    baseline: list[float] | None = _optional()
+    n_folds: int = _optional()
+    seed: int = _optional()
+
+
+class QuestionFields(Model):
+    effect: float = _optional()
+    alpha: float = _optional()
+    power_target: float = _optional()
+    n_sim: int = _optional()             # only 0: the service does not simulate (v1)
+    seed: int = _optional()
+
+
+class PlanDesignSpace(Model):
+    """Not `DesignSpace`, which requires channels that planning does not use."""
+    replicates: list[int] = _optional()
+    depth_multipliers: list[float] = _optional()
+
+
+class PlanPrices(Model):
+    """Not `Prices`, which requires per_channel prices that planning does not use."""
+    per_library: float = _optional()
+    per_million_reads: float = _optional()
+
+
+class PlanRequestBody(Model):
+    """The tables of a plan file (`python -m data.plan`) as JSON. A value left out reaches
+    `data.plans.resolve`, which reports a missing required one, or one out of range, as
+    PLAN_INVALID with its path; only a value of the wrong JSON type is REQUEST_INVALID."""
+    plan: PlanHeader
+    scenario: ScenarioFields
+    question: QuestionFields
+    design_space: PlanDesignSpace = _optional()
+    prices: PlanPrices = _optional()
+
+
+class PlanSummary(Model):
+    """The plan_summary row of `data.export.plan_tables` (without plan_id), typed."""
+    plan: str
+    effect: Real
+    effect_fold: Real
+    alpha: Real
+    power_target: Real
+    power: Real
+    mde: Real | None
+    mde_fold: Real | None
+    saturated_power: Real
+    depth_can_reach_target: bool
+    required_units: int | None
+    n_units: int
+    n_eff_max: Real
+    s_unit: Real
+    F: Real
+    N: Real
+    d: int
+    K: int
+    choice_status: str                   # FEASIBLE | INFEASIBLE
+    choice_R: int
+    choice_m: Real
+    choice_cost: Real
+    choice_power: Real
+    confirmation_power: Real | None
+    confirmation_ci_lo: Real | None
+    confirmation_ci_hi: Real | None
+    n_sim: int
+
+
+class PlanDesign(Model):
+    """A plan_designs row (without plan_id)."""
+    R: int
+    m: Real
+    cost: Real
+    power: Real
+    reaches_target: bool
+    chosen: bool
+
+
+class PlanAssumption(Model):
+    """A plan_assumptions row (without plan_id): the value as the table writes it."""
+    name: str
+    value: str
+    source: str                          # user | preset:<name> | default | derived
+
+
+class PlanResponse(Model):
+    """The plan tables of `data.export.plan_tables`, typed: the summary, one row per design
+    and one per assumption."""
+    plan_id: str
+    summary: PlanSummary
+    designs: list[PlanDesign]
+    assumptions: list[PlanAssumption]

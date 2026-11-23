@@ -1,0 +1,51 @@
+{
+  "query": "v=1&units=100&prev=0.1",
+  "body": {
+    "plan": {
+      "id": "web",
+      "preset": "placeholder"
+    },
+    "scenario": {
+      "n_units": 100,
+      "n_bins": 4,
+      "n_replicates": 3,
+      "reads_per_library": 20000000,
+      "prevalence": 0.001,
+      "n_folds": 5,
+      "seed": 0
+    },
+    "question": {
+      "effect": 0.4054651081081644,
+      "power_target": 0.8,
+      "alpha": 0.05
+    },
+    "design_space": {
+      "replicates": [
+        2,
+        3,
+        4
+      ],
+      "depth_multipliers": [
+        0.5,
+        1,
+        2,
+        4
+      ]
+    },
+    "prices": {
+      "per_library": 0,
+      "per_million_reads": 0
+    }
+  },
+  "problem": {
+    "type": "about:blank",
+    "title": "Invalid plan",
+    "status": 422,
+    "code": "PLAN_INVALID",
+    "detail": "invalid plan: scenario.prevalence: must be a share flagging 1 .. 99 of 100 units (it flags 0), got 0.001",
+    "problems": [
+      "scenario.prevalence: must be a share flagging 1 .. 99 of 100 units (it flags 0), got 0.001"
+    ],
+    "location": null
+  }
+}

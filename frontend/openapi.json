@@ -1319,7 +1319,8 @@
               "PAYLOAD_TOO_LARGE",
               "DISCOVERY_MODULE_CONTRACT_VIOLATION",
               "DISCOVERY_MODULE_FAILED",
-              "DISCOVERY_BUDGET_EXCEEDED"
+              "DISCOVERY_BUDGET_EXCEEDED",
+              "PLAN_INVALID"
             ],
             "title": "Code",
             "type": "string"
@@ -1439,7 +1440,8 @@
               "PAYLOAD_TOO_LARGE",
               "DISCOVERY_MODULE_CONTRACT_VIOLATION",
               "DISCOVERY_MODULE_FAILED",
-              "DISCOVERY_BUDGET_EXCEEDED"
+              "DISCOVERY_BUDGET_EXCEEDED",
+              "PLAN_INVALID"
             ],
             "title": "Code",
             "type": "string"
@@ -2119,6 +2121,678 @@
         "title": "ParamInfo",
         "type": "object"
       },
+      "PlanAssumption": {
+        "additionalProperties": false,
+        "description": "A plan_assumptions row (without plan_id): the value as the table writes it.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "source"
+        ],
+        "title": "PlanAssumption",
+        "type": "object"
+      },
+      "PlanDesign": {
+        "additionalProperties": false,
+        "description": "A plan_designs row (without plan_id).",
+        "properties": {
+          "R": {
+            "title": "R",
+            "type": "integer"
+          },
+          "chosen": {
+            "title": "Chosen",
+            "type": "boolean"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Cost"
+          },
+          "m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "M"
+          },
+          "power": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Power"
+          },
+          "reaches_target": {
+            "title": "Reaches Target",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "R",
+          "m",
+          "cost",
+          "power",
+          "reaches_target",
+          "chosen"
+        ],
+        "title": "PlanDesign",
+        "type": "object"
+      },
+      "PlanDesignSpace": {
+        "additionalProperties": false,
+        "description": "Not `DesignSpace`, which requires channels that planning does not use.",
+        "properties": {
+          "depth_multipliers": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Depth Multipliers",
+            "type": "array"
+          },
+          "replicates": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Replicates",
+            "type": "array"
+          }
+        },
+        "title": "PlanDesignSpace",
+        "type": "object"
+      },
+      "PlanHeader": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "PlanHeader",
+        "type": "object"
+      },
+      "PlanPrices": {
+        "additionalProperties": false,
+        "description": "Not `Prices`, which requires per_channel prices that planning does not use.",
+        "properties": {
+          "per_library": {
+            "title": "Per Library",
+            "type": "number"
+          },
+          "per_million_reads": {
+            "title": "Per Million Reads",
+            "type": "number"
+          }
+        },
+        "title": "PlanPrices",
+        "type": "object"
+      },
+      "PlanRequestBody": {
+        "additionalProperties": false,
+        "description": "The tables of a plan file (`python -m data.plan`) as JSON. A value left out reaches\n`data.plans.resolve`, which reports a missing required one, or one out of range, as\nPLAN_INVALID with its path; only a value of the wrong JSON type is REQUEST_INVALID.",
+        "properties": {
+          "design_space": {
+            "$ref": "#/components/schemas/PlanDesignSpace"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/PlanHeader"
+          },
+          "prices": {
+            "$ref": "#/components/schemas/PlanPrices"
+          },
+          "question": {
+            "$ref": "#/components/schemas/QuestionFields"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/ScenarioFields"
+          }
+        },
+        "required": [
+          "plan",
+          "scenario",
+          "question"
+        ],
+        "title": "PlanRequestBody",
+        "type": "object"
+      },
+      "PlanResponse": {
+        "additionalProperties": false,
+        "description": "The plan tables of `data.export.plan_tables`, typed: the summary, one row per design\nand one per assumption.",
+        "properties": {
+          "assumptions": {
+            "items": {
+              "$ref": "#/components/schemas/PlanAssumption"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "designs": {
+            "items": {
+              "$ref": "#/components/schemas/PlanDesign"
+            },
+            "title": "Designs",
+            "type": "array"
+          },
+          "plan_id": {
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/PlanSummary"
+          }
+        },
+        "required": [
+          "plan_id",
+          "summary",
+          "designs",
+          "assumptions"
+        ],
+        "title": "PlanResponse",
+        "type": "object"
+      },
+      "PlanSummary": {
+        "additionalProperties": false,
+        "description": "The plan_summary row of `data.export.plan_tables` (without plan_id), typed.",
+        "properties": {
+          "F": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "F"
+          },
+          "K": {
+            "title": "K",
+            "type": "integer"
+          },
+          "N": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "N"
+          },
+          "alpha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Alpha"
+          },
+          "choice_R": {
+            "title": "Choice R",
+            "type": "integer"
+          },
+          "choice_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Choice Cost"
+          },
+          "choice_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Choice M"
+          },
+          "choice_power": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Choice Power"
+          },
+          "choice_status": {
+            "title": "Choice Status",
+            "type": "string"
+          },
+          "confirmation_ci_hi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmation Ci Hi"
+          },
+          "confirmation_ci_lo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmation Ci Lo"
+          },
+          "confirmation_power": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmation Power"
+          },
+          "d": {
+            "title": "D",
+            "type": "integer"
+          },
+          "depth_can_reach_target": {
+            "title": "Depth Can Reach Target",
+            "type": "boolean"
+          },
+          "effect": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Effect"
+          },
+          "effect_fold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Effect Fold"
+          },
+          "mde": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mde"
+          },
+          "mde_fold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mde Fold"
+          },
+          "n_eff_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "N Eff Max"
+          },
+          "n_sim": {
+            "title": "N Sim",
+            "type": "integer"
+          },
+          "n_units": {
+            "title": "N Units",
+            "type": "integer"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "string"
+          },
+          "power": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Power"
+          },
+          "power_target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Power Target"
+          },
+          "required_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Units"
+          },
+          "s_unit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "S Unit"
+          },
+          "saturated_power": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Saturated Power"
+          }
+        },
+        "required": [
+          "plan",
+          "effect",
+          "effect_fold",
+          "alpha",
+          "power_target",
+          "power",
+          "mde",
+          "mde_fold",
+          "saturated_power",
+          "depth_can_reach_target",
+          "required_units",
+          "n_units",
+          "n_eff_max",
+          "s_unit",
+          "F",
+          "N",
+          "d",
+          "K",
+          "choice_status",
+          "choice_R",
+          "choice_m",
+          "choice_cost",
+          "choice_power",
+          "confirmation_power",
+          "confirmation_ci_lo",
+          "confirmation_ci_hi",
+          "n_sim"
+        ],
+        "title": "PlanSummary",
+        "type": "object"
+      },
+      "PresetInfo": {
+        "additionalProperties": false,
+        "description": "A preset of the shape quantities (`data.plans.PRESETS`).",
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          },
+          "beta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Beta"
+          },
+          "depth_spread": {
+            "title": "Depth Spread",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "placeholder": {
+            "title": "Placeholder",
+            "type": "boolean"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "beta",
+          "depth_spread",
+          "baseline",
+          "source",
+          "placeholder"
+        ],
+        "title": "PresetInfo",
+        "type": "object"
+      },
       "PreviewRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2238,7 +2912,8 @@
               "PAYLOAD_TOO_LARGE",
               "DISCOVERY_MODULE_CONTRACT_VIOLATION",
               "DISCOVERY_MODULE_FAILED",
-              "DISCOVERY_BUDGET_EXCEEDED"
+              "DISCOVERY_BUDGET_EXCEEDED",
+              "PLAN_INVALID"
             ],
             "title": "Code",
             "type": "string"
@@ -2360,6 +3035,33 @@
           "reads"
         ],
         "title": "QCInfo",
+        "type": "object"
+      },
+      "QuestionFields": {
+        "additionalProperties": false,
+        "properties": {
+          "alpha": {
+            "title": "Alpha",
+            "type": "number"
+          },
+          "effect": {
+            "title": "Effect",
+            "type": "number"
+          },
+          "n_sim": {
+            "title": "N Sim",
+            "type": "integer"
+          },
+          "power_target": {
+            "title": "Power Target",
+            "type": "number"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "title": "QuestionFields",
         "type": "object"
       },
       "ReadsInfo": {
@@ -2798,6 +3500,75 @@
           "stale"
         ],
         "title": "RunSummary",
+        "type": "object"
+      },
+      "ScenarioFields": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          },
+          "beta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "Infinity",
+                  "-Infinity",
+                  "NaN"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Beta"
+          },
+          "depth_spread": {
+            "title": "Depth Spread",
+            "type": "number"
+          },
+          "n_bins": {
+            "title": "N Bins",
+            "type": "integer"
+          },
+          "n_folds": {
+            "title": "N Folds",
+            "type": "integer"
+          },
+          "n_replicates": {
+            "title": "N Replicates",
+            "type": "integer"
+          },
+          "n_units": {
+            "title": "N Units",
+            "type": "integer"
+          },
+          "prevalence": {
+            "title": "Prevalence",
+            "type": "number"
+          },
+          "reads_per_library": {
+            "title": "Reads Per Library",
+            "type": "number"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "title": "ScenarioFields",
         "type": "object"
       },
       "SchemeRequest": {
@@ -5834,6 +6605,86 @@
           }
         },
         "summary": "Job Events"
+      }
+    },
+    "/api/v1/plan-presets": {
+      "get": {
+        "operationId": "list_plan_presets",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PresetInfo"
+                  },
+                  "title": "Response List Plan Presets",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List Plan Presets"
+      }
+    },
+    "/api/v1/plans": {
+      "post": {
+        "operationId": "create_plan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create Plan"
       }
     },
     "/api/v1/runs": {

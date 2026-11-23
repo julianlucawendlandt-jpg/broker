@@ -209,3 +209,18 @@ def test_ex08_run_record_is_what_write_run_record_writes(tiny, tmp_path):
         written = json.load(fh)
     assert written == export.run_record(m, b, built, results, build_hit=False)
     assert written["results"][specs.spec_id(built[0])]["beta"] == "inf"
+
+
+# --- Experiment planning v1: the analysis tables are untouched (DP-10) -------------------------
+
+def test_dp10_analysis_schemas_unchanged():
+    import planning_snapshots as snap
+    before = snap.load("export_schemas")
+    assert {k: list(v) for k, v in export.SCHEMAS.items()} == before["SCHEMAS"]
+    assert {k: list(export.HEADERS[k]) for k in before["HEADERS"]} == before["HEADERS"]
+    assert set(export.HEADERS) == set(before["HEADERS"]) | set(export.PLAN_SCHEMAS)
+
+
+def test_dp10_run_tables_byte_identical():
+    import planning_snapshots as snap
+    assert snap.run_tables_text() == snap.load("run_tables")

@@ -233,3 +233,31 @@ def legacy_panel(folder: str, panel: list, replicates: Sequence[str]) -> str:
            'structure = "file"\n\n[annotation]\ntable = "annotation.tsv"\n'
            'sequences = "transcripts.fa"\nstructure = "structure.tsv"\n\n' + "\n".join(blocks))
     return path
+
+
+# --- A plan file (experiment planning v1, DP-04, DP-08) ----------------------------------------
+
+PLAN_FILE = """\
+[plan]
+id = "sortseq_pilot"
+preset = "placeholder"
+
+[scenario]
+n_units = 400
+n_bins = 4
+n_replicates = 3
+reads_per_library = 4e5
+prevalence = 0.05
+
+[question]
+effect = 0.4
+power_target = 0.8
+
+[design_space]
+replicates = [2, 3, 4]
+depth_multipliers = [0.5, 1, 2, 4]
+
+[prices]
+per_library = 300
+per_million_reads = 4
+"""

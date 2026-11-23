@@ -110,6 +110,7 @@ def test_rn03_table_pages(tiny_run):
     assert c.get(f"{url}/transfer").json()["limit"] == 500
     problem(c.get(f"{url}/nope"), 404, "NOT_FOUND")
     problem(c.get(f"{url}/nope.tsv"), 404, "NOT_FOUND")
+    problem(c.get(f"{url}/plan_summary"), 404, "NOT_FOUND")      # a plan table, not a run's
     problem(c.get(f"{url}/transfer", params={"limit": 0}), 422, "REQUEST_INVALID")
     problem(c.get(f"{url}/transfer", params={"limit": 5001}), 422, "REQUEST_INVALID")
     problem(c.get(f"{url}/transfer", params={"offset": -1}), 422, "REQUEST_INVALID")
