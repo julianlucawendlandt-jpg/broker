@@ -34,7 +34,10 @@ LAYER = {"contracts": 0, "manifest": 1, "counts": 1, "featurekit": 1, "qc": 1,
          "assemble": 3, "conformance": 3, "specs": 4, "plans": 4,
          **{f"adapters.build{m}": 4 for m in ("", ".drafts", ".validate", ".preview", ".publish",
                                               ".discover")},
-         "export": 5, "store": 6, "pipeline": 6, "plan": 6}
+         "export": 5, "store": 6, "pipeline": 6, "plan": 6,
+         # the n8n connector (docs/EVAL_CORE.md); it uses evalcore, not the recoverability core
+         "n8n": 1, "n8n.mapping": 1, "n8n.trajectory": 1, "n8n.encode": 1, "n8n.fetch": 1,
+         "n8n.build": 3, "n8n.discover": 4, "n8n.export": 5, "n8n.__main__": 6}
 CORE_ALLOWED = {"core.types", "core.rng"}
 CORE_EXTRA = {"pipeline": {"core.planner"}, "export": {"core"},
               "plan": {"core", "core.prospective"}}
@@ -82,6 +85,17 @@ def test_core_never_imports_the_data_module():
     bad = [(rel, name) for path, rel, package in _modules("core")
            for name, _ in _imports(path, package)
            if name == "data" or name.startswith("data.")]
+    assert bad == []
+
+
+def test_evalcore_imports_only_core_kernels():
+    """The evaluation core (docs/EVAL_CORE.md) imports neither the data module nor the service,
+    and from the recoverability core only its types, rng and numerics."""
+    allowed = {"core.types", "core.rng", "core.numerics"}
+    bad = [(rel, name) for path, rel, package in _modules("evalcore")
+           for name, _ in _imports(path, package)
+           if name.split(".")[0] in ("data", "service", *WEB)
+           or (name.split(".")[0] == "core" and name not in allowed)]
     assert bad == []
 
 

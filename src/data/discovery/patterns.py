@@ -135,13 +135,16 @@ def pattern_code(pattern: str, alphabet: str) -> int:
 
 def parts_of(data: DiscoveryData) -> tuple[np.ndarray, bool]:
     """(the reads (parts, units, bins) every gain is computed over, cross-replicate): each
-    replicate, or with one replicate its two folds by unit id parity (`objectives`'s rule 2)."""
+    replicate, or with one replicate its two folds by unit id parity (`objectives`'s rule 2).
+    With `data.groups`, the folds go by group id parity, so the units of one group (the runs of
+    one case) always fall into the same fold."""
     if data.counts is None:
         raise ValueError("this discovery module needs the profiles (counts)")
     counts = np.asarray(data.counts, dtype=np.float64)
     if counts.shape[0] >= 2:
         return counts, True
-    fold = (unit_ids64(data.unit_keys.tolist()) % np.uint64(2)).astype(bool)
+    keys = data.unit_keys if data.groups is None else data.groups
+    fold = (unit_ids64(keys.tolist()) % np.uint64(2)).astype(bool)
     return np.stack([counts[0] * ~fold[:, None], counts[0] * fold[:, None]]), False
 
 

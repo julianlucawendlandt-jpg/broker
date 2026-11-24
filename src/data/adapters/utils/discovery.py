@@ -22,7 +22,7 @@ from typing import Any, Protocol, runtime_checkable
 import numpy as np
 
 from ...contracts import VERSION, DataError
-from .learned import KNOWN_KINDS
+from .learned import KNOWN_KINDS, alphabet_problems
 
 MODULE_NAME = re.compile(r"[a-z][a-z0-9_]{1,39}\Z")
 SCHEMES = ("adaptive", "blind", "insample")
@@ -173,14 +173,38 @@ def allowed_schemes(info: DiscoveryModuleInfo) -> tuple[str, ...]:
 
 
 @dataclass(frozen=True)
+class Strand:
+    """One aligned strand of a unit set: a sequence per unit over the strand's own alphabet.
+
+    Strands of one DiscoveryData are aligned: position j of every strand of a unit describes the
+    same thing (for a workflow run, the same step), so all strands of a unit have one length.
+    `legend` maps each symbol to what it stands for (for labels; never read by a module)."""
+    sequences: tuple                        # (n,) str over `alphabet`
+    alphabet: str
+    legend: Mapping[str, str] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "sequences", tuple(self.sequences))
+        object.__setattr__(self, "legend", dict(self.legend))
+
+
+@dataclass(frozen=True)
 class DiscoveryData:
-    """The consumed units a module sees (section 4.3). Arrays are read-only."""
+    """The consumed units a module sees (section 4.3). Arrays are read-only.
+
+    `sequences` over `alphabet` is the strand a module reads. Units described by several aligned
+    strands carry all of them in `strands` (name -> Strand); `strand(name)` gives the same units
+    with that strand as `sequences`, so a module that knows one strand runs on any of them.
+    `groups` names, per unit, the group it must stay with whenever units are split (the case a
+    workflow run belongs to); None: every unit is its own group."""
     unit_keys: np.ndarray                   # (n,) str
     sequences: tuple                        # (n,) str
     alphabet: str
     counts: np.ndarray | None               # (replicates, n, bins) int64; None if blind
     bin_labels: tuple
     replicate_ids: tuple
+    strands: Mapping[str, Strand] = field(default_factory=dict)
+    groups: np.ndarray | None = None        # (n,) str
 
     def __post_init__(self) -> None:
         keys = np.array(self.unit_keys, dtype=str)
@@ -191,6 +215,40 @@ class DiscoveryData:
             counts = np.array(self.counts, dtype=np.int64)
             counts.setflags(write=False)
             object.__setattr__(self, "counts", counts)
+        object.__setattr__(self, "strands", dict(self.strands))
+        if self.groups is not None:
+            groups = np.array(self.groups, dtype=str)
+            groups.setflags(write=False)
+            object.__setattr__(self, "groups", groups)
+        problems = self.strand_problems()
+        if problems:
+            raise ValueError("; ".join(problems))
+
+    def strand_problems(self) -> list[str]:
+        """Why the strands or groups do not fit the units (empty if they do)."""
+        n = len(self.unit_keys)
+        out = []
+        if self.groups is not None and len(self.groups) != n:
+            out.append(f"groups: {len(self.groups)} entries for {n} units")
+        lengths = [len(s) for s in self.sequences]
+        for name, strand in self.strands.items():
+            if not isinstance(strand, Strand):
+                out.append(f"strand {name!r}: not a Strand")
+                continue
+            out += [f"strand {name!r}: {p}" for p in alphabet_problems(strand.alphabet)]
+            if len(strand.sequences) != n:
+                out.append(f"strand {name!r}: {len(strand.sequences)} sequences for {n} units")
+            elif [len(s) for s in strand.sequences] != lengths:
+                out.append(f"strand {name!r}: not aligned with the units' sequences (a unit's "
+                           "strands must have one length)")
+        return out
+
+    def strand(self, name: str) -> DiscoveryData:
+        """The same units with strand `name` as the sequences a module reads."""
+        if name not in self.strands:
+            raise KeyError(f"no strand {name!r}; strands: {sorted(self.strands)}")
+        s = self.strands[name]
+        return dataclasses.replace(self, sequences=s.sequences, alphabet=s.alphabet)
 
     def take(self, rows: np.ndarray) -> DiscoveryData:
         """The data of the units at `rows`, in that order."""
@@ -198,7 +256,10 @@ class DiscoveryData:
         return dataclasses.replace(
             self, unit_keys=self.unit_keys[rows],
             sequences=tuple(self.sequences[k] for k in rows),
-            counts=None if self.counts is None else self.counts[:, rows, :])
+            counts=None if self.counts is None else self.counts[:, rows, :],
+            strands={name: dataclasses.replace(s, sequences=tuple(s.sequences[k] for k in rows))
+                     for name, s in self.strands.items()},
+            groups=None if self.groups is None else self.groups[rows])
 
 
 @dataclass

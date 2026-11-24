@@ -1,0 +1,15 @@
+{
+  "name": "support-agent",
+  "workflow_id": "crJouzeZH62huxoz",
+  "result_node": "Result",
+  "input_node": "Case Input",
+  "case": "case_id",
+  "run": ["run_id", "repeat"],
+  "success": "satisfied",
+  "stage": ["failed_stage", "outcome"],
+  "version": "workflow_version",
+  "trajectory": true,
+  "outcome_nodes": ["Customer Reaction (simulated)", "Result"],
+  "exclude_fields": ["resolvable", "satisfied", "csat", "outcome", "failed_stage", "markers",
+                     "p_satisfied", "u", "agent_version"]
+}

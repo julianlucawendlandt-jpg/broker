@@ -19,6 +19,10 @@ Layers (each imports only from layers below it, and from `core.types` / `core.rn
     6 store, pipeline (the only module that calls `core.planner.run`), plan (the only module
       that calls `core.prospective`)
 
+The n8n connector (`data.n8n`, docs/EVAL_CORE.md) feeds the evaluation core (`evalcore`)
+instead of the recoverability core: n8n.mapping and n8n.fetch (1), n8n.build (3), n8n.export
+(5), n8n.__main__ (6).
+
 `features.py` and `synthetic.py` are legacy modules kept only for the parity test DA-03.
 """
 __version__ = "0.1.0"

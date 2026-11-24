@@ -56,7 +56,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/core", "src/data", "src/service"]
+packages = ["src/core", "src/evalcore", "src/data", "src/service"]
 
 # The Node project in frontend/ is not part of the Python package (frontend spec R-8).
 [tool.hatch.build.targets.sdist]
@@ -65,7 +65,7 @@ exclude = ["frontend"]
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["test"]
-# src: the `core`, `data` and `service` packages under test.
+# src: the `core`, `evalcore`, `data` and `service` packages under test.
 # test: the shared `inputs`, `checks`, `data_inputs` and `service_helpers` helpers.
 pythonpath = ["src", "test"]
 # Statistical and acceptance tests are marked `slow` and deselected by default.
@@ -84,12 +84,12 @@ filterwarnings = ["error::RuntimeWarning"]
 line-length = 100
 
 [tool.ruff.lint.isort]
-known-first-party = ["core", "data", "service", "inputs", "checks", "data_inputs",
+known-first-party = ["core", "evalcore", "data", "service", "inputs", "checks", "data_inputs",
                      "service_helpers"]
 
 [tool.coverage.run]
 branch = true
-source = ["core", "data", "service"]
+source = ["core", "evalcore", "data", "service"]
 
 [tool.coverage.report]
 show_missing = true

@@ -1,0 +1,15 @@
+{
+  "name": "invoice-agent-v2",
+  "workflow_id": "h7x8D4fcrupjiFzv",
+  "result_node": "Result",
+  "input_node": "Case Input",
+  "case": "case_id",
+  "run": ["run_id", "repeat"],
+  "success": "success",
+  "stage": ["failed_stage", "outcome"],
+  "version": "workflow_version",
+  "trajectory": true,
+  "outcome_nodes": ["Grade and Book (simulated)", "Result"],
+  "exclude_fields": ["truth_total", "success", "outcome", "failed_stage", "extracted_total",
+                     "u", "p", "ocr_garbled", "trap", "hard", "agent_version"]
+}
