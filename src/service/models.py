@@ -251,6 +251,9 @@ class AnalysisSettings(Model):
     prices: Prices = _optional()
     metric: str = _optional()
     seed: int = _optional()
+    evidence: str = _optional()          # REPLICATES or GROUPS (SC-47)
+    null: str = _optional()              # POSITIONS or UNITS
+    multiplicity: str = _optional()      # NONE or HOLM
 
 
 class SpecInfo(Model):

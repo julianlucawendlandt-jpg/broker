@@ -1,4 +1,20 @@
-"""Layer 3: permutation p-value for the held-out gain, shuffling the hypothesis within strata."""
+"""Layer 3: permutation p-value for the held-out gain, shuffling the hypothesis.
+
+Two nulls (AnalysisSpec.null, SC-47):
+
+- POSITIONS (the original): the hypothesis's rows are shuffled within every unit, within
+  strata. It breaks where in a unit the feature sits and keeps which units carry it.
+- UNITS: whole per-unit values are shuffled between units, so it breaks which units carry the
+  feature. Within groups (UNITS_WITHIN_GROUPS) when the hypothesis differs between the units of
+  at least one group: the comparison is then among units of the same group, so a feature that
+  only marks some groups (a property of the group, not of the unit) cannot pass. When the
+  hypothesis is constant within every group, shuffling inside a group changes nothing; whole
+  groups are shuffled instead (GROUPS), which cannot separate the feature from anything else
+  that differs between groups (the verdict says so, BETWEEN_GROUPS_ONLY).
+
+The UNITS null swaps value arrays between units, so the units it swaps between have equal
+lengths (the planner checks this before any task runs).
+"""
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -8,7 +24,7 @@ import numpy as np
 
 from . import models, rng, transfer
 from .models import FitCache
-from .types import BinMap, Feature, FoldAssignment, NullResult, ReplicatedCounts
+from .types import BinMap, Feature, FoldAssignment, NullResult, ReplicatedCounts, UnitsNullResult
 
 
 class PermutationGroups(tuple):
@@ -62,6 +78,71 @@ def permute_feature(feature: Feature, groups: PermutationGroups, seed: int, j: i
     return permute_features([feature], groups, seed, j)[0]
 
 
+def _unit_keys(features: Sequence[Feature]) -> list[bytes]:
+    """Per unit, a key equal for two units exactly when they hold the same values of every
+    feature."""
+    out = []
+    for k in range(len(features[0].values)):
+        parts = []
+        for f in features:
+            v = np.ascontiguousarray(f.values[k])
+            parts.append(repr((v.dtype.str, v.shape)).encode() + v.tobytes())
+        out.append(b"|".join(parts))
+    return out
+
+
+class UnitBlocks(tuple):
+    """The groups of the UNITS null: per group (sorted by name), the unit indices (dataset
+    order) of its units sorted by unit id; `scheme` UNITS_WITHIN_GROUPS or GROUPS and
+    `informative` the number of groups whose units differ in the hypothesis."""
+
+    scheme: str
+    informative: int
+    names: tuple
+
+    def __new__(cls, blocks: list, scheme: str, informative: int,
+                names: tuple) -> UnitBlocks:
+        out = super().__new__(cls, blocks)
+        out.scheme, out.informative, out.names = scheme, informative, names
+        return out
+
+
+def unit_blocks(ds: ReplicatedCounts, features: Sequence[Feature]) -> UnitBlocks:
+    """The UNITS null's blocks for the hypothesis whose component values are `features`.
+    Raises ValueError if units that would swap values differ in length."""
+    keys = _unit_keys(features)
+    members: dict[str, list[int]] = {}
+    for k, u in enumerate(ds.units):
+        members.setdefault(u.group, []).append(k)
+    names = tuple(sorted(members))
+    blocks = [np.array(sorted(members[g], key=lambda k: ds.units[k].id)) for g in names]
+    informative = sum(len({keys[k] for k in b}) > 1 for b in blocks)
+    scheme = "UNITS_WITHIN_GROUPS" if informative else "GROUPS"
+    swapped = blocks if informative else [np.concatenate(blocks)] if blocks else []
+    for b in swapped:
+        if len({ds.units[k].length for k in b}) > 1:
+            raise ValueError("the UNITS null swaps values between units of different lengths")
+    return UnitBlocks(blocks, scheme, int(informative), names)
+
+
+def permute_units(features: Sequence[Feature], blocks: UnitBlocks, seed: int,
+                  j: int) -> tuple[Feature, ...]:
+    """The features with whole unit values moved by ONE permutation applied to every feature
+    (a bundle keeps its joint values). UNITS_WITHIN_GROUPS: within each group, generator
+    derive(seed, "perm", j, group); GROUPS: every unit of a group takes the values of the first
+    unit (by id) of the group it is mapped to, generator derive(seed, "perm", j, "groups")."""
+    source = np.arange(len(features[0].values))
+    if blocks.scheme == "UNITS_WITHIN_GROUPS":
+        for name, b in zip(blocks.names, blocks, strict=True):
+            source[b] = b[rng.derive(seed, "perm", j, name).permutation(len(b))]
+    else:
+        order = rng.derive(seed, "perm", j, "groups").permutation(len(blocks))
+        for b, src in zip(blocks, order, strict=True):
+            source[b] = blocks[src][0]
+    return tuple(Feature(kind=f.kind, values=tuple(f.values[i] for i in source), levels=f.levels,
+                         k=f.k) for f in features)
+
+
 def p_value(g_obs: float, g_null: np.ndarray) -> float:
     """(1 + #{g_null >= g_obs}) / (1 + n)."""
     g_null = np.asarray(g_null, dtype=np.float64)
@@ -70,27 +151,45 @@ def p_value(g_obs: float, g_null: np.ndarray) -> float:
 
 def run(ds: ReplicatedCounts, h: str, base: Any, cand: Any, cache: FitCache,
         assignment: FoldAssignment, bin_map: BinMap, min_total: int, stratum: str | None,
-        n_perm: int, seed: int, components: Sequence[str] | None = None) -> NullResult:
-    """g_obs and every g_null are the headline cross-pair g_rw of transfer.run (n_boot = 0).
-    Permutation j scores cand.with_overrides({c: permuted c}) for every component c of h
-    (default (h,)), all moved by one joint permutation; the baseline comes from the shared
-    cache, so it is never refitted. A permutation's design matrices are released once it is
-    scored (SC-33)."""
+        n_perm: int, seed: int, components: Sequence[str] | None = None,
+        null: str = "POSITIONS", evidence: str = "REPLICATES") -> NullResult:
+    """g_obs and every g_null are the headline g_rw of transfer.run (n_boot = 0) under
+    `evidence`. Permutation j scores cand.with_overrides({c: permuted c}) for every component c
+    of h (default (h,)), all moved by one joint permutation (`null`: POSITIONS or UNITS); the
+    baseline comes from the shared cache, so it is never refitted. A permutation's design
+    matrices are released once it is scored (SC-33)."""
     def g(candidate: Any) -> float:
         return transfer.run(ds, h, base, candidate, cache, assignment, bin_map, min_total, 0,
-                            seed).g_rw
+                            seed, evidence).g_rw
+
+    names = tuple(components) if components is not None else (h,)
+    features = [ds.feature(c) for c in names]
+    if null == "UNITS":
+        blocks = unit_blocks(ds, features)
+
+        def permute(j: int) -> tuple[Feature, ...]:
+            return permute_units(features, blocks, seed, j)
+
+        scheme, informative = blocks.scheme, blocks.informative
+    else:
+        groups = permutation_groups(ds, stratum)
+
+        def permute(j: int) -> tuple[Feature, ...]:
+            return permute_features(features, groups, seed, j)
+
+        scheme, informative = "POSITIONS", 0
 
     def g_permuted(j: int) -> float:
-        permuted = permute_features(features, groups, seed, j)
+        permuted = permute(j)
         try:
             return g(cand.with_overrides(dict(zip(names, permuted, strict=True))))
         finally:
             models.release_designs(permuted)
 
-    names = tuple(components) if components is not None else (h,)
     g_obs = g(cand)
-    groups = permutation_groups(ds, stratum)
-    features = [ds.feature(c) for c in names]
     g_null = tuple(g_permuted(j) for j in range(n_perm))
-    return NullResult(g_obs=g_obs, g_null=g_null, p=p_value(g_obs, np.array(g_null)),
-                      stratum=stratum)
+    p = p_value(g_obs, np.array(g_null))
+    if null == "UNITS":
+        return UnitsNullResult(g_obs=g_obs, g_null=g_null, p=p, stratum=stratum, scheme=scheme,
+                               informative_groups=informative)
+    return NullResult(g_obs=g_obs, g_null=g_null, p=p, stratum=stratum)

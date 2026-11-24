@@ -49,23 +49,28 @@ def assign(group_totals: Mapping[str, float], n_folds: int | None = None) -> Fol
                           n_folds=n)
 
 
-def eligible(ds: ReplicatedCounts, min_total: int, channel: str = "main") -> list[str]:
-    """Unit ids with total >= min_total in every independent replicate."""
+def eligible(ds: ReplicatedCounts, min_total: int, channel: str = "main",
+             replicates: Sequence[str] | None = None) -> list[str]:
+    """Unit ids with total >= min_total in every independent replicate (or in every one of
+    `replicates`)."""
     ok = {u.id for u in ds.units}
-    for r in ds.independent:
+    for r in (ds.independent if replicates is None else replicates):
         totals = unit_totals(ds, r, channel)
         ok = {u for u in ok if totals[u] >= min_total}
     return sorted(ok)
 
 
 def split(ds: ReplicatedCounts, assignment: FoldAssignment, k: int, train_replicate: str,
-          min_total: int, channel: str = "main") -> tuple[list[str], list[str]]:
+          min_total: int, channel: str = "main",
+          test_replicate: str | None = None) -> tuple[list[str], list[str]]:
     """(train ids: group not in fold k and total in the training replicate >= min_total;
-    test ids: eligible and group in fold k)."""
+    test ids: eligible and group in fold k). With `test_replicate` (evidence from held-out
+    groups, SC-47), a test unit needs min_total in that replicate only."""
     fold = {u.id: assignment.fold_of[u.group] for u in ds.units}
     totals = unit_totals(ds, train_replicate, channel)
     train = sorted(u for u, f in fold.items() if f != k and totals[u] >= min_total)
-    test = [u for u in eligible(ds, min_total, channel) if fold[u] == k]
+    within = None if test_replicate is None else (test_replicate,)
+    test = [u for u in eligible(ds, min_total, channel, within) if fold[u] == k]
     return train, test
 
 

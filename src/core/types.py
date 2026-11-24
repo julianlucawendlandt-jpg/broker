@@ -605,6 +605,12 @@ class AnalysisSpec(Record):
     seed: int = 0
     bundles: Mapping = field(default_factory=dict)   # hypothesis -> component features (SC-08)
     plants: Mapping = field(default_factory=dict)    # hypothesis -> {component: coefficients}
+    # Evidence, null and multiplicity (docs/SPEC_CHANGES.md, SC-47). The defaults are the
+    # original behaviour; a field at its default is left out of the content hash.
+    evidence: str = "REPLICATES"     # REPLICATES: held out across replicates; GROUPS: held-out
+    #                                  groups within each replicate (one replicate is enough)
+    null: str = "POSITIONS"          # POSITIONS: shuffle within units; UNITS: between units
+    multiplicity: str = "NONE"       # NONE or HOLM (over the spec's hypotheses)
 
     def __post_init__(self) -> None:
         for name in ("hypotheses", "baseline_covariates", "bin_widths", "depth_fractions"):
@@ -633,6 +639,12 @@ class AnalysisSpec(Record):
         fr = self.depth_fractions
         if not fr or fr[0] != 1.0 or any(b > a for a, b in zip(fr, fr[1:], strict=False)):
             problems.append("depth_fractions must start at 1 and not increase")
+        for name, allowed in (("evidence", EVIDENCE_KINDS), ("null", NULL_KINDS),
+                              ("multiplicity", MULTIPLICITY_KINDS)):
+            if getattr(self, name) not in allowed:
+                problems.append(f"{name} {getattr(self, name)!r} not in {allowed}")
+        if self.null == "UNITS" and self.strata is not None:
+            problems.append("strata restrict the POSITIONS null only; the UNITS null takes none")
         if problems:
             raise InvalidSpec("; ".join(problems))
 
@@ -643,7 +655,17 @@ class AnalysisSpec(Record):
 
     @cached_property
     def content_hash(self) -> str:
-        return content_hash({f.name: getattr(self, f.name) for f in dataclasses.fields(self)})
+        """Hash of every field, except an SC-47 field at its default, so the hash of a spec
+        that does not use them is the one it had before they existed."""
+        return content_hash({f.name: getattr(self, f.name) for f in dataclasses.fields(self)
+                             if not (f.name in _SC47_DEFAULTS
+                                     and getattr(self, f.name) == _SC47_DEFAULTS[f.name])})
+
+
+EVIDENCE_KINDS = ("REPLICATES", "GROUPS")
+NULL_KINDS = ("POSITIONS", "UNITS")
+MULTIPLICITY_KINDS = ("NONE", "HOLM")
+_SC47_DEFAULTS = {"evidence": "REPLICATES", "null": "POSITIONS", "multiplicity": "NONE"}
 
 
 # --- Planning inputs (experiment planning v1) --------------------------------------------------
@@ -910,6 +932,22 @@ class NullResult(Record):
     g_null: tuple
     p: float
     stratum: str | None
+
+    @property
+    def scheme(self) -> str:
+        """What was shuffled: POSITIONS, within units (SC-47)."""
+        return "POSITIONS"
+
+
+@_register
+@dataclass(frozen=True, eq=False)
+class UnitsNullResult(NullResult):
+    """The UNITS null's result (SC-47). `scheme`: UNITS_WITHIN_GROUPS (between the units of each
+    group) or GROUPS (whole groups, when the hypothesis is constant within every group);
+    informative_groups: groups whose units differ in the hypothesis. A separate type, so the
+    POSITIONS null's results keep their encoding and digests."""
+    scheme: str = "UNITS_WITHIN_GROUPS"
+    informative_groups: int = 0
 
 
 @dataclass(frozen=True, eq=False)

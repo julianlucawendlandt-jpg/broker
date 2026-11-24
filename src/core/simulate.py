@@ -2,6 +2,12 @@
 
 The output keeps the template's units, features and strata, so it enters the transfer path
 through the same door as real data.
+
+`simulate` draws noise per unit and replicate (every unit draws its own profile in every
+replicate) at a design's replicates and depths. `simulate_groups` (SC-47) draws noise per group
+(every group draws one profile, shared by its units in every replicate, the model behind
+`dispersion.between_groups`) and keeps the template's own replicates and per-replicate totals,
+so a unit observed once stays observed once.
 """
 from __future__ import annotations
 
@@ -104,6 +110,58 @@ def draw_replicate(p: Mapping[str, np.ndarray], depths: Mapping[str, int], beta:
     return out
 
 
+def template_depths(template: ReplicatedCounts) -> dict[str, dict[str, int]]:
+    """N[replicate][unit]: the template's own totals, per independent replicate."""
+    return {r: {u.id: int(n) for u, n in zip(template.units, template.totals(r), strict=True)}
+            for r in template.independent}
+
+
+def _dirichlet(gen: np.random.Generator, beta: float, p: np.ndarray) -> np.ndarray:
+    """q ~ Dirichlet(beta p); q = p if beta = inf."""
+    if math.isinf(beta):
+        return p
+    g = gen.standard_gamma(beta * p)
+    total = g.sum()
+    # beta * p so small that every gamma draw underflows: the Dirichlet limit puts all mass on
+    # one position, drawn with probability p.
+    q = g / total if total > 0 else np.eye(len(p))[gen.choice(len(p), p=p)]
+    return np.asarray(q, dtype=np.float64)
+
+
+def group_profiles(template: ReplicatedCounts, p: Mapping[str, np.ndarray],
+                   depths: Mapping[str, Mapping[str, int]], beta: float,
+                   seed: int) -> dict[str, np.ndarray]:
+    """q per unit under the per-group model: the group draws w ~ Dirichlet(beta pbar), pbar
+    the depth-weighted mean profile of its units (unweighted if they have no depth), and unit
+    u takes q_u proportional to p_u w / pbar (q_u = w when the group's units share p);
+    generator derive(seed, "group", group). The units of a group have equal lengths."""
+    members: dict[str, list[str]] = {}
+    for u in template.units:
+        members.setdefault(u.group, []).append(u.id)
+    out = {}
+    for g in sorted(members):
+        ids = sorted(members[g])
+        if len({len(p[u]) for u in ids}) > 1:
+            raise ValueError(f"group {g}: units of different lengths share no profile")
+        weight = np.array([sum(d[u] for d in depths.values()) for u in ids], dtype=np.float64)
+        if weight.sum() <= 0:
+            weight = np.ones(len(ids))
+        pbar = np.sum([w * p[u] for w, u in zip(weight, ids, strict=True)], axis=0) / weight.sum()
+        tilt = _dirichlet(rng.derive(seed, "group", g), beta, pbar) / pbar
+        for u in ids:
+            q = p[u] * tilt
+            out[u] = q / q.sum()
+    return out
+
+
+def draw_counts(q: Mapping[str, np.ndarray], depths: Mapping[str, int], seed: int,
+                replicate_id: str) -> dict[str, np.ndarray]:
+    """Counts per unit ~ Multinomial(N, q); generator derive(seed, "replicate", replicate_id,
+    unit)."""
+    return {u: rng.derive(seed, "replicate", replicate_id, u).multinomial(
+        int(depths[u]), qu).astype(np.int64) for u, qu in q.items()}
+
+
 def build_dataset(template: ReplicatedCounts, counts: Mapping[str, Mapping[str, np.ndarray]],
                   truth: Mapping) -> ReplicatedCounts:
     """Template units, covariates, hypotheses and strata; replicates R1..RR, all INDEPENDENT;
@@ -131,4 +189,18 @@ def simulate(template: ReplicatedCounts, base: FittedModel | Mapping[str, np.nda
     counts = {r: draw_replicate(p, depths[r], beta, seed, r) for r in replicate_ids(design)}
     truth = {"plants": [(name, np.asarray(c, dtype=np.float64)) for name, c in plants],
              "beta": float(beta), "design": design, "seed": int(seed)}
+    return build_dataset(template, counts, truth)
+
+
+def simulate_groups(template: ReplicatedCounts, base: FittedModel | Mapping[str, np.ndarray],
+                    plants: Sequence[tuple[str, Any]], beta: float,
+                    seed: int) -> ReplicatedCounts:
+    """A synthetic dataset with the template's replicates and totals and one profile per group
+    (`group_profiles`); the units of a group have equal lengths."""
+    p = profile(planted_eta(baseline_eta(base, template), template, plants))
+    depths = template_depths(template)
+    q = group_profiles(template, p, depths, beta, seed)
+    counts = {r: draw_counts(q, depths[r], seed, r) for r in depths}
+    truth = {"plants": [(name, np.asarray(c, dtype=np.float64)) for name, c in plants],
+             "beta": float(beta), "design": None, "seed": int(seed), "per_group": True}
     return build_dataset(template, counts, truth)

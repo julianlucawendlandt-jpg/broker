@@ -7,6 +7,11 @@ Pure function of its arguments: no fitting, no randomness. Rules, first match wi
   4. p <= alpha otherwise           -> UNDERPOWERED
   5. p > alpha and power at delta_star >= power_target -> ABSENT_AT_ADEQUATE_POWER
   6. otherwise                      -> UNDERPOWERED (with POWER_UNKNOWN if no power estimate)
+
+With AnalysisSpec.multiplicity = HOLM (SC-47), p in rules 3-5 is the Holm-adjusted p over the
+spec's hypotheses whose T5 ran (`holm`); the evidence then holds both p and p_adjusted.
+Under the UNITS null the evidence also names the null's scheme (null_scheme,
+informative_groups): GROUPS means only whole groups could be shuffled.
 """
 from __future__ import annotations
 
@@ -60,12 +65,23 @@ def _shortest_run(feature: Feature | Sequence[Feature]) -> int | None:
     return best
 
 
+def holm(p: Mapping[str, float]) -> dict[str, float]:
+    """Holm-adjusted p-values: sorted ascending (ties by name), the i-th (from 0) becomes
+    min(1, max over j <= i of (m - j) p_(j)), m = len(p)."""
+    order = sorted(p, key=lambda h: (p[h], h))
+    m, running, out = len(order), 0.0, {}
+    for j, h in enumerate(order):
+        running = max(running, min(1.0, (m - j) * float(p[h])))
+        out[h] = running
+    return out
+
+
 def modifiers(transfer: TaskOutcome | None, dispersion: TaskOutcome | None,
               resolution: TaskOutcome | None, h: str, power_source: str,
               feature: Feature | Sequence[Feature] | None = None,
               identifiability: TaskOutcome | None = None) -> frozenset:
-    """TRANSFER_INCONSISTENT: some cross pair g_rw <= 0 (transfer_consistent FALSE).
-    TRANSFER_IMPRECISE: the cross-pair interval's lower bound is <= 0 (or undefined).
+    """TRANSFER_INCONSISTENT: some headline pair g_rw <= 0 (transfer_consistent FALSE).
+    TRANSFER_IMPRECISE: the headline interval's lower bound is <= 0 (or undefined).
     WEAKLY_IDENTIFIED: T9 ran and h's contrast is WEAKLY_IDENTIFIED (finite SE > se_max).
     MULTINOMIAL_COMPATIBLE, RESOLUTION_LIMITED, POWER_FROM_FORECAST, POWER_UNKNOWN as in the
     spec."""
@@ -95,11 +111,13 @@ def modifiers(transfer: TaskOutcome | None, dispersion: TaskOutcome | None,
 
 
 def decide(h: str, outcomes: Mapping[str, TaskOutcome], spec: AnalysisSpec,
-           feature: Feature | Sequence[Feature] | None = None) -> Verdict:
+           feature: Feature | Sequence[Feature] | None = None,
+           p_adjusted: float | None = None) -> Verdict:
     """Verdict {label, reason, modifiers, evidence: g_rw, ci_rw, p, power, beta} for hypothesis
     h from the outcomes of T3-T9 (keyed by task) and alpha, power_target from the spec.
     `feature` (h's values; for a bundle, its component features) is needed only for
-    RESOLUTION_LIMITED."""
+    RESOLUTION_LIMITED. `p_adjusted` (multiplicity HOLM) replaces T5's p in the rules and is
+    added to the evidence."""
     get = outcomes.get
     t3, t4, t5 = get("T3"), get("T4"), get("T5")
     power, source = power_at_star(get("T7"), get("T6"))
@@ -111,6 +129,13 @@ def decide(h: str, outcomes: Mapping[str, TaskOutcome], spec: AnalysisSpec,
         "power": power, "power_source": source,
         "beta": t3.value.beta if _ran(t3) else None,              # type: ignore[union-attr]
     }
+    if p_adjusted is not None:
+        evidence["p_adjusted"] = float(p_adjusted)
+    if _ran(t5) and t5.value.scheme != "POSITIONS":              # type: ignore[union-attr]
+        # SC-47: GROUPS means the null could only shuffle whole groups (h is constant within
+        # every group), so h is not separated from anything else that differs between groups
+        evidence["null_scheme"] = t5.value.scheme                 # type: ignore[union-attr]
+        evidence["informative_groups"] = t5.value.informative_groups  # type: ignore[union-attr]
 
     def verdict(label: str, reason: str | None = None) -> Verdict:
         return Verdict(label=label, reason=reason, modifiers=frozenset(mods),
@@ -123,6 +148,8 @@ def decide(h: str, outcomes: Mapping[str, TaskOutcome], spec: AnalysisSpec,
     if structural_flag(h, get("T9")) == "TRUE":
         return verdict("NON_IDENTIFIABLE")
     p, consistent = t5.value.p, t4.value.transfer_consistent    # type: ignore[union-attr]
+    if p_adjusted is not None:
+        p = p_adjusted
     if p <= spec.alpha and consistent == "TRUE":
         return verdict("RECOVERABLE")
     if p <= spec.alpha:

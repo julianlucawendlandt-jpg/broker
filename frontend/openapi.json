@@ -60,6 +60,10 @@
           "design_space": {
             "$ref": "#/components/schemas/DesignSpace"
           },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
           "hypotheses": {
             "items": {
               "type": "string"
@@ -74,6 +78,10 @@
           "min_total": {
             "title": "Min Total",
             "type": "integer"
+          },
+          "multiplicity": {
+            "title": "Multiplicity",
+            "type": "string"
           },
           "n_boot": {
             "title": "N Boot",
@@ -97,6 +105,10 @@
           "n_sim": {
             "title": "N Sim",
             "type": "integer"
+          },
+          "null": {
+            "title": "Null",
+            "type": "string"
           },
           "power_target": {
             "title": "Power Target",

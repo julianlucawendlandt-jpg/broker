@@ -51,6 +51,10 @@ export type AnalysisSettings = {
     depth_fractions?: Array<number>;
     design_space?: DesignSpace;
     /**
+     * Evidence
+     */
+    evidence?: string;
+    /**
      * Hypotheses
      */
     hypotheses?: Array<string>;
@@ -62,6 +66,10 @@ export type AnalysisSettings = {
      * Min Total
      */
     min_total?: number;
+    /**
+     * Multiplicity
+     */
+    multiplicity?: string;
     /**
      * N Boot
      */
@@ -78,6 +86,10 @@ export type AnalysisSettings = {
      * N Sim
      */
     n_sim?: number;
+    /**
+     * Null
+     */
+    null?: string;
     /**
      * Power Target
      */

@@ -10,18 +10,21 @@ With a = 1 / (1 + beta), phi(n)/n = 1/n + a (n - 1)/n, so the summed moment equa
   sum S = sum (1 - Q) (phi(n1)/n1 + phi(n2)/n2)
 is linear in a and beta-hat has a closed form. Its only bias is from the non-linear map
 a -> beta, of order 1/U. See docs/SPEC_CHANGES.md (SC-05).
+
+`between_groups` (SC-47) estimates the concentration of group profiles instead, for evidence
+from held-out groups: the units of a group share one profile draw (see `group_moments`).
 """
 from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
 
 from . import numerics, rng
-from .binning import bin_counts
+from .binning import bin_counts, bin_probs
 from .folds import unit_totals
 from .types import (BinMap, Dispersion, PseudoReplicate, ReplicatedCounts, TooFewReplicates)
 
@@ -140,6 +143,77 @@ def interval(pairs: Sequence[PairCounts], seed: int, n_boot: int) -> tuple[float
         return (b, b)
     return numerics.percentile_interval(_solve(_unit_weights(pairs, seed, n_boot),
                                                _moments(pairs)))
+
+
+def group_moments(ds: ReplicatedCounts, probs: Mapping[str, np.ndarray], bin_map: BinMap,
+                  min_total: int, channel: str = "main") -> tuple[list[str], np.ndarray]:
+    """(groups, rows (X, A, B)) for the between-group concentration (SC-47).
+
+    Model: every group draws one profile q_g ~ Dirichlet(beta p) shared by its units in every
+    independent replicate; a unit's counts are Multinomial(n, q_g). Pooled over the group's
+    units and replicates (Y, total N) with expected counts E = sum n_u p_u (binned):
+      Var(Y_i) = N p_i (1 - p_i) (1 + a (N - 1)),  a = 1 / (1 + beta),
+    so the Pearson statistic X = sum_i (Y_i - E_i)^2 / E_i has E[X] = (L - 1)(1 + a (N - 1)):
+    the same linear form E[X] = A + a B as the replicate moments, with A = L - 1 and
+    B = (L - 1)(N - 1). `probs` are the baseline's expected profiles (the planner's pooled
+    fit), which makes the estimate approximate when units of a group differ in profile. Units
+    below min_total (or with no count) are left out; groups with N < 2 carry no information
+    on beta and are left out."""
+    floor = max(min_total, 1)
+    pooled: dict[str, list] = {}
+    for k, u in enumerate(ds.units):
+        n_bins = bin_map.n_bins(u.id)
+        y = np.zeros(n_bins)
+        e = np.zeros(n_bins)
+        for r in ds.independent:
+            yr = ds.counts[(r, channel)][k]
+            n = int(yr.sum())
+            if n < floor:
+                continue
+            y += bin_counts(yr, bin_map.bin_of[u.id], n_bins)
+            e += n * bin_probs(probs[u.id], bin_map.bin_of[u.id], n_bins)
+        if y.sum() == 0:
+            continue
+        acc = pooled.setdefault(u.group, [np.zeros(n_bins), np.zeros(n_bins)])
+        if len(acc[0]) != n_bins:
+            raise ValueError(f"group {u.group}: units with different numbers of bins")
+        acc[0] += y
+        acc[1] += e
+    groups, rows = [], []
+    for g in sorted(pooled):
+        y, e = pooled[g]
+        N = float(y.sum())
+        keep = e > 0
+        L = int(keep.sum())
+        if N < 2 or L < 2:
+            continue
+        X = float(np.sum((y[keep] - e[keep]) ** 2 / e[keep]))
+        groups.append(g)
+        rows.append((X, L - 1.0, (L - 1.0) * (N - 1.0)))
+    return groups, np.array(rows, dtype=np.float64).reshape(-1, 3)
+
+
+def between_groups(ds: ReplicatedCounts, probs: Mapping[str, np.ndarray], bin_map: BinMap,
+                   min_total: int, n_boot: int, seed: int) -> Dispersion:
+    """Dispersion of the group profiles (`group_moments`): beta-hat in closed form (inf if
+    X shows no excess over the multinomial, clamped below at 1e-2), a percentile interval
+    resampling groups (generator derive(seed, "dispersion_bootstrap")), pairs_used = the
+    groups used. When no group has two counts, beta cannot change the distribution of any
+    count (a Dirichlet-multinomial of one draw is the multinomial), so beta = inf exactly."""
+    groups, m = group_moments(ds, probs, bin_map, min_total)
+    if not groups:
+        return Dispersion(beta=math.inf, ci=(math.inf, math.inf), multinomial_compatible=True,
+                          pairs_used=0)
+    beta = float(_solve(np.ones((1, len(groups))), m)[0])
+    if n_boot == 0:
+        lo = hi = beta
+    else:
+        draws = rng.derive(seed, "dispersion_bootstrap").integers(0, len(groups),
+                                                                  size=(n_boot, len(groups)))
+        weights = np.stack([np.bincount(d, minlength=len(groups)) for d in draws])
+        lo, hi = numerics.percentile_interval(_solve(weights.astype(np.float64), m))
+    return Dispersion(beta=beta, ci=(lo, hi), multinomial_compatible=bool(math.isinf(hi)),
+                      pairs_used=len(groups))
 
 
 def estimate(ds: ReplicatedCounts, bin_map: BinMap, min_total: int, n_boot: int,

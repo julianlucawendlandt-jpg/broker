@@ -4,6 +4,13 @@ pack every outcome (including skips and failures) into one ResultSet.
 Tasks: T1 bin maps, T2 folds, T3 dispersion, T8 resolution (once); per hypothesis T4 transfer,
 T5 nulls, T6 forecast, T7 power, T9 identifiability, T10 verdict, T11 design. Nodes are keyed
 (task, hypothesis), hypothesis None for the global tasks.
+
+Evidence from held-out groups (AnalysisSpec.evidence = GROUPS, SC-47) needs no second
+replicate: T4, T5 and T7 score held-out groups within each replicate, and T3 estimates the
+concentration of group profiles (`dispersion.between_groups`). T6 and T11 forecast read depth
+and libraries, which this evidence does not vary; they are SKIPPED(NOT_APPLICABLE). With
+multiplicity HOLM, every T10 reads the p of every hypothesis; T10 nodes come after every T5 in
+the plan's order (ORDER), so those are known when the first verdict is made.
 """
 from __future__ import annotations
 
@@ -132,33 +139,58 @@ def check_preconditions(ds: ReplicatedCounts, spec: AnalysisSpec) -> dict:
              for c, v in spec.plants[h].items() if len(v) != ds.feature(c).n_columns]
     if wrong:
         raise InvalidSpec("; ".join(wrong))
+    shape = shape_problems(ds, spec)
+    if shape:
+        raise InvalidSpec("; ".join(shape))
+    groups = spec.evidence == "GROUPS"
     few = ds.n_independent < 2
+    no_pair = few and not groups            # held-out evidence impossible (NO_CROSS_PAIR)
     pre: dict = {node("T1", None): RUN, node("T2", None): RUN}
-    pre[node("T3", None)] = _skip("NO_CROSS_PAIR") if few else RUN
+    pre[node("T3", None)] = _skip("NO_CROSS_PAIR") if no_pair else RUN
     pre[node("T8", None)] = _skip("NO_CROSS_PAIR") if few else RUN
     for h in spec.hypotheses:
         keep = with_values(ds, used_features(spec, h))
         no_units = not keep.any()
         one_group = len({u.group for u, k in zip(ds.units, keep, strict=True) if k}) < 2 or (
             spec.n_folds is not None and spec.n_folds < 2)
-        held_out = (_skip("NO_CROSS_PAIR") if few else
+        held_out = (_skip("NO_CROSS_PAIR") if no_pair else
                     _skip("NO_HELD_OUT_GROUP") if one_group else RUN)
         pre[node("T4", h)] = held_out
         pre[node("T5", h)] = held_out
         no_plant = plant(ds, spec, h) is None
-        pre[node("T6", h)] = (_skip("NO_DISPERSION") if few else
+        pre[node("T6", h)] = (_skip("NOT_APPLICABLE") if groups else
+                              _skip("NO_DISPERSION") if few else
                               _skip("NOT_APPLICABLE") if spec.metric != "loglik" else
                               _skip("NO_PLANT") if no_plant else
                               _skip("NO_HELD_OUT_GROUP") if no_units else RUN)
-        pre[node("T7", h)] = (_skip("NO_DISPERSION") if few else
+        pre[node("T7", h)] = (_skip("NO_DISPERSION") if no_pair else
                               _skip("NO_HELD_OUT_GROUP") if one_group else
                               _skip("NO_PLANT") if no_plant else RUN)
         pre[node("T9", h)] = RUN if mechanistic_reference(ds, h) is not None else \
             _skip("NO_MECHANISTIC_MODEL")
         pre[node("T10", h)] = RUN
-        pre[node("T11", h)] = (_skip("NO_DISPERSION") if few else
+        pre[node("T11", h)] = (_skip("NOT_APPLICABLE") if groups else
+                               _skip("NO_DISPERSION") if few else
                                _skip("NO_HELD_OUT_GROUP") if no_units else RUN)
     return pre
+
+
+def shape_problems(ds: ReplicatedCounts, spec: AnalysisSpec) -> list[str]:
+    """What the SC-47 options need of the units: under GROUPS, the units of a group share their
+    length and anchor (their profiles are pooled and drawn together); under the UNITS null,
+    every unit has the same length and anchor (values are swapped between units)."""
+    out = []
+    if spec.evidence == "GROUPS":
+        shapes: dict[str, set] = {}
+        for u in ds.units:
+            shapes.setdefault(u.group, set()).add((u.length, u.anchor))
+        mixed = sorted(g for g, s in shapes.items() if len(s) > 1)
+        if mixed:
+            out.append("evidence GROUPS needs the units of a group to share length and anchor; "
+                       f"they differ in group(s) {', '.join(mixed[:5])}")
+    if spec.null == "UNITS" and len({(u.length, u.anchor) for u in ds.units}) > 1:
+        out.append("the UNITS null needs every unit to have the same length and anchor")
+    return out
 
 
 def build_plan(ds: ReplicatedCounts, spec: AnalysisSpec, pre: Mapping) -> Plan:
@@ -242,6 +274,13 @@ def _t2(c: _Context, h: Any) -> Any:
 
 def _t3(c: _Context, h: Any) -> Any:
     s = c.spec
+    if s.evidence == "GROUPS":
+        ds = c.data(None)
+        base = models.GLM(s.baseline_covariates, [], s.prior_sd)
+        fit = resolution.pooled_baseline(ds, base, c.cache(None))
+        probs = fit.position_probs(ds, [u.id for u in ds.units])
+        return dispersion.between_groups(ds, probs, c.bin_map, s.min_total, s.n_boot,
+                                         c.seed("T3", None))
     return dispersion.estimate(c.data(None), c.bin_map, s.min_total, s.n_boot,
                                c.seed("T3", None))
 
@@ -257,14 +296,15 @@ def _t4(c: _Context, h: str) -> Any:
     base, cand = c.models(h)
     s = c.spec
     return transfer.run(c.data(h), h, base, cand, c.cache(h), c.value("T2"), c.bin_map, s.min_total,
-                        s.n_boot, c.seed("T4", h))
+                        s.n_boot, c.seed("T4", h), s.evidence)
 
 
 def _t5(c: _Context, h: str) -> Any:
     base, cand = c.models(h)
     s = c.spec
     return nulls.run(c.data(h), h, base, cand, c.cache(h), c.value("T2"), c.bin_map, s.min_total,
-                     s.strata, s.n_perm, c.seed("T5", h), components=s.components(h))
+                     s.strata, s.n_perm, c.seed("T5", h), components=s.components(h),
+                     null=s.null, evidence=s.evidence)
 
 
 def _t6(c: _Context, h: str) -> Any:
@@ -277,6 +317,12 @@ def _t6(c: _Context, h: str) -> Any:
 def _t7(c: _Context, h: str) -> Any:
     base, cand = c.models(h)
     s = c.spec
+    if s.evidence == "GROUPS":
+        return power.estimate_groups(template=c.data(h), base=c.base_fit(h), h=h,
+                                     delta=s.delta_star, beta=c.value("T3").beta, baseline=base,
+                                     candidate=cand, n_folds=s.n_folds, bin_map=c.bin_map,
+                                     min_total=s.min_total, n_sim=s.n_sim, alpha=s.alpha,
+                                     seed=c.seed("T7", h), plants=list(c.plant(h).items()))
     return power.estimate(template=c.data(h), base=c.base_fit(h), h=h, delta=s.delta_star,
                           beta=c.value("T3").beta, design=c.observed_design, baseline=base,
                           candidate=cand, n_folds=s.n_folds, bin_map=c.bin_map,
@@ -301,8 +347,14 @@ def _t9(c: _Context, h: str) -> Any:
 
 def _t10(c: _Context, h: str) -> Any:
     tasks = ("T3", "T4", "T5", "T6", "T7", "T8", "T9")
+    adjusted = None
+    if c.spec.multiplicity == "HOLM":
+        ran = {k: c.outcomes[node("T5", k)] for k in c.spec.hypotheses}
+        p = {k: o.value.p for k, o in ran.items() if o.status == "RAN"}
+        adjusted = verdict.holm(p).get(h)
     return verdict.decide(h, {t: c.outcomes.get(node(t, h)) for t in tasks}, c.spec,
-                          feature=[c.data(h).feature(f) for f in c.spec.components(h)])
+                          feature=[c.data(h).feature(f) for f in c.spec.components(h)],
+                          p_adjusted=adjusted)
 
 
 def _t11(c: _Context, h: str) -> Any:

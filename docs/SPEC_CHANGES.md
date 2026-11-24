@@ -728,6 +728,71 @@ earlier version claimed:
   `models.utils.design.release_designs`, `nulls.run`;
   `test_nulls.py::test_n07_permutations_release_their_design_matrices`.
 
+### SC-47 Evidence from held-out groups, a between-unit null, Holm's correction
+
+- **Section:** Layer 0 `AnalysisSpec`, `NullResult`; Layer 1 `folds.split`; Layer 2
+  `dispersion`, `simulate`; Layer 3 `transfer`, `nulls`; Layer 4 `power`; Layer 5 `verdict`;
+  Layer 6 `planner`.
+- **Why:** The core took its evidence only from transfer across independent replicates, and
+  its null only shuffled positions within a unit. Data observed once per unit (single
+  observations of many units, grouped by what they share, such as repeated runs of the same
+  case, sessions of the same user, measurements of the same subject) had no cross pair, so
+  every hypothesis was NOT\_EVALUATED (NO\_CROSS\_PAIR). Where a feature varies between the
+  units of a group, a feature that only follows a property of the group (it is set more often
+  in hard groups) predicts the outcome without causing it; the within-unit null keeps which
+  units carry it and passes it (the calibration test below: 10 of 10 datasets at p ≤ 0.05).
+  Discovery tests many hypotheses at once, and nothing corrected for that.
+- **Now (added; every default is the original behaviour, and a spec at the defaults keeps its
+  content hash):**
+  - **`AnalysisSpec.evidence`**: `REPLICATES` (default) or `GROUPS`. Under `GROUPS` the
+    headline pairs are the within-replicate pairs: models are fitted on the training folds'
+    groups and scored on held-out groups of the same replicate (`transfer.headline`). One
+    independent replicate is enough. A test unit needs `min_total` in the scored replicate
+    only (`folds.split(..., test_replicate)`). The interval resamples groups, not units
+    (`transfer.bootstrap_ci(..., cluster_of)`). Consistency is over the headline pairs.
+  - **T3 under `GROUPS`** is the concentration of group profiles,
+    `dispersion.between_groups`: every group draws one profile q\_g ~ Dirichlet(β p) shared by
+    its units in every replicate. The Pearson statistic of the group's pooled counts against
+    the pooled baseline's expected counts has E[X] = (L − 1)(1 + a(N − 1)), a = 1/(1 + β), the
+    same linear form as SC-05's moments, so β has the same closed form; the interval resamples
+    groups. If no group has two counts, β cannot change any count's distribution and is
+    reported as ∞ exactly.
+  - **T7 under `GROUPS`** is `power.estimate_groups`: datasets from
+    `simulate.simulate_groups` keep the template's replicates and per-replicate totals (a unit
+    observed once stays observed once), draw one profile per group, and S is the minimum over
+    the within-replicate pairs.
+  - **T6 and T11 under `GROUPS`** are SKIPPED(NOT\_APPLICABLE): they forecast read depth and
+    libraries, which this evidence does not vary. T8 is unchanged (it needs two replicates).
+  - **`AnalysisSpec.null`**: `POSITIONS` (default) or `UNITS`. `UNITS` moves whole per-unit
+    values between units with one joint permutation for a bundle's components
+    (`nulls.unit_blocks`, `nulls.permute_units`): within each group when the hypothesis
+    differs between the units of at least one group (`UNITS_WITHIN_GROUPS`); otherwise whole
+    groups are shuffled (`GROUPS`), which cannot separate the hypothesis from anything else
+    that differs between groups. The result is a `UnitsNullResult` (a `NullResult` with
+    `scheme` and `informative_groups`), so results of the `POSITIONS` null keep their
+    encoding. `UNITS` takes no `strata`.
+  - **`AnalysisSpec.multiplicity`**: `NONE` (default) or `HOLM`. T10 uses the Holm-adjusted
+    p over the spec's hypotheses whose T5 ran (`verdict.holm`). The plan's order already puts
+    every T5 before the first T10.
+  - **Verdict evidence** gains `p_adjusted` (with `HOLM`) and `null_scheme`,
+    `informative_groups` (with the `UNITS` null). The labels and modifiers are unchanged.
+  - **Shapes** (`planner.shape_problems`, InvalidSpec): under `GROUPS` the units of a group
+    share length and anchor; under the `UNITS` null every unit does.
+  - The frozen planning signatures (RG-02) and result digests (RG-06) are unchanged:
+    `simulate.simulate` and `power.estimate` keep their signatures, and the group variants are
+    new functions.
+- **Service:** `AnalysisSettings` gains the three optional fields, so they appear in an
+  adapter's settings list with their defaults; `frontend/openapi.json` and the generated
+  client types are regenerated (additive).
+- **Tests:** `test/test_core_groups.py`. Fast tests: spec hash and validation, Holm,
+  preconditions, transfer on one replicate, the clustered interval, both null schemes and
+  their independence of unit order, group dispersion (β recovered, ∞ for single counts),
+  simulation keeping totals, a full run. Slow tests: a planted unit-level effect is
+  RECOVERABLE, a marker following hard groups is not, a planted group property is RECOVERABLE
+  under the `GROUPS` scheme; calibration over 40 datasets (p ≤ 0.05 at most 6 of 40 for a
+  group label and for the marker, and the `POSITIONS` null rejects the marker in at least 8
+  of 10).
+
 ---
 
 ## C. Test-suite changes (no spec change)
