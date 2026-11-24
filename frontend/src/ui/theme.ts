@@ -22,6 +22,16 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
+/** Forces a scheme on <html> and remembers it (index.html reads it back before the first paint). */
+export function setTheme(theme: Theme): void {
+  document.documentElement.dataset.theme = theme;
+  try {
+    localStorage.setItem('theme', theme);
+  } catch {
+    // Storage blocked: the choice holds for this visit only.
+  }
+}
+
 export function useTheme(): Theme {
   return useSyncExternalStore(subscribe, current, () => 'light');
 }

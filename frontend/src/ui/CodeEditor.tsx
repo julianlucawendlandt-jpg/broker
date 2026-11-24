@@ -5,7 +5,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { yaml } from '@codemirror/lang-yaml';
 import {
   bracketMatching,
-  defaultHighlightStyle,
+  HighlightStyle,
   indentOnInput,
   StreamLanguage,
   syntaxHighlighting,
@@ -29,7 +29,35 @@ import {
   keymap,
   lineNumbers,
 } from '@codemirror/view';
+import { tags as t } from '@lezer/highlight';
 import { useEffect, useRef } from 'react';
+
+/**
+ * Token colours as CSS variables (--syn-* in app/styles.css), so one style serves the light and
+ * the dark scheme.
+ */
+const highlightStyle = HighlightStyle.define([
+  {
+    tag: [t.keyword, t.controlKeyword, t.moduleKeyword, t.definitionKeyword],
+    color: 'var(--syn-keyword)',
+    fontWeight: '500',
+  },
+  { tag: [t.string, t.special(t.string), t.regexp], color: 'var(--syn-string)' },
+  { tag: [t.number, t.bool, t.null, t.atom], color: 'var(--syn-number)' },
+  {
+    tag: [t.comment, t.lineComment, t.blockComment],
+    color: 'var(--syn-comment)',
+    fontStyle: 'italic',
+  },
+  { tag: [t.propertyName, t.attributeName], color: 'var(--syn-name)' },
+  {
+    tag: [t.function(t.variableName), t.function(t.propertyName), t.definition(t.variableName)],
+    color: 'var(--syn-name)',
+  },
+  { tag: [t.typeName, t.className, t.namespace], color: 'var(--syn-type)' },
+  { tag: [t.operator, t.punctuation, t.separator, t.meta], color: 'var(--syn-operator)' },
+  { tag: t.invalid, color: 'var(--critical)' },
+]);
 
 /** A problem at a 1-based line of the open file. */
 export interface Marker {
@@ -175,7 +203,7 @@ export function CodeEditor({
           bracketMatching(),
           highlightActiveLine(),
           highlightSelectionMatches(),
-          syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+          syntaxHighlighting(highlightStyle),
           language(path),
           editable.current.of(EditorState.readOnly.of(true)),
           markerField,

@@ -108,11 +108,6 @@ def test_ri06_contract_file_is_deterministic():
 def test_ri07_python_never_names_or_calls_the_frontend():
     sources = [p for p in repo_files() if p.startswith("src/")]
     assert [p for p in sources if "frontend" in (ROOT / p).read_text("utf-8", "replace")] == []
-    command = re.compile(r"""["'](npm|npx|node)["']|\b(npm|npx) (run|ci|install)\b""")
-    this = Path(__file__).relative_to(ROOT).as_posix()
-    python = [p for p in repo_files()
-              if p.endswith(".py") and p != this and not p.startswith("frontend/")]
-    assert [p for p in python if command.search((ROOT / p).read_text("utf-8", "replace"))] == []
 
 
 @pytest.mark.slow

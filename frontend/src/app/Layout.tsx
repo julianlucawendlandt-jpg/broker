@@ -2,6 +2,20 @@
 import { NavLink, Outlet } from 'react-router';
 
 import { useHealth, useRetryAll } from '../state/hooks';
+import { ThemeToggle } from '../ui/ThemeToggle';
+
+/** Four gel bands, one of them lit: a recovered signal. */
+function BrandMark() {
+  return (
+    <svg className="brand-mark" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+      <rect width="32" height="32" rx="6" className="brand-mark-plate" />
+      <rect x="6" y="7" width="20" height="3" rx="1" className="brand-mark-band" />
+      <rect x="6" y="13" width="13" height="3" rx="1" className="brand-mark-band dim" />
+      <rect x="6" y="19" width="17" height="3" rx="1" className="brand-mark-lit" />
+      <rect x="6" y="25" width="8" height="3" rx="1" className="brand-mark-band faint" />
+    </svg>
+  );
+}
 
 export function Layout({ baseUrl }: { baseUrl: string }) {
   const health = useHealth();
@@ -11,7 +25,10 @@ export function Layout({ baseUrl }: { baseUrl: string }) {
     <>
       <header className="app-header">
         <NavLink className="brand" to="/datasets">
-          Recoverability analysis
+          <BrandMark />
+          <span className="brand-name">
+            Recoverability <em>analysis</em>
+          </span>
         </NavLink>
         <nav>
           <NavLink to="/datasets" end>
@@ -32,6 +49,7 @@ export function Layout({ baseUrl }: { baseUrl: string }) {
               ? `API ${health.data.api_version} · core ${health.data.core_version} · data ${health.data.data_version}`
               : 'Connecting…'}
         </span>
+        <ThemeToggle />
       </header>
       <main>
         {down ? (

@@ -1,6 +1,6 @@
-// The Vega-Lite config of the app's charts, light and dark (spec 7.8 `Chart`). Colours are the
-// validated reference palette: categorical hues in a fixed order, text in text tokens,
-// recessive grid and axes, 2px lines.
+// The Vega-Lite config of the app's charts, light and dark (spec 7.8 `Chart`). The surfaces and
+// text are those of src/app/styles.css; the categorical hues keep a fixed order, each readable
+// on its surface; grid and axes recede, lines are 2px.
 import type { Config } from 'vega-lite';
 
 export type Theme = 'light' | 'dark';
@@ -12,44 +12,50 @@ interface Tokens {
   grid: string;
   domain: string;
   categorical: string[];
+  /** The part of the sequential scheme used for ordered fields (light ends are too faint). */
+  sequentialExtent: [number, number];
 }
 
 const TOKENS: Record<Theme, Tokens> = {
   light: {
-    surface: '#fcfcfb',
-    text: '#0b0b0b',
-    textSecondary: '#52514e',
-    grid: '#e6e5e0',
-    domain: '#b5b4ad',
+    surface: '#fbf8f0',
+    text: '#1a1915',
+    textSecondary: '#4a4639',
+    grid: '#e6dfcc',
+    domain: '#b3a78a',
     categorical: [
-      '#2a78d6',
-      '#eb6834',
-      '#1baf7a',
-      '#eda100',
-      '#e87ba4',
-      '#008300',
-      '#6250d6',
-      '#e34948',
+      '#0d5f4e',
+      '#d63f1a',
+      '#c58a00',
+      '#3652b8',
+      '#a8386f',
+      '#6b8e23',
+      '#7b5a3b',
+      '#1b8fa3',
     ],
+    sequentialExtent: [0.55, 1],
   },
   dark: {
-    surface: '#1a1a19',
-    text: '#f0efec',
-    textSecondary: '#c3c2b7',
-    grid: '#2e2e2c',
-    domain: '#5a5a55',
+    surface: '#121918',
+    text: '#e8eee6',
+    textSecondary: '#b4c1b8',
+    grid: '#222d29',
+    domain: '#4a5b53',
     categorical: [
-      '#3987e5',
-      '#d95926',
-      '#199e70',
-      '#c98500',
-      '#d55181',
-      '#008300',
-      '#9085e9',
-      '#e66767',
+      '#4fd8a4',
+      '#ff6a3d',
+      '#ffc233',
+      '#7c9cff',
+      '#f07ab0',
+      '#a6d44a',
+      '#c9a074',
+      '#4cc9e0',
     ],
+    sequentialExtent: [0.45, 1],
   },
 };
+
+const FONT = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
 
 function config(t: Tokens): Config {
   const axis: Config['axis'] = {
@@ -57,24 +63,36 @@ function config(t: Tokens): Config {
     gridColor: t.grid,
     tickColor: t.domain,
     labelColor: t.textSecondary,
+    labelFont: FONT,
     titleColor: t.text,
+    titleFont: FONT,
     titleFontWeight: 600,
     labelFontSize: 11,
     titleFontSize: 12,
   };
   return {
     background: t.surface,
-    font: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    font: FONT,
     view: { stroke: null },
-    title: { color: t.text, fontSize: 13, fontWeight: 600, anchor: 'start' },
+    title: { color: t.text, font: FONT, fontSize: 13, fontWeight: 600, anchor: 'start' },
     axis,
-    legend: { labelColor: t.textSecondary, titleColor: t.text, labelFontSize: 11 },
-    range: { category: t.categorical },
+    legend: {
+      labelColor: t.textSecondary,
+      labelFont: FONT,
+      titleColor: t.text,
+      titleFont: FONT,
+      labelFontSize: 11,
+    },
+    range: {
+      category: t.categorical,
+      ordinal: { scheme: 'tealblues', extent: t.sequentialExtent },
+      ramp: { scheme: 'tealblues', extent: t.sequentialExtent },
+    },
     mark: { color: t.categorical[0] },
     line: { strokeWidth: 2 },
     point: { size: 64, filled: true },
     rule: { color: t.textSecondary },
-    text: { color: t.text },
+    text: { color: t.text, font: FONT },
   };
 }
 

@@ -81,7 +81,7 @@ function VerdictCard({
     [v.hypothesis],
   );
   return (
-    <article className="card" aria-label={`Verdict for ${v.hypothesis}`}>
+    <article className={`card tone-${verdictTone(v)}`} aria-label={`Verdict for ${v.hypothesis}`}>
       <div className="row spread">
         <h3 style={{ margin: 0 }}>{v.hypothesis}</h3>
         <LabelChip label={v.label} tone={verdictTone(v)} />
