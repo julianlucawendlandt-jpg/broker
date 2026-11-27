@@ -10,11 +10,13 @@ replicate: T4, T5 and T7 score held-out groups within each replicate, and T3 est
 concentration of group profiles (`dispersion.between_groups`). T6 and T11 forecast read depth
 and libraries, which this evidence does not vary; they are SKIPPED(NOT_APPLICABLE). With
 multiplicity HOLM, every T10 reads the p of every hypothesis; T10 nodes come after every T5 in
-the plan's order (ORDER), so those are known when the first verdict is made.
+the plan's order (ORDER), so those are known when the first verdict is made. T5 then runs at
+least enough permutations for the adjusted p to reach alpha (`permutations`, SC-48).
 """
 from __future__ import annotations
 
 import dataclasses
+import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -299,11 +301,23 @@ def _t4(c: _Context, h: str) -> Any:
                         s.n_boot, c.seed("T4", h), s.evidence)
 
 
+def permutations(spec: AnalysisSpec) -> int:
+    """T5's number of permutations (SC-48): spec.n_perm, raised under multiplicity HOLM until
+    the smallest Holm-adjusted p the null can give, m / (n + 1) over the spec's m hypotheses,
+    is at most alpha. Below that bound no hypothesis can pass, whatever the data."""
+    n = spec.n_perm
+    if spec.multiplicity == "HOLM":
+        m = len(spec.hypotheses)
+        while min(1.0, m * (1 / (n + 1))) > spec.alpha:      # the arithmetic of verdict.holm
+            n = max(n + 1, math.ceil(m / spec.alpha) - 1)
+    return n
+
+
 def _t5(c: _Context, h: str) -> Any:
     base, cand = c.models(h)
     s = c.spec
     return nulls.run(c.data(h), h, base, cand, c.cache(h), c.value("T2"), c.bin_map, s.min_total,
-                     s.strata, s.n_perm, c.seed("T5", h), components=s.components(h),
+                     s.strata, permutations(s), c.seed("T5", h), components=s.components(h),
                      null=s.null, evidence=s.evidence)
 
 

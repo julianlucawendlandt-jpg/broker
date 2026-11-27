@@ -25,7 +25,8 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-MAX_TEXT = 200
+from ..steps import MAX_TEXT, text_class
+
 DROPPED_KEYS = frozenset({
     "startTime", "executionIndex", "parentExecution", "executionContext", "runtimeData",
     "credentials", "resumeToken", "establishedAt", "id", "executionId", "workflowId",
@@ -35,14 +36,6 @@ ID_VALUE = re.compile(
     r"|call_[A-Za-z0-9]{8,}"                                                  # tool-call id
     r"|[0-9a-fA-F]{16,}"                                                      # hex token
     r"|(?=[^ ]*\d)(?=[^ ]*[A-Za-z])[A-Za-z0-9+/=_-]{32,})\Z")                 # base64 token
-
-
-def text_class(text: str) -> str:
-    """A coarse class of a text: its length (S < 20, M < 200, L) and whether digits make up
-    more than half of it (d) or not (t)."""
-    n = len(text)
-    digits = sum(ch.isdigit() for ch in text)
-    return f"<text {'S' if n < 20 else 'M' if n < MAX_TEXT else 'L'}{'d' if digits * 2 > n else 't'}>"
 
 
 def _scalar(value: Any) -> Any:

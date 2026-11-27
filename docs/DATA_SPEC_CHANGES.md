@@ -417,6 +417,36 @@ this spec's modules:
   `REDUNDANT`, feature names with numbered suffixes (DM-06, DM-07).
 - **Tests.** The new suites listed in DM-01; the marker `perf` (DM-02).
 
+### DS-22 Workflow runs: an adapter, step discovery and the n8n source
+
+Repeated runs of a multi-step process (an automated workflow, an agent) on a set of cases enter
+the recoverability core through the regular build, using the core's SC-47 options.
+
+- **`adapters/workflow.py`** (layer 2, the built-in adapter `workflow_runs`). Input: run
+  records (JSON Lines: run, case, version, success, stage, attributes, steps) in one
+  INDEPENDENT replicate, and the optional annotation `patterns`. A unit is a run, its group the
+  case, its positions success and failure (one count). Hypotheses on the failure position:
+  `case.<attribute>`, `version`, `step.<pattern>`; covariate `outcome` (the baseline).
+  Analysis defaults: `evidence = GROUPS`, `null = UNITS`, `multiplicity = HOLM`,
+  `delta_star = 0.5` (log-odds of failure). Drops `OTHER_VERSION` and `USED_FOR_DISCOVERY`.
+  The catalog is derived from the hypothesis names (it lists none for a container that only
+  answers `in`, since the hypotheses depend on the runs).
+- **`steps.py`** (layer 1): runs of steps -> aligned strands, moved from `n8n/encode.py` (which
+  now wraps it); the step name is the strand `step`, and `text_class` lives here.
+- **`stepdiscovery.py`** (layer 4, `python -m data.stepdiscovery`): splits the cases, runs the
+  discovery modules on the discovery share's runs and writes the patterns file (format
+  `workflow-patterns/1`: the patterns' artifacts, the strands they use as encoded, the
+  discovery cases, the versions). Adapters never import `data.discovery` (BD-01), so discovery
+  is a separate step whose output the adapter reads; the adapter refuses a file whose strands
+  are encoded differently for its runs.
+- **`utils/discovery.py`:** `Limits`, `call`, `contract_problems`, `screen`, `Dropped` and
+  `drop_redundant_candidates` moved here from `build/discover.py` (which imports them), so a
+  layer below the builder can run a module.
+- **`n8n/runs.py`, `python -m data.n8n runs`:** a snapshot as run records (case input as the
+  attributes, trajectories as steps without n8n's field wrapping), patterns from
+  `stepdiscovery`, and a manifest for `python -m data.pipeline`.
+- **Tests.** `test/test_data_workflow.py`; the adapter joins the conformance checks (DA-05).
+
 ---
 
 ## C. Test inputs and test suite

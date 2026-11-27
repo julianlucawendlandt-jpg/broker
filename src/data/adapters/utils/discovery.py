@@ -12,6 +12,7 @@ because the modules apply the same rule to their own candidates.
 from __future__ import annotations
 
 import dataclasses
+import json
 import math
 import re
 import time
@@ -22,7 +23,14 @@ from typing import Any, Protocol, runtime_checkable
 import numpy as np
 
 from ...contracts import VERSION, DataError
-from .learned import KNOWN_KINDS, alphabet_problems
+from .learned import (
+    CANONICAL_KEY,
+    KNOWN_KINDS,
+    MAX_LABEL,
+    alphabet_problems,
+    score_artifact,
+    validate_artifact,
+)
 
 MODULE_NAME = re.compile(r"[a-z][a-z0-9_]{1,39}\Z")
 SCHEMES = ("adaptive", "blind", "insample")
@@ -405,3 +413,118 @@ def default_merge(sets: Sequence[CandidateSet]) -> list[MergedCandidate]:
             labels.setdefault(c.canonical_key, c.label)
     return [MergedCandidate(canonical_key=key, label=labels[key], found_in=tuple(members),
                             members=members) for key, members in out.items()]
+
+# --- Calling a module and screening its output (EC-01 .. EC-06, EC-08) -----------------------
+
+MAX_DIAGNOSTICS = 32
+
+
+def number(v: Any) -> bool:
+    return isinstance(v, int | float) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _json_value(v: Any) -> bool:
+    try:
+        json.dumps(v, sort_keys=True, allow_nan=False)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
+def contract_problems(cs: Any, max_candidates: int) -> list[str]:
+    """EC-01, EC-02 and EC-06 of a module's output; any problem fails the run."""
+    if not isinstance(cs, CandidateSet):
+        return [f"EC-01: extract returned a {type(cs).__name__}, not a CandidateSet"]
+    found = cs.candidates
+    if len(found) > max_candidates:
+        return [f"EC-01: {len(found)} candidates, more than max_candidates {max_candidates}"]
+    if not all(isinstance(c, Candidate) for c in found):
+        return ["EC-01: every candidate must be a Candidate"]
+    problems = []
+    keys = [c.canonical_key for c in found]
+    bad = [k for k in keys if not (isinstance(k, str) and CANONICAL_KEY.match(k))]
+    if bad:
+        problems.append(f"EC-02: {bad[0]!r} is not a canonical key")
+    elif len(set(keys)) != len(keys):
+        problems.append("EC-02: canonical keys repeat within the set")
+    for c in found:
+        if not (isinstance(c.label, str) and len(c.label) <= MAX_LABEL):
+            problems.append(f"EC-06: {c.canonical_key}: label must be text of at most "
+                            f"{MAX_LABEL} characters")
+        if not (number(c.score) and isinstance(c.support, int) and c.support >= 0
+                and not isinstance(c.support, bool)):
+            problems.append(f"EC-06: {c.canonical_key}: score must be finite and support a "
+                            "count")
+        if not (isinstance(c.artifact, Mapping) and _json_value(dict(c.artifact))):
+            problems.append(f"EC-06: {c.canonical_key}: the artifact is not JSON data")
+    diag = cs.diagnostics
+    if not (isinstance(diag, Mapping) and len(diag) <= MAX_DIAGNOSTICS
+            and all(isinstance(k, str) and len(k) <= MAX_LABEL
+                    and (number(v) or isinstance(v, str) and len(v) <= MAX_DESCRIPTION)
+                    for k, v in diag.items())):
+        problems.append(f"EC-06: diagnostics must be at most {MAX_DIAGNOSTICS} entries of "
+                        "finite numbers or short text")
+    return problems
+
+
+@dataclass(frozen=True)
+class Dropped:
+    candidate: Candidate
+    reason: str                     # one of DROP_REASONS
+    of: str | None = None           # REDUNDANT: the kept candidate it duplicates
+
+
+def screen(cs: CandidateSet, data: DiscoveryData, kinds: frozenset
+           ) -> tuple[list[Candidate], list[Dropped], np.ndarray]:
+    """(valid candidates, the candidates dropped by EC-03 .. EC-05, the valid candidates' values
+    (n_valid, n_units), NaN where a unit's window is shorter than the pattern) of a checked
+    set; constancy is judged on the units of `data` with a value."""
+    valid, dropped, rows = [], [], []
+    for c in cs.candidates:
+        artifact = dict(c.artifact)
+        if artifact.get("kind") not in kinds or validate_artifact(artifact, data.alphabet):
+            dropped.append(Dropped(c, "INVALID_ARTIFACT"))
+            continue
+        values = score_artifact(artifact, data.sequences, data.alphabet)
+        held = values[~np.isnan(values)]
+        if not len(held) or not np.isfinite(held).all():
+            dropped.append(Dropped(c, "NON_FINITE"))
+        elif (held == held[0]).all():
+            dropped.append(Dropped(c, "CONSTANT"))
+        else:
+            valid.append(c)
+            rows.append(values)
+    return valid, dropped, np.array(rows).reshape(len(rows), len(data.unit_keys))
+
+
+def drop_redundant_candidates(valid: Sequence[Candidate], values: np.ndarray, rho: float,
+                              rng: np.random.Generator) -> tuple[list[Candidate], list[Dropped]]:
+    """EC-08 on the screened candidates: (the kept ones in their order, the REDUNDANT ones)."""
+    found = {r.key: r for r in drop_redundant(values, np.array([c.score for c in valid]),
+                                              [c.canonical_key for c in valid], rho, rng)}
+    return ([c for c in valid if found[c.canonical_key].kept],
+            [Dropped(c, "REDUNDANT", found[c.canonical_key].of) for c in valid
+             if not found[c.canonical_key].kept])
+
+
+@dataclass(frozen=True)
+class Limits:
+    max_seconds: float
+    max_candidates: int
+
+
+def call(module: DiscoveryModule, data: DiscoveryData, params: Mapping[str, Any],
+         rng: np.random.Generator, limits: Limits) -> CandidateSet:
+    """One `extract` call, its output checked by EC-01, EC-02 and EC-06."""
+    budget = Budget(max_seconds=limits.max_seconds, max_candidates=limits.max_candidates)
+    try:
+        cs = module.extract(data, dict(params), budget, rng)
+    except BudgetExceeded:
+        raise
+    except Exception as err:            # noqa: BLE001 - the module's failure, reported
+        raise DiscoveryError("DISCOVERY_MODULE_FAILED", [f"{type(err).__name__}: {err}"]
+                             ) from None
+    problems = contract_problems(cs, limits.max_candidates)
+    if problems:
+        raise DiscoveryError("DISCOVERY_MODULE_CONTRACT_VIOLATION", problems)
+    return cs

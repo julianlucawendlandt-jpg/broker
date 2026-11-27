@@ -35,23 +35,51 @@ from .. import base
 from ..load.adapter import SpecAdapter
 from ..utils import spec as s
 from ..utils.definition import FIXTURE_MANIFEST, SPEC_FILE, path_problems, read_definition
-from ..utils.discovered import (canonical_json, data_contract_hash, feature_file, render_block,
-                                render_catalog, render_feature, run_dir)
-from ..utils.discovery import (MAX_DESCRIPTION, Budget, BudgetExceeded, Candidate, CandidateSet,
-                               DiscoveryData, DiscoveryError, DiscoveryModule, MergedCandidate,
-                               default_merge, drop_redundant, info_problems, params_problems)
+from ..utils.discovered import (
+    canonical_json,
+    data_contract_hash,
+    feature_file,
+    render_block,
+    render_catalog,
+    render_feature,
+    run_dir,
+)
+from ..utils.discovery import (
+    Candidate,
+    CandidateSet,
+    DiscoveryData,
+    DiscoveryError,
+    DiscoveryModule,
+    Limits,
+    MergedCandidate,
+    call,
+    default_merge,
+    drop_redundant_candidates,
+    info_problems,
+    number,
+    params_problems,
+    screen,
+)
 from ..utils.errors import SpecError
-from ..utils.learned import (ALPHABET, CANONICAL_KEY, MAX_LABEL, LearnedFeature, score_artifact,
-                             validate_artifact)
+from ..utils.learned import (
+    ALPHABET,
+    LearnedFeature,
+)
 from ..utils.unitset import UnitSet, unit_ids64
-from .drafts import (DATA_DIR, Draft, DraftRepository, data_dir, data_summary,
-                     discovery_dir, forget_data_summary)
+from .drafts import (
+    DATA_DIR,
+    Draft,
+    DraftRepository,
+    data_dir,
+    data_summary,
+    discovery_dir,
+    forget_data_summary,
+)
 
 RUNS_DIR = "runs"
 CANDIDATES_FILE = "candidates.json"
 RUN_FILE = "run.json"
 UNITS_FILE = "units.u64"
-MAX_DIAGNOSTICS = 32
 MIN_SUBSAMPLE_UNITS = 1000
 NAME_PREFIX = re.compile(r"[a-z][a-z0-9_]{0,19}\Z")
 DROP_REASONS = ("INVALID_ARTIFACT", "NON_FINITE", "CONSTANT",      # EC-03 .. EC-05
@@ -114,12 +142,8 @@ class DiscoveryRequest:
     #                                               counts' unit_field
 
 
-def _number(v: Any) -> bool:
-    return isinstance(v, int | float) and not isinstance(v, bool) and math.isfinite(v)
-
-
 def _in(v: Any, lo: float, hi: float, integer: bool = False) -> bool:
-    ok = isinstance(v, int) and not isinstance(v, bool) if integer else _number(v)
+    ok = isinstance(v, int) and not isinstance(v, bool) if integer else number(v)
     return ok and lo <= v <= hi
 
 
@@ -137,7 +161,7 @@ def request_problems(request: DiscoveryRequest) -> list[str]:
         (_in(sc.saturation_tol, 0, 0.2), "scheme.saturation_tol: a number in 0 .. 0.2"),
         (_in(sc.redundancy_rho, 0.5, 1.0), "scheme.redundancy_rho: a number in 0.5 .. 1.0"),
         (_in(request.max_candidates, 1, 2000, True), "max_candidates: an integer in 1 .. 2000"),
-        (_number(request.max_seconds_per_call) and request.max_seconds_per_call > 0,
+        (number(request.max_seconds_per_call) and request.max_seconds_per_call > 0,
          "max_seconds_per_call: a positive number"),
         (request.apply in ("review", "auto"), "apply: review or auto"),
         (request.apply == "review" or request.auto_selection is not None,
@@ -151,9 +175,9 @@ def request_problems(request: DiscoveryRequest) -> list[str]:
     problems += [message for ok, message in checks if not ok]
     schedule = sc.schedule
     if not (isinstance(schedule, tuple | list) and 1 <= len(schedule) <= 10
-            and all(_number(f) for f in schedule)):
+            and all(number(f) for f in schedule)):
         problems.append("scheme.schedule: 1 .. 10 fractions")
-    elif _number(sc.cap) and not (all(0 < f <= sc.cap for f in schedule)
+    elif number(sc.cap) and not (all(0 < f <= sc.cap for f in schedule)
                                   and all(a < b for a, b in zip(schedule, schedule[1:]))):
         problems.append("scheme.schedule: strictly increasing fractions in (0, cap]")
     return problems
@@ -289,90 +313,6 @@ def build_data(adapter: SpecAdapter, folder: str, sequence_field: str
 
 # --- Output checks (4.5) -----------------------------------------------------------------------
 
-def _json_value(v: Any) -> bool:
-    try:
-        canonical_json(v)
-    except (TypeError, ValueError):
-        return False
-    return True
-
-
-def contract_problems(cs: Any, max_candidates: int) -> list[str]:
-    """EC-01, EC-02 and EC-06 of a module's output; any problem fails the run."""
-    if not isinstance(cs, CandidateSet):
-        return [f"EC-01: extract returned a {type(cs).__name__}, not a CandidateSet"]
-    found = cs.candidates
-    if len(found) > max_candidates:
-        return [f"EC-01: {len(found)} candidates, more than max_candidates {max_candidates}"]
-    if not all(isinstance(c, Candidate) for c in found):
-        return ["EC-01: every candidate must be a Candidate"]
-    problems = []
-    keys = [c.canonical_key for c in found]
-    bad = [k for k in keys if not (isinstance(k, str) and CANONICAL_KEY.match(k))]
-    if bad:
-        problems.append(f"EC-02: {bad[0]!r} is not a canonical key")
-    elif len(set(keys)) != len(keys):
-        problems.append("EC-02: canonical keys repeat within the set")
-    for c in found:
-        if not (isinstance(c.label, str) and len(c.label) <= MAX_LABEL):
-            problems.append(f"EC-06: {c.canonical_key}: label must be text of at most "
-                            f"{MAX_LABEL} characters")
-        if not (_number(c.score) and isinstance(c.support, int) and c.support >= 0
-                and not isinstance(c.support, bool)):
-            problems.append(f"EC-06: {c.canonical_key}: score must be finite and support a "
-                            "count")
-        if not (isinstance(c.artifact, Mapping) and _json_value(dict(c.artifact))):
-            problems.append(f"EC-06: {c.canonical_key}: the artifact is not JSON data")
-    diag = cs.diagnostics
-    if not (isinstance(diag, Mapping) and len(diag) <= MAX_DIAGNOSTICS
-            and all(isinstance(k, str) and len(k) <= MAX_LABEL
-                    and (_number(v) or isinstance(v, str) and len(v) <= MAX_DESCRIPTION)
-                    for k, v in diag.items())):
-        problems.append(f"EC-06: diagnostics must be at most {MAX_DIAGNOSTICS} entries of "
-                        "finite numbers or short text")
-    return problems
-
-
-@dataclass(frozen=True)
-class Dropped:
-    candidate: Candidate
-    reason: str                     # one of DROP_REASONS
-    of: str | None = None           # REDUNDANT: the kept candidate it duplicates
-
-
-def screen(cs: CandidateSet, data: DiscoveryData, kinds: frozenset
-           ) -> tuple[list[Candidate], list[Dropped], np.ndarray]:
-    """(valid candidates, the candidates dropped by EC-03 .. EC-05, the valid candidates' values
-    (n_valid, n_units), NaN where a unit's window is shorter than the pattern) of a checked
-    set; constancy is judged on the units of `data` with a value."""
-    valid, dropped, rows = [], [], []
-    for c in cs.candidates:
-        artifact = dict(c.artifact)
-        if artifact.get("kind") not in kinds or validate_artifact(artifact, data.alphabet):
-            dropped.append(Dropped(c, "INVALID_ARTIFACT"))
-            continue
-        values = score_artifact(artifact, data.sequences, data.alphabet)
-        held = values[~np.isnan(values)]
-        if not len(held) or not np.isfinite(held).all():
-            dropped.append(Dropped(c, "NON_FINITE"))
-        elif (held == held[0]).all():
-            dropped.append(Dropped(c, "CONSTANT"))
-        else:
-            valid.append(c)
-            rows.append(values)
-    return valid, dropped, np.array(rows).reshape(len(rows), len(data.unit_keys))
-
-
-def drop_redundant_candidates(valid: Sequence[Candidate], values: np.ndarray, rho: float,
-                              rng: np.random.Generator) -> tuple[list[Candidate], list[Dropped]]:
-    """EC-08 on the screened candidates: (the kept ones in their order, the REDUNDANT ones)."""
-    found = {r.key: r for r in drop_redundant(values, np.array([c.score for c in valid]),
-                                              [c.canonical_key for c in valid], rho, rng)}
-    return ([c for c in valid if found[c.canonical_key].kept],
-            [Dropped(c, "REDUNDANT", found[c.canonical_key].of) for c in valid
-             if not found[c.canonical_key].kept])
-
-
 def merged_problems(merged: Any, sets: Sequence[CandidateSet]) -> list[str]:
     """EC-07: every member came from the set it is listed under, each set at most once."""
     if not (isinstance(merged, list) and all(isinstance(x, MergedCandidate) for x in merged)):
@@ -390,29 +330,6 @@ def merged_problems(merged: Any, sets: Sequence[CandidateSet]) -> list[str]:
 
 
 # --- Calls, strength and the stop rule (7.3, 7.4) ----------------------------------------------
-
-@dataclass(frozen=True)
-class Limits:
-    max_seconds: float
-    max_candidates: int
-
-
-def call(module: DiscoveryModule, data: DiscoveryData, params: Mapping[str, Any],
-         rng: np.random.Generator, limits: Limits) -> CandidateSet:
-    """One `extract` call, its output checked by EC-01, EC-02 and EC-06."""
-    budget = Budget(max_seconds=limits.max_seconds, max_candidates=limits.max_candidates)
-    try:
-        cs = module.extract(data, dict(params), budget, rng)
-    except BudgetExceeded:
-        raise
-    except Exception as err:            # noqa: BLE001 - the module's failure, reported
-        raise DiscoveryError("DISCOVERY_MODULE_FAILED", [f"{type(err).__name__}: {err}"]
-                             ) from None
-    problems = contract_problems(cs, limits.max_candidates)
-    if problems:
-        raise DiscoveryError("DISCOVERY_MODULE_CONTRACT_VIOLATION", problems)
-    return cs
-
 
 def measure_strength(module: DiscoveryModule, prefix: DiscoveryData, reference: CandidateSet,
                      spec: StrengthSpec, seed: int, step: int, params: Mapping[str, Any],

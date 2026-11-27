@@ -24,7 +24,8 @@ import sys
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
 
 LAYER = {"contracts": 0, "manifest": 1, "counts": 1, "featurekit": 1, "qc": 1,
-         "adapters.base": 2, "adapters.ribo": 2, "adapters.mpra": 2, "adapters": 2,
+         "adapters.base": 2, "adapters.ribo": 2, "adapters.mpra": 2, "adapters.workflow": 2,
+         "adapters": 2, "steps": 1,
          **{f"adapters.utils{m}": 2 for m in ("", ".errors", ".tables", ".spec", ".definition",
                                               ".builtins", ".starlark_rt", ".unitset", ".learned",
                                               ".discovery")},
@@ -34,10 +35,10 @@ LAYER = {"contracts": 0, "manifest": 1, "counts": 1, "featurekit": 1, "qc": 1,
          "assemble": 3, "conformance": 3, "specs": 4, "plans": 4,
          **{f"adapters.build{m}": 4 for m in ("", ".drafts", ".validate", ".preview", ".publish",
                                               ".discover")},
-         "export": 5, "store": 6, "pipeline": 6, "plan": 6,
+         "export": 5, "store": 6, "pipeline": 6, "plan": 6, "stepdiscovery": 4,
          # the n8n connector (docs/EVAL_CORE.md); it uses evalcore, not the recoverability core
          "n8n": 1, "n8n.mapping": 1, "n8n.trajectory": 1, "n8n.encode": 1, "n8n.fetch": 1,
-         "n8n.build": 3, "n8n.discover": 4, "n8n.export": 5, "n8n.__main__": 6}
+         "n8n.build": 3, "n8n.runs": 3, "n8n.discover": 4, "n8n.export": 5, "n8n.__main__": 6}
 CORE_ALLOWED = {"core.types", "core.rng"}
 CORE_EXTRA = {"pipeline": {"core.planner"}, "export": {"core"},
               "plan": {"core", "core.prospective"}}

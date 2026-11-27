@@ -8,8 +8,16 @@
                                [--version V] [--discovery-share 0.5] [--max-features 30]
                                [--baseline S,...] [--delta-star 0.10] [--seed 0] ...
 
+    python -m data.n8n runs    --mapping M.json --snapshot S.json --out DIR
+                               [--versions A,B] [--share 0.5] [--seed 0] [--max-patterns 30]
+                               [--no-discovery]
+
 discover finds step patterns on a share of the cases and confirms them on the others
 (`discover.run`); it needs a snapshot pulled with "trajectory": true.
+
+runs writes the snapshot as run records for the workflow-runs adapter (DIR/runs.jsonl), with
+step patterns found on a share of the cases (DIR/patterns.json, `data.stepdiscovery`) when the
+snapshot has trajectories, and a manifest (DIR/manifest.toml) for `python -m data.pipeline`.
 
 pull reads the API key from the N8N_API_KEY environment variable. Exit 0 on success, 2 for
 invalid input or an API error.
@@ -18,14 +26,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Sequence
 
 from evalcore.run import analyse
 from evalcore.types import EvalError, EvalSpec
 
+from .. import stepdiscovery
+from ..adapters.workflow import load_runs
 from ..contracts import DataError
-from . import build, discover, export, fetch, mapping
+from . import build, discover, export, fetch, mapping, runs
 
 
 def _list(text: str | None) -> tuple | None:
@@ -82,6 +93,25 @@ def _discover(args: argparse.Namespace) -> int:
     return 0
 
 
+def _runs(args: argparse.Namespace) -> int:
+    m = mapping.load(args.mapping)
+    found = runs.records(fetch.load(args.snapshot), m)
+    versions = _list(args.versions) or ()
+    with_steps = any(r.get("steps") for r in found)
+    discover_steps = with_steps and not args.no_discovery
+    path = runs.write(args.out, found, m.name, versions, patterns=discover_steps)
+    if discover_steps:
+        spec = stepdiscovery.StepDiscoverySpec(versions=versions, share=args.share,
+                                               seed=args.seed, max_patterns=args.max_patterns)
+        loaded = load_runs([(os.path.join(args.out, "runs.jsonl"), "runs.jsonl")])
+        document = stepdiscovery.discover(loaded, spec,
+                                          progress=lambda t: print(t, file=sys.stderr))
+        stepdiscovery.write(os.path.join(args.out, "patterns.json"), document)
+        print(os.path.join(args.out, "patterns.json"))
+    print(path)
+    return 0
+
+
 def _common(p: argparse.ArgumentParser) -> None:
     p.add_argument("--baseline", default=None)
     p.add_argument("--hypotheses", default=None)
@@ -120,10 +150,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     di.add_argument("--discovery-share", type=float, default=0.5)
     di.add_argument("--max-features", type=int, default=30)
     _common(di)
+    ru = sub.add_parser("runs", help="write run records and a manifest for the pipeline")
+    ru.add_argument("--mapping", required=True)
+    ru.add_argument("--snapshot", required=True)
+    ru.add_argument("--out", required=True)
+    ru.add_argument("--versions", default=None, help="versions analysed (default: all)")
+    ru.add_argument("--share", type=float, default=0.5, help="share of cases for discovery")
+    ru.add_argument("--seed", type=int, default=0)
+    ru.add_argument("--max-patterns", type=int, default=30)
+    ru.add_argument("--no-discovery", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "analyse" and not args.list and not args.out:
         parser.error("analyse needs --out (or --list)")
-    commands = {"pull": _pull, "analyse": _analyse, "discover": _discover}
+    commands = {"pull": _pull, "analyse": _analyse, "discover": _discover, "runs": _runs}
     try:
         return commands[args.command](args)
     except (DataError, EvalError) as err:

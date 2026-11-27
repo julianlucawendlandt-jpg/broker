@@ -232,6 +232,20 @@ def test_analysis_runs_on_single_observations(ds):
     assert e["null_scheme"] == "UNITS_WITHIN_GROUPS" and e["p_adjusted"] >= e["p"]
     assert res.value("T10", "tagged").evidence["null_scheme"] == "GROUPS"
     assert res.value("T5", "tagged").informative_groups == 0
+    # SC-48: n_perm 19 over 2 hypotheses could not reach alpha; T5 ran 39
+    assert len(res.value("T5", "fault").g_null) == 39
+
+
+@pytest.mark.parametrize("m, alpha, n_perm, want", [
+    (2, 0.05, 19, 39), (6, 0.05, 99, 119), (36, 0.05, 99, 719), (36, 0.05, 999, 999),
+    (3, 0.01, 99, 299), (1, 0.05, 9, 19)])
+def test_holm_raises_the_permutations_until_alpha_is_reachable(m, alpha, n_perm, want):
+    s = spec(hypotheses=tuple(f"h{k}" for k in range(m)), multiplicity="HOLM", alpha=alpha,
+             n_perm=n_perm)
+    n = planner.permutations(s)
+    assert n == want
+    assert verdict.holm({f"h{k}": 1 / (n + 1) for k in range(m)})["h0"] <= alpha
+    assert planner.permutations(dataclasses.replace(s, multiplicity="NONE")) == n_perm
 
 
 @pytest.mark.slow

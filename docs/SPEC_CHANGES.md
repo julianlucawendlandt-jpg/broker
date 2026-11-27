@@ -793,6 +793,21 @@ earlier version claimed:
   group label and for the marker, and the `POSITIONS` null rejects the marker in at least 8
   of 10).
 
+### SC-48 Enough permutations for Holm's correction
+
+- **Section:** Layer 6 `planner` (T5).
+- **Why:** The permutation p is at least 1 / (n\_perm + 1), so with `multiplicity = HOLM` the
+  smallest adjusted p is m / (n\_perm + 1) over the spec's m hypotheses. At the default
+  n\_perm = 99 that is 0.06 for 6 hypotheses and 0.36 for 36. No hypothesis could pass, whatever
+  the data, and since power was adequate, rule 5 labelled clear effects
+  ABSENT\_AT\_ADEQUATE\_POWER (invoice testbed: g 0.20, CI [0.15, 0.24], p 0.01, p\_adjusted 0.06).
+- **Now:** Under `HOLM`, T5 runs `planner.permutations(spec)` permutations: n\_perm, raised to
+  the smallest n with m / (n + 1) ≤ alpha (with verdict.holm's arithmetic), m =
+  len(spec.hypotheses). The spec and its hash are unchanged. The number that ran is
+  len(NullResult.g\_null). Under `NONE` nothing changes, so RG-06 digests are unaffected.
+- **Tests:** `test/test_core_groups.py`: `test_holm_raises_the_permutations_until_alpha_is_reachable`
+  and the count check in `test_analysis_runs_on_single_observations`.
+
 ---
 
 ## C. Test-suite changes (no spec change)
