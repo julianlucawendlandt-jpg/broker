@@ -26,3 +26,6 @@ frontend/test-results/
 frontend/.vite/
 tmp/
 /adapter_store/
+frontend_workflow/node_modules/
+frontend_workflow/dist/
+frontend_workflow/.vite/

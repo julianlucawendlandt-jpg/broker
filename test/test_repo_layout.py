@@ -43,9 +43,13 @@ def lines(path: Path) -> list[str]:
 
 
 def test_ri01_one_node_project_with_npm():
+    """The general frontend, plus the workflow app (frontend_workflow), a second npm project
+    with the same stack; RI-02 .. RI-10 cover the general frontend only."""
     names = [(p, p.rsplit("/", 1)[-1]) for p in repo_files()]
-    assert [p for p, n in names if n == "package.json"] == ["frontend/package.json"]
-    assert [p for p, n in names if n == "package-lock.json"] == ["frontend/package-lock.json"]
+    assert sorted(p for p, n in names if n == "package.json") == [
+        "frontend/package.json", "frontend_workflow/package.json"]
+    assert sorted(p for p, n in names if n == "package-lock.json") == [
+        "frontend/package-lock.json", "frontend_workflow/package-lock.json"]
     assert [p for p, n in names if n in ("yarn.lock", "pnpm-lock.yaml")] == []
 
 

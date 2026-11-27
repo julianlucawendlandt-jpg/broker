@@ -1,0 +1,130 @@
+// A small typed client over the service's REST API (/api/v1). The types come from the
+// generated contract (npm run api:gen); only the calls this app needs are wrapped.
+import type {
+  AnalysisSettings,
+  Dataset,
+  Problem,
+  Run,
+  SpecPreview,
+  TablePage,
+  Verdict,
+} from './generated/types.gen';
+
+export type { AnalysisSettings, Dataset, Run, SpecPreview, TablePage, Verdict };
+
+export const API = '/api/v1';
+
+/** An error answer of the service (RFC 9457 problem), or a failed connection. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly problems: string[];
+
+  constructor(message: string, status: number, problems: string[] = []) {
+    super(message);
+    this.status = status;
+    this.problems = problems;
+  }
+}
+
+function problemOf(body: unknown, status: number): ApiError {
+  if (body && typeof body === 'object' && 'detail' in body) {
+    const p = body as Partial<Problem>;
+    return new ApiError(String(p.detail ?? p.title ?? 'request failed'), status, p.problems ?? []);
+  }
+  return new ApiError(typeof body === 'string' && body ? body : `HTTP ${status}`, status);
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(API + path, {
+      method,
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError('The analysis service cannot be reached. Is it running?', 0);
+  }
+  const text = await response.text();
+  let parsed: unknown = text;
+  try {
+    parsed = text ? JSON.parse(text) : undefined;
+  } catch {
+    /* not JSON: keep the text */
+  }
+  if (!response.ok) throw problemOf(parsed, response.status);
+  return parsed as T;
+}
+
+export const api = {
+  datasets: () => request<Dataset[]>('GET', '/datasets'),
+  dataset: (id: string) => request<Dataset>('GET', `/datasets/${encodeURIComponent(id)}`),
+  registerPath: (manifestPath: string) =>
+    request<Dataset>('POST', '/datasets', { manifest_path: manifestPath }),
+  deleteDataset: (id: string) =>
+    request<void>('DELETE', `/datasets/${encodeURIComponent(id)}`),
+  preview: (id: string, settings: AnalysisSettings) =>
+    request<SpecPreview>('POST', `/datasets/${encodeURIComponent(id)}/preview`, settings),
+  runs: (dataset?: string) =>
+    request<Run[]>('GET', dataset ? `/runs?dataset=${encodeURIComponent(dataset)}` : '/runs'),
+  run: (id: string) => request<Run>('GET', `/runs/${encodeURIComponent(id)}`),
+  createRun: (dataset: string, settings: AnalysisSettings) =>
+    request<Run>('POST', '/runs', { dataset, settings }),
+  cancelRun: (id: string) => request<Run>('POST', `/runs/${encodeURIComponent(id)}/cancel`),
+  verdicts: (id: string) => request<Verdict[]>('GET', `/runs/${encodeURIComponent(id)}/verdicts`),
+  record: (id: string) =>
+    request<Record<string, unknown>>('GET', `/runs/${encodeURIComponent(id)}/record`),
+  table: (id: string, name: string) =>
+    request<TablePage>('GET', `/runs/${encodeURIComponent(id)}/tables/${name}?limit=5000`),
+};
+
+export interface UploadPart {
+  path: string; // relative to the folder, "/"-separated, manifest.toml at the root
+  file: Blob;
+}
+
+/** Upload a dataset folder as multipart (field "files", each named by its relative path). */
+export function uploadFolder(
+  parts: UploadPart[],
+  onProgress?: (sent: number, total: number) => void,
+): Promise<Dataset> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData();
+    for (const { path, file } of parts) form.append('files', file, path);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API}/datasets/upload`);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress?.(e.loaded, e.total);
+    };
+    xhr.onload = () => {
+      let body: unknown = xhr.responseText;
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch {
+        /* keep the text */
+      }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(body as Dataset);
+      else reject(problemOf(body, xhr.status));
+    };
+    xhr.onerror = () => reject(new ApiError('The upload could not be sent.', 0));
+    xhr.send(form);
+  });
+}
+
+/** A number of the contract (which may arrive as "Infinity" or "NaN"), or null. */
+export function real(v: number | string | null | undefined): number | null {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'number') return v;
+  if (v === 'Infinity') return Infinity;
+  if (v === '-Infinity') return -Infinity;
+  if (v === 'NaN') return NaN;
+  const n = Number(v);
+  return Number.isNaN(n) ? null : n;
+}
+
+/** The rows of a table page as records keyed by column. */
+export function records(page: TablePage): Record<string, string>[] {
+  return page.rows.map((row) =>
+    Object.fromEntries(page.columns.map((c, i) => [c, row[i] ?? ''])),
+  );
+}
