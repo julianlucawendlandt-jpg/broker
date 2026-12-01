@@ -574,3 +574,121 @@ routes and the job kind `discover`. Its change log is `docs/DISCOVERY_SPEC_CHANG
 - **Unchanged:** `api_version` stays 0.2.0 (an addition).
 - **Tests.** AP-11; `test_service_contract.py` lists the route and its body.
   `frontend/openapi.json` and `frontend/src/api/generated` are regenerated.
+
+---
+
+## F. Persistent storage (API 0.3)
+
+*Persistent data storage and snapshots* replaces registration by server path and the upload
+workspace with stored snapshots, and adds sources that pull data from HTTP APIs. Operators'
+documentation: docs/STORAGE.md. This section supersedes AC-11 (the workspace) and the local
+paths of AC-10.
+
+### AC-50 Snapshots
+
+- **New routes** (`Snapshot`, `SnapshotFile`; ids `snap_` + 16 hex):
+  - `POST /snapshots`, optional body `CreateSnapshot {label}`: 201, a `PENDING` upload that
+    expires after `staging_ttl_hours`.
+  - `GET /snapshots?status=&origin=&source_id=`: newest first. `GET /snapshots/{id}`.
+  - `PUT /snapshots/{id}/files/{relpath}`: the request body is the file
+    (`application/octet-stream`, streamed; a `Content-Length` over `max_file_mb` is 413 before
+    anything is read). 200 `SnapshotFile`; 409 once the snapshot is not `PENDING`; 422
+    `UPLOAD_INVALID` for a relpath the storage rules refuse.
+  - `DELETE /snapshots/{id}/files/{relpath}`: 204, while `PENDING`.
+  - `POST /snapshots/{id}/commit`: 200 `COMMITTED`, or 422 `MANIFEST_INVALID` (the snapshot
+    returns to `PENDING` with the problem in `error`). The manifest is loaded on the staged
+    files; a declared path outside the snapshot is refused. Uploads report files the manifest
+    does not name as the warning `UNDECLARED_FILES`.
+  - `GET /snapshots/{id}/files` and `GET /snapshots/{id}/files/{relpath}` (the bytes, with an
+    `ETag` of the digest; 409 `SNAPSHOT_NOT_COMMITTED` before the commit).
+  - `DELETE /snapshots/{id}`: 204; 409 `SNAPSHOT_IN_USE` while a dataset, a registration in
+    progress or an active pull uses it.
+- **Errors never name server paths:** a staging or work folder reads `snapshot:<id>`, the data
+  root `DATA_ROOT`.
+- **Tests:** `test_service_snapshots.py` (S5 to S7, S10, S11, D1 to D6).
+
+### AC-51 Datasets are built from committed snapshots
+
+- **Section:** 5.2, 6 (`POST /datasets`, `Dataset`).
+- **Was:** `RegisterDataset {manifest_path}`, any absolute server path, refused with 403
+  `LOCAL_PATHS_DISABLED` under `--no-local-paths`; `Dataset.source` (`PATH | UPLOAD`) and
+  `Dataset.manifest_path`.
+- **Now:**
+  - `RegisterDataset {snapshot_id, label?}`: 201 `Dataset`; 404 for an unknown snapshot, 409
+    `SNAPSHOT_NOT_COMMITTED`. The snapshot's declared files are copied into a work folder
+    (re-hashed, unless `--no-verify-blobs`) and built through a per-snapshot cache, so
+    registering a snapshot again after a restart is normally a cache read.
+  - `Dataset` drops `source` and `manifest_path` and gains `snapshot: SnapshotRef {id, origin,
+    label}` and `label`.
+  - `POST /datasets/upload` keeps its multipart form: it creates a snapshot, stages every
+    part, commits and registers it. A failed call deletes the snapshot it created. The form
+    must hold `manifest.toml` at its root.
+  - `DELETE /datasets/{id}` removes the registration and its runs only; the snapshot stays.
+  - The run record gains `snapshot {id, origin}`.
+  - `LOCAL_PATHS_DISABLED` is removed from `ErrorCode`.
+- **Why:** a path in a request let a client read any file the process can read, and the
+  response leaked server paths.
+- **Tests:** `test_service_api.py` (`test_register_needs_a_committed_snapshot`, the ported
+  DS tests), `test_service_runs.py`, `test_stored_service.py`.
+
+### AC-52 Sources and pulls
+
+- **New routes** (`Source`, `Pull`; ids `src_` and `pull_` + 16 hex):
+  - `POST /sources` (`CreateSource {name, connector, config, secret?, manifest_template?}`),
+    `GET /sources`, `GET /sources/{id}`, `PATCH /sources/{id}` (`PatchSource`, every field
+    optional; `"secret": null` removes the secret), `DELETE /sources/{id}`. The secret is
+    write-only (responses carry `has_secret`) and encrypted with `SECRETS_KEY`; without the key
+    a request that sets a secret is 503 `SECRETS_UNAVAILABLE`. 409 `PULL_ACTIVE` while a pull
+    of the source runs.
+  - `POST /sources/{id}/pulls`, optional body `StartPull {new_lineage}`: 202 `Pull`; 409
+    `PULL_ACTIVE` or `LINEAGE_CHANGED`. `GET /sources/{id}/pulls`, `GET /pulls/{id}`.
+  - `GET /pulls/{id}/events`: server-sent `pull.status`, `pull.progress` and `pull.error`
+    (`EventPullStatus`, `EventPullProgress`, `EventPullError`, listed as `PULL_EVENTS` in the
+    schema), resumable like the run events (AC-40). After a restart it sends only the terminal
+    `pull.status`.
+  - Connectors: `rest` (generic JSON or file APIs) and `n8n` (the executions of one workflow;
+    docs/EVAL_CORE.md section 5).
+- **Errors stored in `Pull.error`:** `EGRESS_REFUSED`, `PULL_TIMEOUT`, `PULL_LIMIT`,
+  `PULL_TOO_LARGE`, `PULL_FORMAT`, `UPSTREAM_ERROR`; recovery and the janitor store
+  `INTERRUPTED`, `COMMIT_INTERRUPTED` and `EXPIRED` in a pull's or snapshot's `error`.
+  `BLOB_CORRUPTED` and `BLOB_MISSING` (500) report integrity failures.
+- **Tests:** `test_service_pulls.py` (P2, P3, P5 to P8), `test_sources_rest.py`,
+  `test_sources_n8n.py` (N1 to N4).
+
+### AC-53 Discovery data from a snapshot
+
+- **New route:** `PUT /adapter-drafts/{draft_id}/discovery-data/from-snapshot`, body
+  `SnapshotId {snapshot_id}`: the committed snapshot's files become the draft's discovery
+  data, as an upload of them would. 409 `SNAPSHOT_NOT_COMMITTED`.
+- **Tests:** `test_discovery_api.py::test_discovery_data_from_a_snapshot`.
+
+### AC-54 Configuration and start-up
+
+- **New settings and flags:** `--data-root` (`$DATA_ROOT`, else `<repo>/var`),
+  `--database-url` (`$DATABASE_URL`, required; PostgreSQL 16 or later), `--max-snapshot-mb`
+  (renames `--max-upload-mb`; also bounds fixtures and adapter imports), `--max-file-mb`,
+  `--staging-ttl-hours`, `--gc-interval-minutes`, `--keep-pull-snapshots`,
+  `--max-concurrent-pulls`, `--pull-wall-seconds`, `--pull-max-mb`, `--http-timeout-seconds`,
+  `--http-max-response-mb`, `--no-verify-blobs`, `--allow-private-hosts`,
+  `--allow-insecure-http`. `SECRETS_KEY` is read from the environment only.
+- **Removed:** `--no-local-paths` (`allow_local_paths`), the workspace, `--max-upload-mb`.
+- **Start-up** runs in the application's lifespan, not in `create_app`: `create_app()` stays
+  free of side effects, so `python -m service.openapi` needs neither a database nor a data
+  root. At start the service takes `DATA_ROOT/.lock` (one process per data root), migrates the
+  database, reads `SECRETS_KEY`, recovers interrupted pulls and commits, and starts the
+  janitor.
+- **Tools:** `python -m service.tools verify [--digests] | gc | import-n8n-snapshot` on a
+  stopped service's storage (docs/STORAGE.md).
+- **Tests:** `test_service_api.py` (config and environment), `test_service_tools.py`.
+
+### AC-55 Contract and version
+
+- `service.__version__` (`Health.api_version`, the OpenAPI `info.version`) is 0.3.0: a 0.2
+  client that registers by path or reads `Dataset.source` breaks.
+- **SV-06** keeps its frozen planning snapshot. The dataset operations `POST /datasets`,
+  `POST /datasets/upload` and `DELETE /datasets/{id}` change on purpose (AC-51) and are left
+  out of its byte comparison (`STORAGE_CHANGED`); every other operation of the snapshot is
+  still byte-identical, and the new paths are exactly this section's.
+- **Tests:** CT-02 lists every new route, its response model and its body
+  (`test_service_contract.py`). `frontend/openapi.json` and both web apps' generated clients
+  are regenerated.

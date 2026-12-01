@@ -29,7 +29,7 @@ BODY = {"plan": {"id": "pilot"},
 
 @pytest.fixture(scope="module")
 def c(tmp_path_factory):
-    with client(str(tmp_path_factory.mktemp("ws"))) as test_client:
+    with client(str(tmp_path_factory.mktemp("root"))) as test_client:
         yield test_client
 
 

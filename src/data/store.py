@@ -3,8 +3,10 @@ the build changes (manifest fingerprint, adapter name and version, a stored adap
 definition_hash, data-module version)."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
+import tempfile
 from typing import Any
 
 from core.types import ReplicatedCounts, content_hash
@@ -41,10 +43,17 @@ def _qc_from_json(d: dict) -> QCReport:
 
 
 def _write_atomic(path: str, data: bytes) -> None:
-    tmp = path + ".tmp"
-    with open(tmp, "wb") as fh:
-        fh.write(data)
-    os.replace(tmp, path)
+    """Write through a temporary file of its own in the same folder, then rename: concurrent
+    writers of one key never share a temporary file, and readers see a whole file or none."""
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
 
 
 def save(result: BuildResult, key: str, dir: str) -> str:

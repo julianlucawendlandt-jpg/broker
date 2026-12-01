@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type ServerSentEventsResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { ApplyDiscoveryRunData, ApplyDiscoveryRunErrors, ApplyDiscoveryRunResponses, CancelRunData, CancelRunErrors, CancelRunResponses, ClearDiscoveryData, ClearDiscoveryErrors, ClearDiscoveryResponses, CreateDraftData, CreateDraftErrors, CreateDraftResponses, CreatePlanData, CreatePlanErrors, CreatePlanResponses, CreateRunData, CreateRunErrors, CreateRunResponses, DeleteAdapterData, DeleteAdapterErrors, DeleteAdapterResponses, DeleteDatasetData, DeleteDatasetErrors, DeleteDatasetResponses, DeleteDiscoveryDataData, DeleteDiscoveryDataErrors, DeleteDiscoveryDataResponses, DeleteDraftData, DeleteDraftErrors, DeleteDraftFileData, DeleteDraftFileErrors, DeleteDraftFileResponses, DeleteDraftResponses, DiscoverDraftData, DiscoverDraftErrors, DiscoverDraftResponses, ExportAdapterData, ExportAdapterErrors, ExportAdapterResponses, GetAdapterData, GetAdapterErrors, GetAdapterResponses, GetDatasetData, GetDatasetErrors, GetDatasetResponses, GetDiscoveryData, GetDiscoveryErrors, GetDiscoveryResponses, GetDiscoveryRunData, GetDiscoveryRunErrors, GetDiscoveryRunResponses, GetDraftData, GetDraftErrors, GetDraftFileData, GetDraftFileErrors, GetDraftFileResponses, GetDraftResponses, GetRecordData, GetRecordErrors, GetRecordResponses, GetRunData, GetRunErrors, GetRunResponses, GetTableData, GetTableErrors, GetTableResponses, GetTableTsvData, GetTableTsvErrors, GetTableTsvResponses, GetValidationData, GetValidationErrors, GetValidationResponses, GetVerdictsData, GetVerdictsErrors, GetVerdictsResponses, HealthData, HealthErrors, HealthResponses, ImportAdapterData, ImportAdapterErrors, ImportAdapterResponses, JobEventsData, JobEventsErrors, JobEventsResponse, JobEventsResponses, ListAdaptersData, ListAdaptersErrors, ListAdaptersResponses, ListDatasetsData, ListDatasetsErrors, ListDatasetsResponses, ListDiscoveryModulesData, ListDiscoveryModulesErrors, ListDiscoveryModulesResponses, ListDraftsData, ListDraftsErrors, ListDraftsResponses, ListPlanPresetsData, ListPlanPresetsErrors, ListPlanPresetsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ListVersionsData, ListVersionsErrors, ListVersionsResponses, PreviewFeatureData, PreviewFeatureErrors, PreviewFeatureResponses, PreviewSpecsData, PreviewSpecsErrors, PreviewSpecsResponses, PublishDraftData, PublishDraftErrors, PublishDraftResponses, PutDiscoveryDataData, PutDiscoveryDataErrors, PutDiscoveryDataResponses, PutDraftFileData, PutDraftFileErrors, PutDraftFileResponses, RegisterDatasetData, RegisterDatasetErrors, RegisterDatasetResponses, RenameDraftData, RenameDraftErrors, RenameDraftResponses, RunEventsData, RunEventsErrors, RunEventsResponse, RunEventsResponses, UploadDatasetData, UploadDatasetErrors, UploadDatasetResponses, UploadFixtureData, UploadFixtureErrors, UploadFixtureResponses, ValidateDraftData, ValidateDraftErrors, ValidateDraftResponses } from './types.gen';
+import type { ApplyDiscoveryRunData, ApplyDiscoveryRunErrors, ApplyDiscoveryRunResponses, CancelRunData, CancelRunErrors, CancelRunResponses, ClearDiscoveryData, ClearDiscoveryErrors, ClearDiscoveryResponses, CommitSnapshotData, CommitSnapshotErrors, CommitSnapshotResponses, CreateDraftData, CreateDraftErrors, CreateDraftResponses, CreatePlanData, CreatePlanErrors, CreatePlanResponses, CreateRunData, CreateRunErrors, CreateRunResponses, CreateSnapshotData, CreateSnapshotErrors, CreateSnapshotResponses, CreateSourceData, CreateSourceErrors, CreateSourceResponses, DeleteAdapterData, DeleteAdapterErrors, DeleteAdapterResponses, DeleteDatasetData, DeleteDatasetErrors, DeleteDatasetResponses, DeleteDiscoveryDataData, DeleteDiscoveryDataErrors, DeleteDiscoveryDataResponses, DeleteDraftData, DeleteDraftErrors, DeleteDraftFileData, DeleteDraftFileErrors, DeleteDraftFileResponses, DeleteDraftResponses, DeleteSnapshotData, DeleteSnapshotErrors, DeleteSnapshotFileData, DeleteSnapshotFileErrors, DeleteSnapshotFileResponses, DeleteSnapshotResponses, DeleteSourceData, DeleteSourceErrors, DeleteSourceResponses, DiscoverDraftData, DiscoverDraftErrors, DiscoverDraftResponses, ExportAdapterData, ExportAdapterErrors, ExportAdapterResponses, GetAdapterData, GetAdapterErrors, GetAdapterResponses, GetDatasetData, GetDatasetErrors, GetDatasetResponses, GetDiscoveryData, GetDiscoveryErrors, GetDiscoveryResponses, GetDiscoveryRunData, GetDiscoveryRunErrors, GetDiscoveryRunResponses, GetDraftData, GetDraftErrors, GetDraftFileData, GetDraftFileErrors, GetDraftFileResponses, GetDraftResponses, GetPullData, GetPullErrors, GetPullResponses, GetRecordData, GetRecordErrors, GetRecordResponses, GetRunData, GetRunErrors, GetRunResponses, GetSnapshotData, GetSnapshotErrors, GetSnapshotFileData, GetSnapshotFileErrors, GetSnapshotFileResponses, GetSnapshotResponses, GetSourceData, GetSourceErrors, GetSourceResponses, GetTableData, GetTableErrors, GetTableResponses, GetTableTsvData, GetTableTsvErrors, GetTableTsvResponses, GetValidationData, GetValidationErrors, GetValidationResponses, GetVerdictsData, GetVerdictsErrors, GetVerdictsResponses, HealthData, HealthErrors, HealthResponses, ImportAdapterData, ImportAdapterErrors, ImportAdapterResponses, JobEventsData, JobEventsErrors, JobEventsResponse, JobEventsResponses, ListAdaptersData, ListAdaptersErrors, ListAdaptersResponses, ListDatasetsData, ListDatasetsErrors, ListDatasetsResponses, ListDiscoveryModulesData, ListDiscoveryModulesErrors, ListDiscoveryModulesResponses, ListDraftsData, ListDraftsErrors, ListDraftsResponses, ListPlanPresetsData, ListPlanPresetsErrors, ListPlanPresetsResponses, ListPullsData, ListPullsErrors, ListPullsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListSnapshotFilesData, ListSnapshotFilesErrors, ListSnapshotFilesResponses, ListSnapshotsData, ListSnapshotsErrors, ListSnapshotsResponses, ListSourcesData, ListSourcesErrors, ListSourcesResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ListVersionsData, ListVersionsErrors, ListVersionsResponses, PreviewFeatureData, PreviewFeatureErrors, PreviewFeatureResponses, PreviewSpecsData, PreviewSpecsErrors, PreviewSpecsResponses, PublishDraftData, PublishDraftErrors, PublishDraftResponses, PullEventsData, PullEventsErrors, PullEventsResponse, PullEventsResponses, PutDiscoveryDataData, PutDiscoveryDataErrors, PutDiscoveryDataFromSnapshotData, PutDiscoveryDataFromSnapshotErrors, PutDiscoveryDataFromSnapshotResponses, PutDiscoveryDataResponses, PutDraftFileData, PutDraftFileErrors, PutDraftFileResponses, PutSnapshotFileData, PutSnapshotFileErrors, PutSnapshotFileResponses, RegisterDatasetData, RegisterDatasetErrors, RegisterDatasetResponses, RenameDraftData, RenameDraftErrors, RenameDraftResponses, RunEventsData, RunEventsErrors, RunEventsResponse, RunEventsResponses, StartPullData, StartPullErrors, StartPullResponses, UpdateSourceData, UpdateSourceErrors, UpdateSourceResponses, UploadDatasetData, UploadDatasetErrors, UploadDatasetResponses, UploadFixtureData, UploadFixtureErrors, UploadFixtureResponses, ValidateDraftData, ValidateDraftErrors, ValidateDraftResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -101,6 +101,21 @@ export const putDiscoveryData = <ThrowOnError extends boolean = false>(options: 
     ...options,
     headers: {
         'Content-Type': null,
+        ...options.headers
+    }
+});
+
+/**
+ * Put Discovery Data From Snapshot
+ *
+ * Replace the draft's discovery data by every file of a COMMITTED snapshot, read from
+ * the store (no download and upload again).
+ */
+export const putDiscoveryDataFromSnapshot = <ThrowOnError extends boolean = false>(options: Options<PutDiscoveryDataFromSnapshotData, ThrowOnError>): RequestResult<PutDiscoveryDataFromSnapshotResponses, PutDiscoveryDataFromSnapshotErrors, ThrowOnError> => (options.client ?? client).put<PutDiscoveryDataFromSnapshotResponses, PutDiscoveryDataFromSnapshotErrors, ThrowOnError>({
+    url: '/api/v1/adapter-drafts/{draft_id}/discovery-data/from-snapshot',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
         ...options.headers
     }
 });
@@ -234,6 +249,9 @@ export const listDatasets = <ThrowOnError extends boolean = false>(options?: Opt
 
 /**
  * Register Dataset
+ *
+ * Register a COMMITTED snapshot as a dataset (normally a cache hit when it was
+ * registered before).
  */
 export const registerDataset = <ThrowOnError extends boolean = false>(options: Options<RegisterDatasetData, ThrowOnError>): RequestResult<RegisterDatasetResponses, RegisterDatasetErrors, ThrowOnError> => (options.client ?? client).post<RegisterDatasetResponses, RegisterDatasetErrors, ThrowOnError>({
     url: '/api/v1/datasets',
@@ -246,6 +264,9 @@ export const registerDataset = <ThrowOnError extends boolean = false>(options: O
 
 /**
  * Upload Dataset
+ *
+ * Create a snapshot of the files, commit and register it in one call; a failed call
+ * leaves no snapshot.
  */
 export const uploadDataset = <ThrowOnError extends boolean = false>(options: Options<UploadDatasetData, ThrowOnError>): RequestResult<UploadDatasetResponses, UploadDatasetErrors, ThrowOnError> => (options.client ?? client).post<UploadDatasetResponses, UploadDatasetErrors, ThrowOnError>({
     ...formDataBodySerializer,
@@ -259,6 +280,8 @@ export const uploadDataset = <ThrowOnError extends boolean = false>(options: Opt
 
 /**
  * Delete Dataset
+ *
+ * Remove the registration and its runs; the snapshot stays (DELETE /snapshots/{id}).
  */
 export const deleteDataset = <ThrowOnError extends boolean = false>(options: Options<DeleteDatasetData, ThrowOnError>): RequestResult<DeleteDatasetResponses, DeleteDatasetErrors, ThrowOnError> => (options.client ?? client).delete<DeleteDatasetResponses, DeleteDatasetErrors, ThrowOnError>({ url: '/api/v1/datasets/{dataset_id}', ...options });
 
@@ -310,6 +333,16 @@ export const createPlan = <ThrowOnError extends boolean = false>(options: Option
         ...options.headers
     }
 });
+
+/**
+ * Get Pull
+ */
+export const getPull = <ThrowOnError extends boolean = false>(options: Options<GetPullData, ThrowOnError>): RequestResult<GetPullResponses, GetPullErrors, ThrowOnError> => (options.client ?? client).get<GetPullResponses, GetPullErrors, ThrowOnError>({ url: '/api/v1/pulls/{pull_id}', ...options });
+
+/**
+ * Pull Events
+ */
+export const pullEvents = <ThrowOnError extends boolean = false>(options: Options<PullEventsData, ThrowOnError, PullEventsResponse>): Promise<ServerSentEventsResult<PullEventsResponses>> => (options.client ?? client).sse.get<PullEventsResponses, PullEventsErrors, ThrowOnError>({ url: '/api/v1/pulls/{pull_id}/events', ...options });
 
 /**
  * List Runs
@@ -367,3 +400,152 @@ export const getTableTsv = <ThrowOnError extends boolean = false>(options: Optio
  * Get Verdicts
  */
 export const getVerdicts = <ThrowOnError extends boolean = false>(options: Options<GetVerdictsData, ThrowOnError>): RequestResult<GetVerdictsResponses, GetVerdictsErrors, ThrowOnError> => (options.client ?? client).get<GetVerdictsResponses, GetVerdictsErrors, ThrowOnError>({ url: '/api/v1/runs/{run_id}/verdicts', ...options });
+
+/**
+ * List Snapshots
+ *
+ * Newest first.
+ */
+export const listSnapshots = <ThrowOnError extends boolean = false>(options?: Options<ListSnapshotsData, ThrowOnError>): RequestResult<ListSnapshotsResponses, ListSnapshotsErrors, ThrowOnError> => (options?.client ?? client).get<ListSnapshotsResponses, ListSnapshotsErrors, ThrowOnError>({ url: '/api/v1/snapshots', ...options });
+
+/**
+ * Create Snapshot
+ *
+ * A PENDING upload; it expires unless committed within staging_ttl_hours.
+ */
+export const createSnapshot = <ThrowOnError extends boolean = false>(options?: Options<CreateSnapshotData, ThrowOnError>): RequestResult<CreateSnapshotResponses, CreateSnapshotErrors, ThrowOnError> => (options?.client ?? client).post<CreateSnapshotResponses, CreateSnapshotErrors, ThrowOnError>({
+    url: '/api/v1/snapshots',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+/**
+ * Delete Snapshot
+ *
+ * 409 while a commit or pull writes it, or while a dataset, a registration or an
+ * active pull uses it. Its bytes go at the next collection.
+ */
+export const deleteSnapshot = <ThrowOnError extends boolean = false>(options: Options<DeleteSnapshotData, ThrowOnError>): RequestResult<DeleteSnapshotResponses, DeleteSnapshotErrors, ThrowOnError> => (options.client ?? client).delete<DeleteSnapshotResponses, DeleteSnapshotErrors, ThrowOnError>({ url: '/api/v1/snapshots/{snapshot_id}', ...options });
+
+/**
+ * Get Snapshot
+ */
+export const getSnapshot = <ThrowOnError extends boolean = false>(options: Options<GetSnapshotData, ThrowOnError>): RequestResult<GetSnapshotResponses, GetSnapshotErrors, ThrowOnError> => (options.client ?? client).get<GetSnapshotResponses, GetSnapshotErrors, ThrowOnError>({ url: '/api/v1/snapshots/{snapshot_id}', ...options });
+
+/**
+ * Commit Snapshot
+ *
+ * COMMITTED, or 422 with the manifest's problems (the snapshot stays PENDING).
+ */
+export const commitSnapshot = <ThrowOnError extends boolean = false>(options: Options<CommitSnapshotData, ThrowOnError>): RequestResult<CommitSnapshotResponses, CommitSnapshotErrors, ThrowOnError> => (options.client ?? client).post<CommitSnapshotResponses, CommitSnapshotErrors, ThrowOnError>({ url: '/api/v1/snapshots/{snapshot_id}/commit', ...options });
+
+/**
+ * List Snapshot Files
+ *
+ * The staged files while PENDING, the stored files once COMMITTED.
+ */
+export const listSnapshotFiles = <ThrowOnError extends boolean = false>(options: Options<ListSnapshotFilesData, ThrowOnError>): RequestResult<ListSnapshotFilesResponses, ListSnapshotFilesErrors, ThrowOnError> => (options.client ?? client).get<ListSnapshotFilesResponses, ListSnapshotFilesErrors, ThrowOnError>({ url: '/api/v1/snapshots/{snapshot_id}/files', ...options });
+
+/**
+ * Delete Snapshot File
+ *
+ * Remove a staged file of a PENDING upload.
+ */
+export const deleteSnapshotFile = <ThrowOnError extends boolean = false>(options: Options<DeleteSnapshotFileData, ThrowOnError>): RequestResult<DeleteSnapshotFileResponses, DeleteSnapshotFileErrors, ThrowOnError> => (options.client ?? client).delete<DeleteSnapshotFileResponses, DeleteSnapshotFileErrors, ThrowOnError>({ url: '/api/v1/snapshots/{snapshot_id}/files/{relpath}', ...options });
+
+/**
+ * Get Snapshot File
+ *
+ * A file of a COMMITTED snapshot.
+ */
+export const getSnapshotFile = <ThrowOnError extends boolean = false>(options: Options<GetSnapshotFileData, ThrowOnError>): RequestResult<GetSnapshotFileResponses, GetSnapshotFileErrors, ThrowOnError> => (options.client ?? client).get<GetSnapshotFileResponses, GetSnapshotFileErrors, ThrowOnError>({ url: '/api/v1/snapshots/{snapshot_id}/files/{relpath}', ...options });
+
+/**
+ * Put Snapshot File
+ *
+ * Stage the body as the file `relpath` of a PENDING upload, replacing a staged file of
+ * that relpath. The body is streamed to disk; a Content-Length over max_file_mb is
+ * refused before reading.
+ */
+export const putSnapshotFile = <ThrowOnError extends boolean = false>(options: Options<PutSnapshotFileData, ThrowOnError>): RequestResult<PutSnapshotFileResponses, PutSnapshotFileErrors, ThrowOnError> => (options.client ?? client).put<PutSnapshotFileResponses, PutSnapshotFileErrors, ThrowOnError>({
+    bodySerializer: null,
+    url: '/api/v1/snapshots/{snapshot_id}/files/{relpath}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/octet-stream',
+        ...options.headers
+    }
+});
+
+/**
+ * List Sources
+ *
+ * By name.
+ */
+export const listSources = <ThrowOnError extends boolean = false>(options?: Options<ListSourcesData, ThrowOnError>): RequestResult<ListSourcesResponses, ListSourcesErrors, ThrowOnError> => (options?.client ?? client).get<ListSourcesResponses, ListSourcesErrors, ThrowOnError>({ url: '/api/v1/sources', ...options });
+
+/**
+ * Create Source
+ *
+ * A saved API connection. The secret is write-only: responses show `has_secret`.
+ */
+export const createSource = <ThrowOnError extends boolean = false>(options: Options<CreateSourceData, ThrowOnError>): RequestResult<CreateSourceResponses, CreateSourceErrors, ThrowOnError> => (options.client ?? client).post<CreateSourceResponses, CreateSourceErrors, ThrowOnError>({
+    url: '/api/v1/sources',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Source
+ *
+ * Delete the source and its pulls; its snapshots stay, without a source. 409 while a
+ * pull is active.
+ */
+export const deleteSource = <ThrowOnError extends boolean = false>(options: Options<DeleteSourceData, ThrowOnError>): RequestResult<DeleteSourceResponses, DeleteSourceErrors, ThrowOnError> => (options.client ?? client).delete<DeleteSourceResponses, DeleteSourceErrors, ThrowOnError>({ url: '/api/v1/sources/{source_id}', ...options });
+
+/**
+ * Get Source
+ */
+export const getSource = <ThrowOnError extends boolean = false>(options: Options<GetSourceData, ThrowOnError>): RequestResult<GetSourceResponses, GetSourceErrors, ThrowOnError> => (options.client ?? client).get<GetSourceResponses, GetSourceErrors, ThrowOnError>({ url: '/api/v1/sources/{source_id}', ...options });
+
+/**
+ * Update Source
+ *
+ * Change any of the create fields (`"secret": null` removes the secret); 409 while a
+ * pull is active.
+ */
+export const updateSource = <ThrowOnError extends boolean = false>(options: Options<UpdateSourceData, ThrowOnError>): RequestResult<UpdateSourceResponses, UpdateSourceErrors, ThrowOnError> => (options.client ?? client).patch<UpdateSourceResponses, UpdateSourceErrors, ThrowOnError>({
+    url: '/api/v1/sources/{source_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Pulls
+ *
+ * Newest first.
+ */
+export const listPulls = <ThrowOnError extends boolean = false>(options: Options<ListPullsData, ThrowOnError>): RequestResult<ListPullsResponses, ListPullsErrors, ThrowOnError> => (options.client ?? client).get<ListPullsResponses, ListPullsErrors, ThrowOnError>({ url: '/api/v1/sources/{source_id}/pulls', ...options });
+
+/**
+ * Start Pull
+ *
+ * Queue a pull of the source (409 PULL_ACTIVE, LINEAGE_CHANGED).
+ */
+export const startPull = <ThrowOnError extends boolean = false>(options: Options<StartPullData, ThrowOnError>): RequestResult<StartPullResponses, StartPullErrors, ThrowOnError> => (options.client ?? client).post<StartPullResponses, StartPullErrors, ThrowOnError>({
+    url: '/api/v1/sources/{source_id}/pulls',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});

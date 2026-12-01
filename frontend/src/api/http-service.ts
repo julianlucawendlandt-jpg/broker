@@ -29,6 +29,7 @@ import type {
   Run,
   RunDetail,
   RunEvent,
+  Snapshot,
   SpecPreview,
   Subscription,
   TableInfo,
@@ -96,9 +97,9 @@ export class HttpAnalysisService implements AnalysisService {
     return unwrap<AdapterInfo[]>(sdk.listAdapters({ client: this.client }));
   }
 
-  registerDataset(manifestPath: string) {
+  registerDataset(snapshotId: string) {
     return unwrap<Dataset>(
-      sdk.registerDataset({ client: this.client, body: { manifest_path: manifestPath } }),
+      sdk.registerDataset({ client: this.client, body: { snapshot_id: snapshotId } }),
     );
   }
 
@@ -121,6 +122,16 @@ export class HttpAnalysisService implements AnalysisService {
 
   async deleteDataset(id: string) {
     await unwrap<unknown>(sdk.deleteDataset({ client: this.client, path: { dataset_id: id } }));
+  }
+
+  listSnapshots() {
+    return unwrap<Snapshot[]>(
+      sdk.listSnapshots({ client: this.client, query: { status: 'COMMITTED' } }),
+    );
+  }
+
+  async deleteSnapshot(id: string) {
+    await unwrap<unknown>(sdk.deleteSnapshot({ client: this.client, path: { snapshot_id: id } }));
   }
 
   previewSpecs(datasetId: string, settings: AnalysisSettings) {

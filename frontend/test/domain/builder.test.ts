@@ -277,7 +277,7 @@ describe('validation', () => {
 
   it('VA-01 every warning code has a sentence; every builder problem code has a hint', () => {
     const warnings = enumOf('Warning');
-    expect(warnings).toHaveLength(9);
+    expect(warnings).toHaveLength(10);
     for (const code of warnings) {
       expect(warningText(code as Parameters<typeof warningText>[0])).toMatch(/^[A-Z].+\.$/);
     }
@@ -295,7 +295,6 @@ describe('validation', () => {
       'NOT_FOUND',
       'RUN_NOT_FINISHED',
       'CONFLICT',
-      'LOCAL_PATHS_DISABLED',
       'INTERNAL',
     ];
     // The Plan page shows a PLAN_INVALID line under the field it names (planning frontend spec 4).

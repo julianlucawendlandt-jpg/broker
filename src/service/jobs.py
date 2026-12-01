@@ -214,6 +214,8 @@ class JobManager:
                 record = export.run_record(dataset.manifest, dataset.build, entry.specs,
                                            [rs for _, rs in results],
                                            build_hit=dataset.build_hit)
+                snapshot = dataset.dto.snapshot
+                record["snapshot"] = {"id": snapshot.id, "origin": snapshot.origin}
             except Exception as exc:        # noqa: BLE001 - becomes the run's error
                 problem = convert.problem(exc)
         with self.registry.lock:

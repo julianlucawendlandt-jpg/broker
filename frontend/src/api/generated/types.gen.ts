@@ -320,6 +320,46 @@ export type CreateRun = {
 };
 
 /**
+ * CreateSnapshot
+ */
+export type CreateSnapshot = {
+    /**
+     * Label
+     */
+    label?: string | null;
+};
+
+/**
+ * CreateSource
+ *
+ * `secret` is write-only: responses carry `has_secret` only.
+ */
+export type CreateSource = {
+    /**
+     * Config
+     */
+    config: {
+        [key: string]: unknown;
+    };
+    /**
+     * Connector
+     */
+    connector: string;
+    /**
+     * Manifest Template
+     */
+    manifest_template?: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Secret
+     */
+    secret?: string;
+};
+
+/**
  * CurrentTask
  */
 export type CurrentTask = {
@@ -370,6 +410,10 @@ export type Dataset = {
      * Id
      */
     id: string;
+    /**
+     * Label
+     */
+    label: string | null;
     latest_run: RunRef | null;
     /**
      * Manifest Analysis
@@ -377,10 +421,6 @@ export type Dataset = {
     manifest_analysis: {
         [key: string]: unknown;
     };
-    /**
-     * Manifest Path
-     */
-    manifest_path: string;
     /**
      * N Groups
      */
@@ -398,10 +438,7 @@ export type Dataset = {
      * Replicates
      */
     replicates: Array<ReplicateInfo>;
-    /**
-     * Source
-     */
-    source: 'PATH' | 'UPLOAD';
+    snapshot: SnapshotRef;
     /**
      * Warnings
      */
@@ -718,7 +755,7 @@ export type EventJobError = {
     /**
      * Code
      */
-    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'LOCAL_PATHS_DISABLED' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID';
+    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID' | 'SNAPSHOT_NOT_COMMITTED' | 'SNAPSHOT_IN_USE' | 'PULL_ACTIVE' | 'LINEAGE_CHANGED' | 'SECRETS_UNAVAILABLE' | 'BLOB_CORRUPTED' | 'BLOB_MISSING' | 'EGRESS_REFUSED' | 'PULL_TIMEOUT' | 'PULL_LIMIT' | 'PULL_TOO_LARGE' | 'PULL_FORMAT' | 'UPSTREAM_ERROR' | 'INTERRUPTED' | 'COMMIT_INTERRUPTED' | 'EXPIRED';
     /**
      * Detail
      */
@@ -755,6 +792,69 @@ export type EventJobStatus = {
 };
 
 /**
+ * EventPullError
+ *
+ * `pull.error`: the pull's Problem, sent before `pull.status` FAILED.
+ */
+export type EventPullError = {
+    /**
+     * Code
+     */
+    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID' | 'SNAPSHOT_NOT_COMMITTED' | 'SNAPSHOT_IN_USE' | 'PULL_ACTIVE' | 'LINEAGE_CHANGED' | 'SECRETS_UNAVAILABLE' | 'BLOB_CORRUPTED' | 'BLOB_MISSING' | 'EGRESS_REFUSED' | 'PULL_TIMEOUT' | 'PULL_LIMIT' | 'PULL_TOO_LARGE' | 'PULL_FORMAT' | 'UPSTREAM_ERROR' | 'INTERRUPTED' | 'COMMIT_INTERRUPTED' | 'EXPIRED';
+    /**
+     * Detail
+     */
+    detail: string;
+    location?: SourceLocation | null;
+    /**
+     * Problems
+     */
+    problems?: Array<string>;
+    /**
+     * Status
+     */
+    status: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Type
+     */
+    type?: string;
+};
+
+/**
+ * EventPullProgress
+ *
+ * `pull.progress`: what the connector is doing, with its counts so far.
+ */
+export type EventPullProgress = {
+    /**
+     * Counts
+     */
+    counts: {
+        [key: string]: number;
+    };
+    /**
+     * Message
+     */
+    message: string;
+};
+
+/**
+ * EventPullStatus
+ *
+ * `pull.status`: on every status change of a pull.
+ */
+export type EventPullStatus = {
+    /**
+     * Status
+     */
+    status: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
+};
+
+/**
  * EventRunError
  *
  * `run.error`: the run's Problem, sent before `run.status` FAILED.
@@ -763,7 +863,7 @@ export type EventRunError = {
     /**
      * Code
      */
-    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'LOCAL_PATHS_DISABLED' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID';
+    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID' | 'SNAPSHOT_NOT_COMMITTED' | 'SNAPSHOT_IN_USE' | 'PULL_ACTIVE' | 'LINEAGE_CHANGED' | 'SECRETS_UNAVAILABLE' | 'BLOB_CORRUPTED' | 'BLOB_MISSING' | 'EGRESS_REFUSED' | 'PULL_TIMEOUT' | 'PULL_LIMIT' | 'PULL_TOO_LARGE' | 'PULL_FORMAT' | 'UPSTREAM_ERROR' | 'INTERRUPTED' | 'COMMIT_INTERRUPTED' | 'EXPIRED';
     /**
      * Detail
      */
@@ -1095,6 +1195,36 @@ export type ParamInfo = {
      * Type
      */
     type: 'int' | 'float' | 'bool' | 'str' | 'list';
+};
+
+/**
+ * PatchSource
+ *
+ * Any of the create fields; `"secret": null` removes the secret.
+ */
+export type PatchSource = {
+    /**
+     * Config
+     */
+    config?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Connector
+     */
+    connector?: string;
+    /**
+     * Manifest Template
+     */
+    manifest_template?: string;
+    /**
+     * Name
+     */
+    name?: string;
+    /**
+     * Secret
+     */
+    secret?: string | null;
 };
 
 /**
@@ -1444,7 +1574,7 @@ export type Problem = {
     /**
      * Code
      */
-    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'LOCAL_PATHS_DISABLED' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID';
+    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID' | 'SNAPSHOT_NOT_COMMITTED' | 'SNAPSHOT_IN_USE' | 'PULL_ACTIVE' | 'LINEAGE_CHANGED' | 'SECRETS_UNAVAILABLE' | 'BLOB_CORRUPTED' | 'BLOB_MISSING' | 'EGRESS_REFUSED' | 'PULL_TIMEOUT' | 'PULL_LIMIT' | 'PULL_TOO_LARGE' | 'PULL_FORMAT' | 'UPSTREAM_ERROR' | 'INTERRUPTED' | 'COMMIT_INTERRUPTED' | 'EXPIRED';
     /**
      * Detail
      */
@@ -1489,6 +1619,59 @@ export type Progress = {
      * Tasks Total
      */
     tasks_total: number;
+};
+
+/**
+ * Pull
+ */
+export type Pull = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    error: Problem | null;
+    /**
+     * Finished At
+     */
+    finished_at: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * New Lineage
+     */
+    new_lineage: boolean;
+    /**
+     * Parent Snapshot Id
+     */
+    parent_snapshot_id: string | null;
+    /**
+     * Snapshot Id
+     */
+    snapshot_id: string | null;
+    /**
+     * Source Id
+     */
+    source_id: string;
+    /**
+     * Started At
+     */
+    started_at: string | null;
+    /**
+     * Stats
+     */
+    stats: {
+        [key: string]: number;
+    } | null;
+    /**
+     * Status
+     */
+    status: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
+    /**
+     * Unchanged
+     */
+    unchanged: boolean | null;
 };
 
 /**
@@ -1586,9 +1769,13 @@ export type ReadsInfo = {
  */
 export type RegisterDataset = {
     /**
-     * Manifest Path
+     * Label
      */
-    manifest_path: string;
+    label?: string | null;
+    /**
+     * Snapshot Id
+     */
+    snapshot_id: string;
 };
 
 /**
@@ -1941,6 +2128,167 @@ export type SettingInfo = {
 export type SkipReason = 'NO_CROSS_PAIR' | 'NO_HELD_OUT_GROUP' | 'NO_DISPERSION' | 'NOT_APPLICABLE' | 'NO_PLANT' | 'NO_MECHANISTIC_MODEL' | 'UPSTREAM_FAILED' | 'RECOVERABLE';
 
 /**
+ * Snapshot
+ *
+ * An immutable set of files once COMMITTED. While PENDING, `n_files` and `total_bytes`
+ * count the staged files; `error` holds why the last commit failed.
+ */
+export type Snapshot = {
+    /**
+     * Committed At
+     */
+    committed_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    error: Problem | null;
+    /**
+     * Expires At
+     */
+    expires_at: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Label
+     */
+    label: string | null;
+    /**
+     * Manifest Adapter
+     */
+    manifest_adapter: string | null;
+    /**
+     * Manifest Dataset
+     */
+    manifest_dataset: string | null;
+    /**
+     * N Files
+     */
+    n_files: number;
+    /**
+     * Origin
+     */
+    origin: 'UPLOAD' | 'PULL';
+    /**
+     * Parent Id
+     */
+    parent_id: string | null;
+    /**
+     * Pull Id
+     */
+    pull_id: string | null;
+    source: SourceRef | null;
+    /**
+     * Status
+     */
+    status: 'PENDING' | 'COMMITTING' | 'COMMITTED' | 'FAILED';
+    /**
+     * Total Bytes
+     */
+    total_bytes: number;
+    /**
+     * Warnings
+     */
+    warnings: Array<Warning>;
+};
+
+/**
+ * SnapshotFile
+ */
+export type SnapshotFile = {
+    /**
+     * Declared
+     */
+    declared: boolean | null;
+    /**
+     * Digest
+     */
+    digest: string | null;
+    /**
+     * Relpath
+     */
+    relpath: string;
+    /**
+     * Size
+     */
+    size: number;
+};
+
+/**
+ * SnapshotId
+ */
+export type SnapshotId = {
+    /**
+     * Snapshot Id
+     */
+    snapshot_id: string;
+};
+
+/**
+ * SnapshotRef
+ */
+export type SnapshotRef = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Label
+     */
+    label: string | null;
+    /**
+     * Origin
+     */
+    origin: 'UPLOAD' | 'PULL';
+};
+
+/**
+ * Source
+ */
+export type Source = {
+    /**
+     * Acquisition Hash
+     */
+    acquisition_hash: string;
+    /**
+     * Config
+     */
+    config: {
+        [key: string]: unknown;
+    };
+    /**
+     * Connector
+     */
+    connector: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Has Secret
+     */
+    has_secret: boolean;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Manifest Template
+     */
+    manifest_template: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
  * SourceLocation
  *
  * Where in a draft's files a problem lies: the file relative to the definition directory
@@ -1959,6 +2307,20 @@ export type SourceLocation = {
      * Path
      */
     path: string;
+};
+
+/**
+ * SourceRef
+ */
+export type SourceRef = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -2033,6 +2395,16 @@ export type StageInfo = {
      * Status
      */
     status: 'OK' | 'FAILED' | 'SKIPPED';
+};
+
+/**
+ * StartPull
+ */
+export type StartPull = {
+    /**
+     * New Lineage
+     */
+    new_lineage?: boolean;
 };
 
 /**
@@ -2244,7 +2616,7 @@ export type Warning = {
     /**
      * Code
      */
-    code: 'FEATURE_CONSTANT_WITHIN_UNITS' | 'FEATURE_EQUALS_BASELINE' | 'LOW_SUPPORT' | 'SINGLETON_GROUPS' | 'LARGE_DESIGN' | 'FIXTURE_TOO_SMALL' | 'ADAPTER_VERSION_NOT_PINNED' | 'LEARNED_FEATURE_SPARSE' | 'FIXTURE_ALL_DROPPED';
+    code: 'FEATURE_CONSTANT_WITHIN_UNITS' | 'FEATURE_EQUALS_BASELINE' | 'LOW_SUPPORT' | 'SINGLETON_GROUPS' | 'LARGE_DESIGN' | 'FIXTURE_TOO_SMALL' | 'ADAPTER_VERSION_NOT_PINNED' | 'LEARNED_FEATURE_SPARSE' | 'FIXTURE_ALL_DROPPED' | 'UNDECLARED_FILES';
     /**
      * Feature
      */
@@ -2656,6 +3028,52 @@ export type PutDiscoveryDataResponses = {
 };
 
 export type PutDiscoveryDataResponse = PutDiscoveryDataResponses[keyof PutDiscoveryDataResponses];
+
+export type PutDiscoveryDataFromSnapshotData = {
+    body: SnapshotId;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/adapter-drafts/{draft_id}/discovery-data/from-snapshot';
+};
+
+export type PutDiscoveryDataFromSnapshotErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Content Too Large
+     */
+    413: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type PutDiscoveryDataFromSnapshotError = PutDiscoveryDataFromSnapshotErrors[keyof PutDiscoveryDataFromSnapshotErrors];
+
+export type PutDiscoveryDataFromSnapshotResponses = {
+    /**
+     * Successful Response
+     */
+    200: DraftInfo;
+};
+
+export type PutDiscoveryDataFromSnapshotResponse = PutDiscoveryDataFromSnapshotResponses[keyof PutDiscoveryDataFromSnapshotResponses];
 
 export type GetDiscoveryRunData = {
     body?: never;
@@ -3355,9 +3773,13 @@ export type RegisterDatasetData = {
 
 export type RegisterDatasetErrors = {
     /**
-     * Forbidden
+     * Not Found
      */
-    403: Problem;
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
     /**
      * Unprocessable Content
      */
@@ -3686,6 +4108,93 @@ export type CreatePlanResponses = {
 };
 
 export type CreatePlanResponse = CreatePlanResponses[keyof CreatePlanResponses];
+
+export type GetPullData = {
+    body?: never;
+    path: {
+        /**
+         * Pull Id
+         */
+        pull_id: string;
+    };
+    query?: never;
+    url: '/api/v1/pulls/{pull_id}';
+};
+
+export type GetPullErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetPullError = GetPullErrors[keyof GetPullErrors];
+
+export type GetPullResponses = {
+    /**
+     * Successful Response
+     */
+    200: Pull;
+};
+
+export type GetPullResponse = GetPullResponses[keyof GetPullResponses];
+
+export type PullEventsData = {
+    body?: never;
+    headers?: {
+        /**
+         * Last-Event-Id
+         */
+        'last-event-id'?: number | null;
+    };
+    path: {
+        /**
+         * Pull Id
+         */
+        pull_id: string;
+    };
+    query?: {
+        /**
+         * After
+         */
+        after?: number | null;
+    };
+    url: '/api/v1/pulls/{pull_id}/events';
+};
+
+export type PullEventsErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type PullEventsError = PullEventsErrors[keyof PullEventsErrors];
+
+export type PullEventsResponses = {
+    /**
+     * Server-sent events, ending after the terminal pull.status
+     */
+    200: string;
+};
+
+export type PullEventsResponse = PullEventsResponses[keyof PullEventsResponses];
 
 export type ListRunsData = {
     body?: never;
@@ -4119,3 +4628,658 @@ export type GetVerdictsResponses = {
 };
 
 export type GetVerdictsResponse = GetVerdictsResponses[keyof GetVerdictsResponses];
+
+export type ListSnapshotsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: 'PENDING' | 'COMMITTING' | 'COMMITTED' | 'FAILED' | null;
+        /**
+         * Origin
+         */
+        origin?: 'UPLOAD' | 'PULL' | null;
+        /**
+         * Source Id
+         */
+        source_id?: string | null;
+    };
+    url: '/api/v1/snapshots';
+};
+
+export type ListSnapshotsErrors = {
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ListSnapshotsError = ListSnapshotsErrors[keyof ListSnapshotsErrors];
+
+export type ListSnapshotsResponses = {
+    /**
+     * Response List Snapshots
+     *
+     * Successful Response
+     */
+    200: Array<Snapshot>;
+};
+
+export type ListSnapshotsResponse = ListSnapshotsResponses[keyof ListSnapshotsResponses];
+
+export type CreateSnapshotData = {
+    /**
+     * Body
+     */
+    body?: CreateSnapshot | null;
+    path?: never;
+    query?: never;
+    url: '/api/v1/snapshots';
+};
+
+export type CreateSnapshotErrors = {
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type CreateSnapshotError = CreateSnapshotErrors[keyof CreateSnapshotErrors];
+
+export type CreateSnapshotResponses = {
+    /**
+     * Successful Response
+     */
+    201: Snapshot;
+};
+
+export type CreateSnapshotResponse = CreateSnapshotResponses[keyof CreateSnapshotResponses];
+
+export type DeleteSnapshotData = {
+    body?: never;
+    path: {
+        /**
+         * Snapshot Id
+         */
+        snapshot_id: string;
+    };
+    query?: never;
+    url: '/api/v1/snapshots/{snapshot_id}';
+};
+
+export type DeleteSnapshotErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type DeleteSnapshotError = DeleteSnapshotErrors[keyof DeleteSnapshotErrors];
+
+export type DeleteSnapshotResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteSnapshotResponse = DeleteSnapshotResponses[keyof DeleteSnapshotResponses];
+
+export type GetSnapshotData = {
+    body?: never;
+    path: {
+        /**
+         * Snapshot Id
+         */
+        snapshot_id: string;
+    };
+    query?: never;
+    url: '/api/v1/snapshots/{snapshot_id}';
+};
+
+export type GetSnapshotErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetSnapshotError = GetSnapshotErrors[keyof GetSnapshotErrors];
+
+export type GetSnapshotResponses = {
+    /**
+     * Successful Response
+     */
+    200: Snapshot;
+};
+
+export type GetSnapshotResponse = GetSnapshotResponses[keyof GetSnapshotResponses];
+
+export type CommitSnapshotData = {
+    body?: never;
+    path: {
+        /**
+         * Snapshot Id
+         */
+        snapshot_id: string;
+    };
+    query?: never;
+    url: '/api/v1/snapshots/{snapshot_id}/commit';
+};
+
+export type CommitSnapshotErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type CommitSnapshotError = CommitSnapshotErrors[keyof CommitSnapshotErrors];
+
+export type CommitSnapshotResponses = {
+    /**
+     * Successful Response
+     */
+    200: Snapshot;
+};
+
+export type CommitSnapshotResponse = CommitSnapshotResponses[keyof CommitSnapshotResponses];
+
+export type ListSnapshotFilesData = {
+    body?: never;
+    path: {
+        /**
+         * Snapshot Id
+         */
+        snapshot_id: string;
+    };
+    query?: never;
+    url: '/api/v1/snapshots/{snapshot_id}/files';
+};
+
+export type ListSnapshotFilesErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ListSnapshotFilesError = ListSnapshotFilesErrors[keyof ListSnapshotFilesErrors];
+
+export type ListSnapshotFilesResponses = {
+    /**
+     * Response List Snapshot Files
+     *
+     * Successful Response
+     */
+    200: Array<SnapshotFile>;
+};
+
+export type ListSnapshotFilesResponse = ListSnapshotFilesResponses[keyof ListSnapshotFilesResponses];
+
+export type DeleteSnapshotFileData = {
+    body?: never;
+    path: {
+        /**
+         * Snapshot Id
+         */
+        snapshot_id: string;
+        /**
+         * Relpath
+         */
+        relpath: string;
+    };
+    query?: never;
+    url: '/api/v1/snapshots/{snapshot_id}/files/{relpath}';
+};
+
+export type DeleteSnapshotFileErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type DeleteSnapshotFileError = DeleteSnapshotFileErrors[keyof DeleteSnapshotFileErrors];
+
+export type DeleteSnapshotFileResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteSnapshotFileResponse = DeleteSnapshotFileResponses[keyof DeleteSnapshotFileResponses];
+
+export type GetSnapshotFileData = {
+    body?: never;
+    path: {
+        /**
+         * Snapshot Id
+         */
+        snapshot_id: string;
+        /**
+         * Relpath
+         */
+        relpath: string;
+    };
+    query?: never;
+    url: '/api/v1/snapshots/{snapshot_id}/files/{relpath}';
+};
+
+export type GetSnapshotFileErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetSnapshotFileError = GetSnapshotFileErrors[keyof GetSnapshotFileErrors];
+
+export type GetSnapshotFileResponses = {
+    /**
+     * The file's bytes; `ETag` is its digest
+     */
+    200: Blob | File;
+};
+
+export type GetSnapshotFileResponse = GetSnapshotFileResponses[keyof GetSnapshotFileResponses];
+
+export type PutSnapshotFileData = {
+    body: Blob | File;
+    path: {
+        /**
+         * Snapshot Id
+         */
+        snapshot_id: string;
+        /**
+         * Relpath
+         */
+        relpath: string;
+    };
+    query?: never;
+    url: '/api/v1/snapshots/{snapshot_id}/files/{relpath}';
+};
+
+export type PutSnapshotFileErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Content Too Large
+     */
+    413: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type PutSnapshotFileError = PutSnapshotFileErrors[keyof PutSnapshotFileErrors];
+
+export type PutSnapshotFileResponses = {
+    /**
+     * Successful Response
+     */
+    200: SnapshotFile;
+};
+
+export type PutSnapshotFileResponse = PutSnapshotFileResponses[keyof PutSnapshotFileResponses];
+
+export type ListSourcesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sources';
+};
+
+export type ListSourcesErrors = {
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ListSourcesError = ListSourcesErrors[keyof ListSourcesErrors];
+
+export type ListSourcesResponses = {
+    /**
+     * Response List Sources
+     *
+     * Successful Response
+     */
+    200: Array<Source>;
+};
+
+export type ListSourcesResponse = ListSourcesResponses[keyof ListSourcesResponses];
+
+export type CreateSourceData = {
+    body: CreateSource;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sources';
+};
+
+export type CreateSourceErrors = {
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+    /**
+     * Service Unavailable
+     */
+    503: Problem;
+};
+
+export type CreateSourceError = CreateSourceErrors[keyof CreateSourceErrors];
+
+export type CreateSourceResponses = {
+    /**
+     * Successful Response
+     */
+    201: Source;
+};
+
+export type CreateSourceResponse = CreateSourceResponses[keyof CreateSourceResponses];
+
+export type DeleteSourceData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}';
+};
+
+export type DeleteSourceErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type DeleteSourceError = DeleteSourceErrors[keyof DeleteSourceErrors];
+
+export type DeleteSourceResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteSourceResponse = DeleteSourceResponses[keyof DeleteSourceResponses];
+
+export type GetSourceData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}';
+};
+
+export type GetSourceErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetSourceError = GetSourceErrors[keyof GetSourceErrors];
+
+export type GetSourceResponses = {
+    /**
+     * Successful Response
+     */
+    200: Source;
+};
+
+export type GetSourceResponse = GetSourceResponses[keyof GetSourceResponses];
+
+export type UpdateSourceData = {
+    body: PatchSource;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}';
+};
+
+export type UpdateSourceErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+    /**
+     * Service Unavailable
+     */
+    503: Problem;
+};
+
+export type UpdateSourceError = UpdateSourceErrors[keyof UpdateSourceErrors];
+
+export type UpdateSourceResponses = {
+    /**
+     * Successful Response
+     */
+    200: Source;
+};
+
+export type UpdateSourceResponse = UpdateSourceResponses[keyof UpdateSourceResponses];
+
+export type ListPullsData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/pulls';
+};
+
+export type ListPullsErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ListPullsError = ListPullsErrors[keyof ListPullsErrors];
+
+export type ListPullsResponses = {
+    /**
+     * Response List Pulls
+     *
+     * Successful Response
+     */
+    200: Array<Pull>;
+};
+
+export type ListPullsResponse = ListPullsResponses[keyof ListPullsResponses];
+
+export type StartPullData = {
+    /**
+     * Body
+     */
+    body?: StartPull | null;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/pulls';
+};
+
+export type StartPullErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type StartPullError = StartPullErrors[keyof StartPullErrors];
+
+export type StartPullResponses = {
+    /**
+     * Successful Response
+     */
+    202: Pull;
+};
+
+export type StartPullResponse = StartPullResponses[keyof StartPullResponses];

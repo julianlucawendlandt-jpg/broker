@@ -9,13 +9,13 @@ import {
   API,
   deleteBuilderState,
   idInUrl,
-  manifestOf,
-  registerByPath,
+  registerFolder,
   requireService,
   STORED,
   STORED_ZIP,
   TINY_MPRA,
   tinyMpraNaming,
+  uploadFolder,
 } from './support';
 
 const VERSION = '1.0.0'; // the version in the zip's adapter.yaml
@@ -95,7 +95,7 @@ test('E2E-06 import, fixture, validate, publish, register TinyMPRA with it', asy
   await page.waitForURL(`**/adapters/${STORED}?version=${VERSION}`);
   await expect(page.getByLabel('Version')).toHaveValue(VERSION);
 
-  await registerByPath(page, manifestOf(await tinyMpraNaming(STORED, VERSION)));
+  await uploadFolder(page, await tinyMpraNaming(STORED, VERSION));
   await page.waitForURL(/\/datasets\/ds_/);
   await expect(page.getByRole('link', { name: `${STORED} ${VERSION}` })).toHaveAttribute(
     'href',
@@ -144,9 +144,7 @@ test('E2E-08 a run with the published stored adapter gives the built-in verdicts
   expect((await request.post(`${API}/adapter-drafts/${draft.id}/publish`)).ok()).toBe(true);
 
   // The built-in run, through the API.
-  const builtin = (await (
-    await request.post(`${API}/datasets`, { data: { manifest_path: manifestOf(TINY_MPRA) } })
-  ).json()) as { id: string };
+  const builtin = await registerFolder(request, TINY_MPRA);
   const run = (await (
     await request.post(`${API}/runs`, { data: { dataset: builtin.id } })
   ).json()) as {
@@ -162,7 +160,7 @@ test('E2E-08 a run with the published stored adapter gives the built-in verdicts
   expect(expected.length).toBeGreaterThan(0);
 
   // The stored run, through the app.
-  await registerByPath(page, manifestOf(await tinyMpraNaming(STORED, VERSION)));
+  await uploadFolder(page, await tinyMpraNaming(STORED, VERSION));
   await page.waitForURL(/\/datasets\/ds_/);
   await page.getByRole('link', { name: 'New run' }).click();
   // TinyMPRA's manifest chooses no hypotheses: the API run takes them all, the form asks.

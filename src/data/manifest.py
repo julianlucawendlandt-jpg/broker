@@ -56,6 +56,14 @@ def _file_entries(raw: Mapping) -> list[tuple[str, Mapping]]:
     return out
 
 
+def file_paths(raw: Mapping) -> list[str]:
+    """The path of every declared file, as written, in declaration order (the [annotation]
+    entries, then the files of each replicate); entries without a string path are left out
+    (`validate` reports them)."""
+    return [rel for _, entry in _file_entries(raw)
+            if isinstance(rel := entry.get("path"), str) and rel]
+
+
 def validate(raw: Mapping, root: str, known_adapters: Iterable[str]) -> list[str]:
     """Every problem of the raw manifest (empty if none)."""
     problems: list[str] = []

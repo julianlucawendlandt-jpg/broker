@@ -22,6 +22,8 @@ const WARNING_TEXT: Record<WarningCode, string> = {
     'More than half of the units have no value for this discovered feature, so it is judged on few units.',
   FIXTURE_ALL_DROPPED:
     'No fixture unit has a value for this discovered feature, so its preview is empty.',
+  UNDECLARED_FILES:
+    'The upload holds files the manifest does not name; they are stored but never read.',
 };
 
 const LIMIT_HINT = 'The adapter used more time or memory than allowed; reduce the work per unit.';
@@ -64,9 +66,28 @@ const PROBLEM_HINT: Partial<Record<ProblemCode, string>> = {
   DISCOVERY_MODULE_FAILED: 'The discovery module failed; the message says where.',
   DISCOVERY_BUDGET_EXCEEDED:
     'Discovery ran out of time; allow more seconds per call or use less data.',
+  // persistent storage, sources and pulls (docs/STORAGE.md)
+  SNAPSHOT_NOT_COMMITTED: 'Commit the snapshot first; only committed data can be used.',
+  SNAPSHOT_IN_USE:
+    'Delete the datasets built from this data first, or wait for its registration or pull to end.',
+  PULL_ACTIVE: 'Wait for the running pull of this source to end.',
+  LINEAGE_CHANGED:
+    'The change starts a new lineage without the records pulled so far; confirm it to go on.',
+  SECRETS_UNAVAILABLE: 'The service has no SECRETS_KEY set; ask its operator to configure one.',
+  BLOB_CORRUPTED: 'Stored data failed its integrity check; restore it from a backup.',
+  BLOB_MISSING: 'A stored file is missing; restore the data folder from a backup.',
+  EGRESS_REFUSED: 'The service may not contact this address; use a public https URL.',
+  PULL_TIMEOUT: 'The pull ran out of time; pull less at once or ask for a longer limit.',
+  PULL_LIMIT: 'The pull reached its page limit; raise max_pages or narrow the query.',
+  PULL_TOO_LARGE: 'The pulled data exceed the size limit of the service; pull less at once.',
+  PULL_FORMAT: 'The API answered in another shape than the source config expects; correct it.',
+  UPSTREAM_ERROR: 'The API refused or failed the request; check its URL, secret and status.',
+  INTERRUPTED: 'The service stopped during the pull; start the pull again.',
+  COMMIT_INTERRUPTED: 'The service stopped during the commit; upload the files again.',
+  EXPIRED: 'The upload was not committed in time; upload the files again.',
 };
 
-/** The builder problem codes that have a hint (VA-01 checks them against the contract). */
+/** The problem codes that have a hint (VA-01 checks them against the contract). */
 export const HINTED_CODES = Object.keys(PROBLEM_HINT) as ProblemCode[];
 
 export function warningText(code: WarningCode): string {

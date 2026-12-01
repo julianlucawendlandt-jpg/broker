@@ -1,6 +1,7 @@
-"""The workflow-runs adapter (data.adapters.workflow), step discovery (data.stepdiscovery) and
-the n8n source (data.n8n.runs): run records, units and drops, the hypotheses, the patterns
-file, and a planted step fault found end to end on synthetic n8n executions. No network."""
+"""The workflow-runs adapter (data.adapters.workflow) and step discovery (data.stepdiscovery):
+run records, units and drops, the hypotheses, the patterns file, and a planted step fault found
+end to end on synthetic n8n executions, made run records by the n8n connector's extraction
+(sources.n8n). No network."""
 from __future__ import annotations
 
 import json
@@ -14,7 +15,7 @@ from core import planner
 from data import assemble, manifest, specs, stepdiscovery
 from data.adapters import workflow
 from data.contracts import ManifestError, ReaderError
-from data.n8n import fetch, mapping, runs
+from sources import n8n
 
 
 def write_runs(folder, records, patterns=None, params=""):
@@ -156,10 +157,10 @@ def test_the_defaults_make_valid_specs(fixture_build):
 
 # --- n8n executions -> run records -> discovery -> verdicts --------------------------------------
 
-MAPPING = {
-    "name": "agent", "workflow_id": "W1", "result_node": "Result", "input_node": "Case Input",
-    "case": "case_id", "run": ["run_id", "repeat"], "success": "success",
-    "stage": "failed_stage", "version": "fingerprint", "trajectory": True,
+CONFIG = {
+    "base_url": "https://n8n.example.com", "workflow_id": "W1", "result_node": "Result",
+    "input_node": "Case Input", "case": "case_id", "run": ["run_id", "repeat"],
+    "success": "success", "stage": ["failed_stage"], "version": "fingerprint", "trajectory": True,
     "outcome_nodes": ["Grade", "Result"],
     "exclude_fields": ["truth_total", "success", "failed_stage", "trap", "u"],
 }
@@ -205,31 +206,32 @@ def agent_run(eid: int, case: int, repeat: int, g: np.random.Generator) -> dict:
 TRUNCATED = re.compile(r"^step\.tool_out\.response: \[(N/A > )*999( > N/A)*\]$")
 
 
-class FakeClient:
-    def __init__(self, executions):
-        self.store = {e["id"]: e for e in executions}
-
-    def executions(self, workflow_id):
-        yield from ({"id": e["id"], "status": "success"} for e in self.store.values())
-
-    def execution(self, eid):
-        return self.store[eid]
-
-
 @pytest.fixture(scope="module")
 def agent_folder(tmp_path_factory):
-    m = mapping.parse(MAPPING)
+    """(manifest path, run records, patterns document) of 720 synthetic executions, extracted
+    and turned into run records as an n8n pull does, the patterns discovered on runs.jsonl."""
+    cfg = n8n.config_of(CONFIG)
     g = np.random.default_rng(7)
     executions = [agent_run(1000 + 3 * c + r, c, r + 1, g) for c in range(240) for r in range(3)]
-    folder = tmp_path_factory.mktemp("agent")
-    snap_path = str(folder / "s.json")
-    fetch.pull(FakeClient(executions), m, snap_path)
-    found = runs.records(fetch.load(snap_path), m)
-    path = runs.write(str(folder), found, "agent", patterns=True)
-    loaded = workflow.load_runs([(str(folder / "runs.jsonl"), "runs.jsonl")])
+    records = []
+    for execution in executions:
+        extracted, skipped = n8n.extract(execution, cfg)
+        assert skipped is None, skipped
+        records += extracted
+    records = n8n.order(records)
+    folder = str(tmp_path_factory.mktemp("agent"))
+    with open(os.path.join(folder, "runs.jsonl"), "wb") as fh:
+        fh.write(n8n.runs_bytes(records, cfg))
+    loaded = workflow.load_runs([(os.path.join(folder, "runs.jsonl"), "runs.jsonl")])
     doc = stepdiscovery.discover(loaded, stepdiscovery.StepDiscoverySpec(max_patterns=8))
-    stepdiscovery.write(str(folder / "patterns.json"), doc)
-    return path, found, doc
+    stepdiscovery.write(os.path.join(folder, "patterns.json"), doc)
+    path = os.path.join(folder, "manifest.toml")
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write('[dataset]\nid = "agent"\nadapter = "workflow_runs"\n\n'
+                 '[annotation]\npatterns = "patterns.json"\n\n'
+                 '[[replicates]]\nid = "runs"\nkind = "INDEPENDENT"\n'
+                 'files = [{ path = "runs.jsonl" }]\n')
+    return path, [n8n.run_record(r, cfg) for r in records], doc
 
 
 def test_n8n_records_become_runs(agent_folder):

@@ -5,7 +5,6 @@ import dataclasses
 import os
 
 import pytest
-from fastapi.testclient import TestClient
 
 import core
 import data
@@ -20,7 +19,7 @@ from service import models as m
 from service.__main__ import parse_args
 from service.config import ServiceConfig
 from service.errors import UploadInvalid
-from service_helpers import API, client, problem, upload_files
+from service_helpers import API, client, problem, register, snapshot, stage, upload_files
 
 
 @pytest.fixture
@@ -30,12 +29,17 @@ def tiny(tmp_path):
 
 @pytest.fixture
 def api(tmp_path):
-    with client(str(tmp_path / "workspace")) as c:
+    with client(str(tmp_path / "data_root")) as c:
         yield c
 
 
-def _register(c, path):
-    return c.post(f"{API}/datasets", json={"manifest_path": path})
+_register = register
+
+
+def _left_nothing(c, root) -> None:
+    """No snapshot row, staged file or temporary file remains."""
+    assert c.get(f"{API}/snapshots").json() == []
+    assert os.listdir(root / "staging") == [] and os.listdir(root / "tmp") == []
 
 
 # --- Service and adapters ----------------------------------------------------------------------
@@ -75,11 +79,13 @@ def test_analysis_settings_are_the_settable_spec_fields():
 # --- Datasets ----------------------------------------------------------------------------------
 
 def test_ds01_register_tiny_ribo(api, tiny):
-    r = _register(api, tiny)
+    snap = snapshot(api, os.path.dirname(tiny), label="tiny")
+    r = api.post(f"{API}/datasets", json={"snapshot_id": snap["id"], "label": "first"})
     assert r.status_code == 201, r.text
     d = r.json()
     assert d["id"].startswith("ds_") and len(d["id"]) == 15
-    assert (d["dataset_id"], d["source"], d["manifest_path"]) == ("tiny_ribo", "PATH", tiny)
+    assert (d["dataset_id"], d["label"]) == ("tiny_ribo", "first")
+    assert d["snapshot"] == {"id": snap["id"], "origin": "UPLOAD", "label": "tiny"}
     assert d["adapter"] == {"name": "ribo", "version": "1.0.0"}
     assert (d["n_units"], d["n_groups"], d["channels"]) == (2, 2, ["main"])
     assert d["replicates"] == [{"id": "R1", "kind": "INDEPENDENT", "parent": None},
@@ -104,8 +110,11 @@ def test_ds01_register_tiny_ribo(api, tiny):
 
 def test_ds02_invalid_manifest_and_unreadable_file(api, tmp_path):
     bad = di.tiny_ribo(str(tmp_path / "rna"), di.TINY_MANIFEST.replace('"ribo"', '"rna"'))
-    body = problem(_register(api, bad), 422, "MANIFEST_INVALID")
+    id = stage(api, os.path.dirname(bad))
+    body = problem(api.post(f"{API}/snapshots/{id}/commit"), 422, "MANIFEST_INVALID")
     assert any("rna" in p for p in body["problems"])
+    snap = api.get(f"{API}/snapshots/{id}").json()
+    assert (snap["status"], snap["error"]) == ("PENDING", body)
 
     repeated = di.tiny_ribo(str(tmp_path / "repeated"))
     with open(os.path.join(os.path.dirname(repeated), "r1.tsv"), "a", encoding="utf-8") as fh:
@@ -115,14 +124,27 @@ def test_ds02_invalid_manifest_and_unreadable_file(api, tmp_path):
     assert "r1.tsv" in line and "line 8" in line
 
 
+def test_register_needs_a_committed_snapshot(api, tiny):
+    problem(api.post(f"{API}/datasets", json={"snapshot_id": "snap_0000000000000000"}), 404,
+            "NOT_FOUND")
+    pending = api.post(f"{API}/snapshots").json()
+    problem(api.post(f"{API}/datasets", json={"snapshot_id": pending["id"]}), 409,
+            "SNAPSHOT_NOT_COMMITTED")
+    body = problem(api.post(f"{API}/datasets", json={"manifest_path": tiny}), 422,
+                   "REQUEST_INVALID")
+    assert body["problems"] == ["snapshot_id: Field required",
+                                "manifest_path: Extra inputs are not permitted"]
+
+
 def test_ds03_upload_matches_registration(api, tiny):
-    by_path = _register(api, tiny).json()
+    by_snapshot = _register(api, tiny).json()
     r = api.post(f"{API}/datasets/upload", files=upload_files(os.path.dirname(tiny)))
     assert r.status_code == 201, r.text
     up = r.json()
-    assert up["source"] == "UPLOAD" and up["id"] != by_path["id"]
-    assert (up["fingerprint"], up["dataset_hash"]) == (by_path["fingerprint"],
-                                                       by_path["dataset_hash"])
+    assert up["snapshot"]["origin"] == "UPLOAD" and up["id"] != by_snapshot["id"]
+    assert up["snapshot"]["id"] != by_snapshot["snapshot"]["id"]
+    assert (up["fingerprint"], up["dataset_hash"]) == (by_snapshot["fingerprint"],
+                                                       by_snapshot["dataset_hash"])
 
 
 def test_ds03_upload_keeps_relative_folders(api, tmp_path):
@@ -143,7 +165,7 @@ def test_ds04_upload_rejects_bad_names(api, tiny, tmp_path, bad):
     parts = upload_files(os.path.dirname(tiny)) + [("files", (bad, b"x"))]
     body = problem(api.post(f"{API}/datasets/upload", files=parts), 422, "UPLOAD_INVALID")
     assert any(repr(bad) in p for p in body["problems"])
-    assert not os.path.exists(tmp_path / "workspace" / "uploads")
+    _left_nothing(api, tmp_path / "data_root")
 
 
 def test_ds04_upload_needs_a_root_manifest(api, tiny, tmp_path):
@@ -151,7 +173,7 @@ def test_ds04_upload_needs_a_root_manifest(api, tiny, tmp_path):
              for f, (n, b) in upload_files(os.path.dirname(tiny))]
     body = problem(api.post(f"{API}/datasets/upload", files=parts), 422, "UPLOAD_INVALID")
     assert body["problems"] == ["no manifest.toml at the root of the upload"]
-    assert not os.path.exists(tmp_path / "workspace" / "uploads")
+    _left_nothing(api, tmp_path / "data_root")
 
 
 def test_ds04_upload_paths_reject_windows_absolute_names():
@@ -166,16 +188,17 @@ def test_ds04_upload_paths_reject_windows_absolute_names():
 def test_ds04_upload_rejects_duplicates():
     with pytest.raises(UploadInvalid) as err:
         service_app.upload_paths(["manifest.toml", "a.tsv", "A.tsv", r"b\c.tsv", "b/c.tsv"])
-    assert err.value.problems == ("'a.tsv' is uploaded more than once",
-                                  "'b/c.tsv' is uploaded more than once")
+    assert err.value.problems == (
+        "'a.tsv' is given more than once (names that differ only in case are the same)",
+        "'b/c.tsv' is given more than once (names that differ only in case are the same)")
     assert service_app.upload_paths(["manifest.toml", r"b\c.tsv"]) == ["manifest.toml", "b/c.tsv"]
 
 
 def test_ds04_upload_over_the_limit(tiny, tmp_path):
-    with client(str(tmp_path / "workspace"), max_upload_mb=0.001) as c:
+    with client(str(tmp_path / "data_root"), max_snapshot_mb=0.0001) as c:
         r = c.post(f"{API}/datasets/upload", files=upload_files(os.path.dirname(tiny)))
         problem(r, 413, "UPLOAD_TOO_LARGE")
-    assert not os.path.exists(tmp_path / "workspace" / "uploads")
+        _left_nothing(c, tmp_path / "data_root")
 
 
 def test_ds04_failed_build_leaves_nothing(api, tmp_path):
@@ -183,31 +206,16 @@ def test_ds04_failed_build_leaves_nothing(api, tmp_path):
                                           di.TINY_MANIFEST.replace('"ribo"', '"rna"')))
     r = api.post(f"{API}/datasets/upload", files=upload_files(folder))
     problem(r, 422, "MANIFEST_INVALID")
-    assert os.listdir(tmp_path / "workspace" / "uploads") == []
+    _left_nothing(api, tmp_path / "data_root")
 
 
-def test_ds05_get_and_delete(api, tiny, tmp_path):
+def test_ds05_get_and_delete_keeps_the_snapshot(api, tiny):
     problem(api.get(f"{API}/datasets/ds_000000000000"), 404, "NOT_FOUND")
     d = api.post(f"{API}/datasets/upload", files=upload_files(os.path.dirname(tiny))).json()
-    folder = tmp_path / "workspace" / "uploads" / d["id"]
-    assert (folder / "manifest.toml").is_file()
     assert api.delete(f"{API}/datasets/{d['id']}").status_code == 204
     problem(api.get(f"{API}/datasets/{d['id']}"), 404, "NOT_FOUND")
     problem(api.delete(f"{API}/datasets/{d['id']}"), 404, "NOT_FOUND")
-    assert not folder.exists()
-
-
-def test_ds06_local_paths_disabled(tiny, tmp_path):
-    with client(str(tmp_path / "workspace"), allow_local_paths=False) as c:
-        problem(_register(c, tiny), 403, "LOCAL_PATHS_DISABLED")
-        r = c.post(f"{API}/datasets/upload", files=upload_files(os.path.dirname(tiny)))
-        assert r.status_code == 201, r.text
-
-
-def test_register_needs_an_absolute_path(api):
-    body = problem(_register(api, "tiny/manifest.toml"), 422, "REQUEST_INVALID")
-    assert body["problems"] == ["manifest_path: Value error, manifest_path must be an absolute "
-                                "path"]
+    assert api.get(f"{API}/snapshots/{d['snapshot']['id']}").json()["status"] == "COMMITTED"
 
 
 # --- Preview -----------------------------------------------------------------------------------
@@ -260,29 +268,44 @@ def test_pv_settings_override_the_manifest(api, tiny):
     assert s["strata"] == "dist"                    # the catalog's stratum wins (SP order)
 
 
-def test_temporary_workspace_is_removed_at_shutdown(tiny):
-    app = service_app.create_app(ServiceConfig(executor="inline"))
-    with TestClient(app) as c:
-        r = c.post(f"{API}/datasets/upload", files=upload_files(os.path.dirname(tiny)))
-        assert r.status_code == 201, r.text
-        workspace = app.state.workspace.path
-        assert os.path.isdir(os.path.join(workspace, "uploads", r.json()["id"]))
-    assert not os.path.exists(workspace)
-
-
 def test_config_is_validated():
     with pytest.raises(ValueError, match="executor"):
         ServiceConfig(executor="thread")
     with pytest.raises(ValueError, match="max_concurrent_runs"):
         ServiceConfig(max_concurrent_runs=0)
+    with pytest.raises(ValueError, match="keep_pull_snapshots must be >= 1; max_file_mb must "
+                                         "be > 0; staging_ttl_hours must be > 0"):
+        ServiceConfig(keep_pull_snapshots=0, max_file_mb=0, staging_ttl_hours=-1)
+
+
+def test_config_defaults_come_from_the_environment(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATA_ROOT", str(tmp_path / "root"))
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u@h/d")
+    monkeypatch.delenv("ADAPTER_HOME", raising=False)
+    config = ServiceConfig()
+    assert (config.data_root, config.database_url) == (str(tmp_path / "root"),
+                                                       "postgresql+psycopg://u@h/d")
+    assert config.resolved_adapter_home() == str(tmp_path / "root" / "adapters")
+    monkeypatch.setenv("ADAPTER_HOME", str(tmp_path / "home"))
+    assert ServiceConfig().resolved_adapter_home() == str(tmp_path / "home")
+    assert ServiceConfig(adapter_home="x").resolved_adapter_home() == "x"
+    assert "postgresql" not in repr(config)             # the URL may hold a password
 
 
 def test_cli_options():
-
     assert parse_args([]) == ServiceConfig()
-    config = parse_args(["--port", "9000", "--no-local-paths", "--executor", "inline",
+    config = parse_args(["--port", "9000", "--executor", "inline",
                          "--cors-origin", "http://a", "--cors-origin", "http://b",
-                         "--max-upload-mb", "1.5", "--max-concurrent-runs", "2"])
-    assert (config.port, config.allow_local_paths, config.executor, config.cors_origins,
-            config.max_upload_mb, config.max_concurrent_runs) == (
-        9000, False, "inline", ("http://a", "http://b"), 1.5, 2)
+                         "--max-snapshot-mb", "1.5", "--max-concurrent-runs", "2",
+                         "--data-root", "root", "--database-url", "postgresql+psycopg://x/y",
+                         "--max-file-mb", "0.5", "--keep-pull-snapshots", "3",
+                         "--no-verify-blobs", "--allow-private-hosts", "--allow-insecure-http"])
+    assert (config.port, config.executor, config.cors_origins, config.max_snapshot_mb,
+            config.max_concurrent_runs, config.data_root, config.database_url,
+            config.max_file_mb, config.keep_pull_snapshots, config.verify_blobs,
+            config.allow_private_hosts, config.allow_insecure_http) == (
+        9000, "inline", ("http://a", "http://b"), 1.5, 2, "root", "postgresql+psycopg://x/y",
+        0.5, 3, False, True, True)
+    for removed in (["--no-local-paths"], ["--max-upload-mb", "1"]):
+        with pytest.raises(SystemExit):
+            parse_args(removed)

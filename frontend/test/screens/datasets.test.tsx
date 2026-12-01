@@ -54,43 +54,48 @@ describe('DatasetList', () => {
 });
 
 describe('AddDataset', () => {
-  it('SC-02 registering a path opens the new dataset', async () => {
-    const fake = FakeAnalysisService.empty();
+  it('SC-02 registering stored data opens the new dataset', async () => {
+    const fake = FakeAnalysisService.tinyRibo();
     const { user, router } = renderApp(fake, '/datasets/new');
-    await user.type(screen.getByLabelText(/Absolute path/), tiny.dataset.manifest_path);
-    await user.click(screen.getByRole('button', { name: 'Register' }));
+    await user.click(screen.getByRole('tab', { name: 'Stored data' }));
+    await user.click(await screen.findByRole('button', { name: 'Register tiny_ribo' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/datasets/${NEW_DATASET}`));
-    expect(fake.callsOf('registerDataset')).toEqual([[tiny.dataset.manifest_path]]);
+    expect(fake.callsOf('registerDataset')).toEqual([[tiny.dataset.snapshot.id]]);
   });
 
-  it('SC-02 a refused manifest shows its problems and keeps the input', async () => {
-    const fake = FakeAnalysisService.empty();
+  it('SC-02 a refused registration shows its problems and stays', async () => {
+    const fake = FakeAnalysisService.tinyRibo();
     fake.failNext('registerDataset', tiny.problemManifestInvalid);
     const { user, router } = renderApp(fake, '/datasets/new');
-    const input = screen.getByLabelText(/Absolute path/);
-    await user.type(input, '/data/bad/manifest.toml');
-    await user.click(screen.getByRole('button', { name: 'Register' }));
+    await user.click(screen.getByRole('tab', { name: 'Stored data' }));
+    await user.click(await screen.findByRole('button', { name: 'Register tiny_ribo' }));
     const panel = await screen.findByRole('alert');
     for (const line of tiny.problemManifestInvalid.problems ?? []) {
       expect(within(panel).getByText(line, { selector: 'li' })).toBeInTheDocument();
     }
-    expect(input).toHaveValue('/data/bad/manifest.toml');
     expect(router.state.location.pathname).toBe('/datasets/new');
   });
 
-  it('a 403 LOCAL_PATHS_DISABLED hides the path tab for the session', async () => {
-    const fake = FakeAnalysisService.empty();
-    fake.failNext('registerDataset', problem(403, 'LOCAL_PATHS_DISABLED', 'uploads only'));
-    const { user, unmount } = renderApp(fake, '/datasets/new');
-    await user.type(screen.getByLabelText(/Absolute path/), '/data/x/manifest.toml');
-    await user.click(screen.getByRole('button', { name: 'Register' }));
-    expect(await screen.findByText('This server accepts uploads only.')).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: 'Server path' })).toBeNull();
-    unmount();
+  it('stored data is deleted after asking, and not while a dataset is built from it', async () => {
+    const fake = FakeAnalysisService.tinyRibo();
+    const { user } = renderApp(fake, '/datasets/new');
+    await user.click(screen.getByRole('tab', { name: 'Stored data' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete tiny_ribo' }));
+    expect(screen.getByRole('dialog', { name: 'Delete stored data' })).toHaveTextContent(
+      tiny.dataset.snapshot.id,
+    );
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(tiny.dataset.id);
+    expect(screen.getByRole('button', { name: 'Register tiny_ribo' })).toBeInTheDocument();
 
-    renderApp(fake, '/datasets/new');
-    expect(screen.getByText('This server accepts uploads only.')).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Absolute path/)).toBeNull();
+    await fake.deleteDataset(tiny.dataset.id);
+    await user.click(screen.getByRole('button', { name: 'Delete tiny_ribo' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText(/No stored data yet/)).toBeInTheDocument();
+    expect(fake.callsOf('deleteSnapshot')).toEqual([
+      [tiny.dataset.snapshot.id],
+      [tiny.dataset.snapshot.id],
+    ]);
   });
 
   it('SC-03 a folder without manifest.toml is refused before any call', async () => {

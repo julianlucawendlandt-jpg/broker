@@ -116,7 +116,8 @@ export function DatasetList() {
           title="Delete dataset"
           body={
             <p>
-              Delete <strong>{deleting.dataset_id}</strong> ({deleting.id}) and all its runs?
+              Delete <strong>{deleting.dataset_id}</strong> ({deleting.id}) and all its runs? Its
+              stored data stays: delete it under Add dataset, Stored data.
             </p>
           }
           confirmLabel="Delete"

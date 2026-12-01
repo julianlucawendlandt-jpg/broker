@@ -555,6 +555,63 @@
         "title": "CreateRun",
         "type": "object"
       },
+      "CreateSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "title": "CreateSnapshot",
+        "type": "object"
+      },
+      "CreateSource": {
+        "additionalProperties": false,
+        "description": "`secret` is write-only: responses carry `has_secret` only.",
+        "properties": {
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          },
+          "connector": {
+            "title": "Connector",
+            "type": "string"
+          },
+          "manifest_template": {
+            "title": "Manifest Template",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "secret": {
+            "minLength": 1,
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "connector",
+          "config"
+        ],
+        "title": "CreateSource",
+        "type": "object"
+      },
       "CurrentTask": {
         "additionalProperties": false,
         "properties": {
@@ -626,6 +683,17 @@
             "title": "Id",
             "type": "string"
           },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
           "latest_run": {
             "anyOf": [
               {
@@ -640,10 +708,6 @@
             "additionalProperties": true,
             "title": "Manifest Analysis",
             "type": "object"
-          },
-          "manifest_path": {
-            "title": "Manifest Path",
-            "type": "string"
           },
           "n_groups": {
             "title": "N Groups",
@@ -667,13 +731,8 @@
             "title": "Replicates",
             "type": "array"
           },
-          "source": {
-            "enum": [
-              "PATH",
-              "UPLOAD"
-            ],
-            "title": "Source",
-            "type": "string"
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotRef"
           },
           "warnings": {
             "items": {
@@ -687,8 +746,8 @@
           "id",
           "dataset_id",
           "adapter",
-          "source",
-          "manifest_path",
+          "snapshot",
+          "label",
           "fingerprint",
           "dataset_hash",
           "n_units",
@@ -1302,7 +1361,6 @@
               "NOT_FOUND",
               "RUN_NOT_FINISHED",
               "CONFLICT",
-              "LOCAL_PATHS_DISABLED",
               "INTERNAL",
               "SPEC_INVALID",
               "STARLARK_SYNTAX",
@@ -1332,7 +1390,23 @@
               "DISCOVERY_MODULE_CONTRACT_VIOLATION",
               "DISCOVERY_MODULE_FAILED",
               "DISCOVERY_BUDGET_EXCEEDED",
-              "PLAN_INVALID"
+              "PLAN_INVALID",
+              "SNAPSHOT_NOT_COMMITTED",
+              "SNAPSHOT_IN_USE",
+              "PULL_ACTIVE",
+              "LINEAGE_CHANGED",
+              "SECRETS_UNAVAILABLE",
+              "BLOB_CORRUPTED",
+              "BLOB_MISSING",
+              "EGRESS_REFUSED",
+              "PULL_TIMEOUT",
+              "PULL_LIMIT",
+              "PULL_TOO_LARGE",
+              "PULL_FORMAT",
+              "UPSTREAM_ERROR",
+              "INTERRUPTED",
+              "COMMIT_INTERRUPTED",
+              "EXPIRED"
             ],
             "title": "Code",
             "type": "string"
@@ -1405,9 +1479,9 @@
         "title": "EventJobStatus",
         "type": "object"
       },
-      "EventRunError": {
+      "EventPullError": {
         "additionalProperties": false,
-        "description": "`run.error`: the run's Problem, sent before `run.status` FAILED.",
+        "description": "`pull.error`: the pull's Problem, sent before `pull.status` FAILED.",
         "properties": {
           "code": {
             "enum": [
@@ -1423,7 +1497,6 @@
               "NOT_FOUND",
               "RUN_NOT_FINISHED",
               "CONFLICT",
-              "LOCAL_PATHS_DISABLED",
               "INTERNAL",
               "SPEC_INVALID",
               "STARLARK_SYNTAX",
@@ -1453,7 +1526,181 @@
               "DISCOVERY_MODULE_CONTRACT_VIOLATION",
               "DISCOVERY_MODULE_FAILED",
               "DISCOVERY_BUDGET_EXCEEDED",
-              "PLAN_INVALID"
+              "PLAN_INVALID",
+              "SNAPSHOT_NOT_COMMITTED",
+              "SNAPSHOT_IN_USE",
+              "PULL_ACTIVE",
+              "LINEAGE_CHANGED",
+              "SECRETS_UNAVAILABLE",
+              "BLOB_CORRUPTED",
+              "BLOB_MISSING",
+              "EGRESS_REFUSED",
+              "PULL_TIMEOUT",
+              "PULL_LIMIT",
+              "PULL_TOO_LARGE",
+              "PULL_FORMAT",
+              "UPSTREAM_ERROR",
+              "INTERRUPTED",
+              "COMMIT_INTERRUPTED",
+              "EXPIRED"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceLocation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "problems": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "default": "about:blank",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "status",
+          "code",
+          "detail"
+        ],
+        "title": "EventPullError",
+        "type": "object"
+      },
+      "EventPullProgress": {
+        "additionalProperties": false,
+        "description": "`pull.progress`: what the connector is doing, with its counts so far.",
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "counts"
+        ],
+        "title": "EventPullProgress",
+        "type": "object"
+      },
+      "EventPullStatus": {
+        "additionalProperties": false,
+        "description": "`pull.status`: on every status change of a pull.",
+        "properties": {
+          "status": {
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "SUCCEEDED",
+              "FAILED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "EventPullStatus",
+        "type": "object"
+      },
+      "EventRunError": {
+        "additionalProperties": false,
+        "description": "`run.error`: the run's Problem, sent before `run.status` FAILED.",
+        "properties": {
+          "code": {
+            "enum": [
+              "MANIFEST_INVALID",
+              "READER_ERROR",
+              "CONTRACT_VIOLATION",
+              "UNKNOWN_ADAPTER",
+              "INVALID_DATASET",
+              "INVALID_SPEC",
+              "REQUEST_INVALID",
+              "UPLOAD_INVALID",
+              "UPLOAD_TOO_LARGE",
+              "NOT_FOUND",
+              "RUN_NOT_FINISHED",
+              "CONFLICT",
+              "INTERNAL",
+              "SPEC_INVALID",
+              "STARLARK_SYNTAX",
+              "STARLARK_LOAD_FORBIDDEN",
+              "STARLARK_RUNTIME",
+              "STARLARK_TYPE",
+              "STARLARK_CONTRACT",
+              "LIMIT_EXCEEDED",
+              "WORKER_FAILED",
+              "ADAPTER_EXISTS",
+              "DRAFT_NOT_VALIDATED",
+              "DEFINITION_MODIFIED",
+              "DISCOVERY_MODULE_UNKNOWN",
+              "PARAMS_INVALID",
+              "SCHEME_NOT_ALLOWED",
+              "SCHEME_NOT_CERTIFIED",
+              "DISCOVERY_DATA_MISSING",
+              "DATA_STAGES_INVALID",
+              "JOB_ACTIVE",
+              "RUN_NOT_FOUND",
+              "RUN_STALE",
+              "CANDIDATE_UNKNOWN",
+              "FEATURE_NAME_CLASH",
+              "YAML_NOT_EDITABLE",
+              "FILE_OWNED_BY_DISCOVERY",
+              "PAYLOAD_TOO_LARGE",
+              "DISCOVERY_MODULE_CONTRACT_VIOLATION",
+              "DISCOVERY_MODULE_FAILED",
+              "DISCOVERY_BUDGET_EXCEEDED",
+              "PLAN_INVALID",
+              "SNAPSHOT_NOT_COMMITTED",
+              "SNAPSHOT_IN_USE",
+              "PULL_ACTIVE",
+              "LINEAGE_CHANGED",
+              "SECRETS_UNAVAILABLE",
+              "BLOB_CORRUPTED",
+              "BLOB_MISSING",
+              "EGRESS_REFUSED",
+              "PULL_TIMEOUT",
+              "PULL_LIMIT",
+              "PULL_TOO_LARGE",
+              "PULL_FORMAT",
+              "UPSTREAM_ERROR",
+              "INTERRUPTED",
+              "COMMIT_INTERRUPTED",
+              "EXPIRED"
             ],
             "title": "Code",
             "type": "string"
@@ -2131,6 +2378,45 @@
           "default"
         ],
         "title": "ParamInfo",
+        "type": "object"
+      },
+      "PatchSource": {
+        "additionalProperties": false,
+        "description": "Any of the create fields; `\"secret\": null` removes the secret.",
+        "properties": {
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          },
+          "connector": {
+            "title": "Connector",
+            "type": "string"
+          },
+          "manifest_template": {
+            "title": "Manifest Template",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "secret": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secret"
+          }
+        },
+        "title": "PatchSource",
         "type": "object"
       },
       "PlanAssumption": {
@@ -2895,7 +3181,6 @@
               "NOT_FOUND",
               "RUN_NOT_FINISHED",
               "CONFLICT",
-              "LOCAL_PATHS_DISABLED",
               "INTERNAL",
               "SPEC_INVALID",
               "STARLARK_SYNTAX",
@@ -2925,7 +3210,23 @@
               "DISCOVERY_MODULE_CONTRACT_VIOLATION",
               "DISCOVERY_MODULE_FAILED",
               "DISCOVERY_BUDGET_EXCEEDED",
-              "PLAN_INVALID"
+              "PLAN_INVALID",
+              "SNAPSHOT_NOT_COMMITTED",
+              "SNAPSHOT_IN_USE",
+              "PULL_ACTIVE",
+              "LINEAGE_CHANGED",
+              "SECRETS_UNAVAILABLE",
+              "BLOB_CORRUPTED",
+              "BLOB_MISSING",
+              "EGRESS_REFUSED",
+              "PULL_TIMEOUT",
+              "PULL_LIMIT",
+              "PULL_TOO_LARGE",
+              "PULL_FORMAT",
+              "UPSTREAM_ERROR",
+              "INTERRUPTED",
+              "COMMIT_INTERRUPTED",
+              "EXPIRED"
             ],
             "title": "Code",
             "type": "string"
@@ -3012,6 +3313,132 @@
           "tasks_total"
         ],
         "title": "Progress",
+        "type": "object"
+      },
+      "Pull": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "new_lineage": {
+            "title": "New Lineage",
+            "type": "boolean"
+          },
+          "parent_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Snapshot Id"
+          },
+          "snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Id"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "stats": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stats"
+          },
+          "status": {
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "SUCCEEDED",
+              "FAILED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "unchanged": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unchanged"
+          }
+        },
+        "required": [
+          "id",
+          "source_id",
+          "status",
+          "new_lineage",
+          "parent_snapshot_id",
+          "snapshot_id",
+          "unchanged",
+          "stats",
+          "error",
+          "created_at",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "Pull",
         "type": "object"
       },
       "QCInfo": {
@@ -3157,13 +3584,26 @@
       "RegisterDataset": {
         "additionalProperties": false,
         "properties": {
-          "manifest_path": {
-            "title": "Manifest Path",
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "snapshot_id": {
+            "title": "Snapshot Id",
             "type": "string"
           }
         },
         "required": [
-          "manifest_path"
+          "snapshot_id"
         ],
         "title": "RegisterDataset",
         "type": "object"
@@ -3757,6 +4197,317 @@
         ],
         "type": "string"
       },
+      "Snapshot": {
+        "additionalProperties": false,
+        "description": "An immutable set of files once COMMITTED. While PENDING, `n_files` and `total_bytes`\ncount the staged files; `error` holds why the last commit failed.",
+        "properties": {
+          "committed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed At"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "manifest_adapter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manifest Adapter"
+          },
+          "manifest_dataset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manifest Dataset"
+          },
+          "n_files": {
+            "title": "N Files",
+            "type": "integer"
+          },
+          "origin": {
+            "enum": [
+              "UPLOAD",
+              "PULL"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "pull_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pull Id"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "COMMITTING",
+              "COMMITTED",
+              "FAILED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total_bytes": {
+            "title": "Total Bytes",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Warning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "origin",
+          "label",
+          "source",
+          "pull_id",
+          "parent_id",
+          "manifest_dataset",
+          "manifest_adapter",
+          "n_files",
+          "total_bytes",
+          "created_at",
+          "committed_at",
+          "expires_at",
+          "error",
+          "warnings"
+        ],
+        "title": "Snapshot",
+        "type": "object"
+      },
+      "SnapshotFile": {
+        "additionalProperties": false,
+        "properties": {
+          "declared": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declared"
+          },
+          "digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digest"
+          },
+          "relpath": {
+            "title": "Relpath",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "relpath",
+          "size",
+          "digest",
+          "declared"
+        ],
+        "title": "SnapshotFile",
+        "type": "object"
+      },
+      "SnapshotId": {
+        "additionalProperties": false,
+        "properties": {
+          "snapshot_id": {
+            "title": "Snapshot Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_id"
+        ],
+        "title": "SnapshotId",
+        "type": "object"
+      },
+      "SnapshotRef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "origin": {
+            "enum": [
+              "UPLOAD",
+              "PULL"
+            ],
+            "title": "Origin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "origin",
+          "label"
+        ],
+        "title": "SnapshotRef",
+        "type": "object"
+      },
+      "Source": {
+        "additionalProperties": false,
+        "properties": {
+          "acquisition_hash": {
+            "title": "Acquisition Hash",
+            "type": "string"
+          },
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          },
+          "connector": {
+            "title": "Connector",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "has_secret": {
+            "title": "Has Secret",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "manifest_template": {
+            "title": "Manifest Template",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "connector",
+          "config",
+          "has_secret",
+          "manifest_template",
+          "acquisition_hash",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Source",
+        "type": "object"
+      },
       "SourceLocation": {
         "additionalProperties": false,
         "description": "Where in a draft's files a problem lies: the file relative to the definition directory\n(`logic/features.star`), 1-based line and column where known.",
@@ -3794,6 +4545,25 @@
           "column"
         ],
         "title": "SourceLocation",
+        "type": "object"
+      },
+      "SourceRef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "SourceRef",
         "type": "object"
       },
       "SpecInfo": {
@@ -3927,6 +4697,18 @@
           "duration_ms"
         ],
         "title": "StageInfo",
+        "type": "object"
+      },
+      "StartPull": {
+        "additionalProperties": false,
+        "properties": {
+          "new_lineage": {
+            "default": false,
+            "title": "New Lineage",
+            "type": "boolean"
+          }
+        },
+        "title": "StartPull",
         "type": "object"
       },
       "StoredAdapterInfo": {
@@ -4317,7 +5099,8 @@
               "FIXTURE_TOO_SMALL",
               "ADAPTER_VERSION_NOT_PINNED",
               "LEARNED_FEATURE_SPARSE",
-              "FIXTURE_ALL_DROPPED"
+              "FIXTURE_ALL_DROPPED",
+              "UNDECLARED_FILES"
             ],
             "title": "Code",
             "type": "string"
@@ -4363,9 +5146,9 @@
     }
   },
   "info": {
-    "description": "Local API of the recoverability analysis (core and data module). No authentication; binds to\n127.0.0.1 by default.\n\n`GET /runs/{run_id}/events` is a server-sent event stream. Event names and the schemas of their\n`data`: `run.status` (EventRunStatus), `task.finished` (EventTaskFinished), `spec.finished`\n(EventSpecFinished), `run.error` (EventRunError). Ids are 1, 2, ... within a run. To resume,\nsend the last id seen as the `Last-Event-ID` header (a reconnecting browser does) or as the\n`after` query parameter (a new browser `EventSource` cannot set headers); with both, the larger\ncounts.\n\n`GET /jobs/{job_id}/events` streams an adapter-builder job the same way: `job.status`\n(EventJobStatus), `stage.finished` (EventStageFinished), `check.finished` (EventCheckFinished),\n`job.error` (EventJobError).\n",
+    "description": "Local API of the recoverability analysis (core and data module). No authentication; binds to\n127.0.0.1 by default.\n\n`GET /runs/{run_id}/events` is a server-sent event stream. Event names and the schemas of their\n`data`: `run.status` (EventRunStatus), `task.finished` (EventTaskFinished), `spec.finished`\n(EventSpecFinished), `run.error` (EventRunError). Ids are 1, 2, ... within a run. To resume,\nsend the last id seen as the `Last-Event-ID` header (a reconnecting browser does) or as the\n`after` query parameter (a new browser `EventSource` cannot set headers); with both, the larger\ncounts.\n\n`GET /jobs/{job_id}/events` streams an adapter-builder job the same way: `job.status`\n(EventJobStatus), `stage.finished` (EventStageFinished), `check.finished` (EventCheckFinished),\n`job.error` (EventJobError).\n\n`GET /pulls/{pull_id}/events` streams a pull the same way: `pull.status` (EventPullStatus),\n`pull.progress` (EventPullProgress), `pull.error` (EventPullError). For a pull started before\nthe service last restarted, it sends the terminal `pull.status` only.\n\nData persist as snapshots: create one, `PUT` its files, commit it, then register it as a\ndataset with `POST /datasets {snapshot_id}`. Datasets and runs live in memory and are gone\nafter a restart; snapshots, sources and pulls are not.\n",
     "title": "Analysis service",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -5016,6 +5799,96 @@
           }
         },
         "summary": "Put Discovery Data"
+      }
+    },
+    "/api/v1/adapter-drafts/{draft_id}/discovery-data/from-snapshot": {
+      "put": {
+        "description": "Replace the draft's discovery data by every file of a COMMITTED snapshot, read from\nthe store (no download and upload again).",
+        "operationId": "put_discovery_data_from_snapshot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SnapshotId"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Put Discovery Data From Snapshot"
       }
     },
     "/api/v1/adapter-drafts/{draft_id}/discovery/runs/{run_id}": {
@@ -6165,6 +7038,7 @@
         "summary": "List Datasets"
       },
       "post": {
+        "description": "Register a COMMITTED snapshot as a dataset (normally a cache hit when it was\nregistered before).",
         "operationId": "register_dataset",
         "requestBody": {
           "content": {
@@ -6187,7 +7061,7 @@
             },
             "description": "Successful Response"
           },
-          "403": {
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -6195,7 +7069,17 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {
@@ -6223,6 +7107,7 @@
     },
     "/api/v1/datasets/upload": {
       "post": {
+        "description": "Create a snapshot of the files, commit and register it in one call; a failed call\nleaves no snapshot.",
         "operationId": "upload_dataset",
         "requestBody": {
           "content": {
@@ -6281,6 +7166,7 @@
     },
     "/api/v1/datasets/{dataset_id}": {
       "delete": {
+        "description": "Remove the registration and its runs; the snapshot stays (DELETE /snapshots/{id}).",
         "operationId": "delete_dataset",
         "parameters": [
           {
@@ -6697,6 +7583,157 @@
           }
         },
         "summary": "Create Plan"
+      }
+    },
+    "/api/v1/pulls/{pull_id}": {
+      "get": {
+        "operationId": "get_pull",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pull_id",
+            "required": true,
+            "schema": {
+              "title": "Pull Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pull"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Pull"
+      }
+    },
+    "/api/v1/pulls/{pull_id}/events": {
+      "get": {
+        "operationId": "pull_events",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pull_id",
+            "required": true,
+            "schema": {
+              "title": "Pull Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "in": "header",
+            "name": "last-event-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Server-sent events, ending after the terminal pull.status"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Pull Events"
       }
     },
     "/api/v1/runs": {
@@ -7429,6 +8466,1122 @@
           }
         },
         "summary": "Get Verdicts"
+      }
+    },
+    "/api/v1/snapshots": {
+      "get": {
+        "description": "Newest first.",
+        "operationId": "list_snapshots",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "PENDING",
+                    "COMMITTING",
+                    "COMMITTED",
+                    "FAILED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "origin",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "UPLOAD",
+                    "PULL"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Snapshot"
+                  },
+                  "title": "Response List Snapshots",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List Snapshots"
+      },
+      "post": {
+        "description": "A PENDING upload; it expires unless committed within staging_ttl_hours.",
+        "operationId": "create_snapshot",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateSnapshot"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create Snapshot"
+      }
+    },
+    "/api/v1/snapshots/{snapshot_id}": {
+      "delete": {
+        "description": "409 while a commit or pull writes it, or while a dataset, a registration or an\nactive pull uses it. Its bytes go at the next collection.",
+        "operationId": "delete_snapshot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Delete Snapshot"
+      },
+      "get": {
+        "operationId": "get_snapshot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Snapshot"
+      }
+    },
+    "/api/v1/snapshots/{snapshot_id}/commit": {
+      "post": {
+        "description": "COMMITTED, or 422 with the manifest's problems (the snapshot stays PENDING).",
+        "operationId": "commit_snapshot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Commit Snapshot"
+      }
+    },
+    "/api/v1/snapshots/{snapshot_id}/files": {
+      "get": {
+        "description": "The staged files while PENDING, the stored files once COMMITTED.",
+        "operationId": "list_snapshot_files",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SnapshotFile"
+                  },
+                  "title": "Response List Snapshot Files",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List Snapshot Files"
+      }
+    },
+    "/api/v1/snapshots/{snapshot_id}/files/{relpath}": {
+      "delete": {
+        "description": "Remove a staged file of a PENDING upload.",
+        "operationId": "delete_snapshot_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "relpath",
+            "required": true,
+            "schema": {
+              "title": "Relpath",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Delete Snapshot File"
+      },
+      "get": {
+        "description": "A file of a COMMITTED snapshot.",
+        "operationId": "get_snapshot_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "relpath",
+            "required": true,
+            "schema": {
+              "title": "Relpath",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The file's bytes; `ETag` is its digest"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Snapshot File"
+      },
+      "put": {
+        "description": "Stage the body as the file `relpath` of a PENDING upload, replacing a staged file of\nthat relpath. The body is streamed to disk; a Content-Length over max_file_mb is\nrefused before reading.",
+        "operationId": "put_snapshot_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "relpath",
+            "required": true,
+            "schema": {
+              "title": "Relpath",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotFile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Put Snapshot File"
+      }
+    },
+    "/api/v1/sources": {
+      "get": {
+        "description": "By name.",
+        "operationId": "list_sources",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Source"
+                  },
+                  "title": "Response List Sources",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List Sources"
+      },
+      "post": {
+        "description": "A saved API connection. The secret is write-only: responses show `has_secret`.",
+        "operationId": "create_source",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSource"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create Source"
+      }
+    },
+    "/api/v1/sources/{source_id}": {
+      "delete": {
+        "description": "Delete the source and its pulls; its snapshots stay, without a source. 409 while a\npull is active.",
+        "operationId": "delete_source",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Delete Source"
+      },
+      "get": {
+        "operationId": "get_source",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Source"
+      },
+      "patch": {
+        "description": "Change any of the create fields (`\"secret\": null` removes the secret); 409 while a\npull is active.",
+        "operationId": "update_source",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchSource"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Update Source"
+      }
+    },
+    "/api/v1/sources/{source_id}/pulls": {
+      "get": {
+        "description": "Newest first.",
+        "operationId": "list_pulls",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Pull"
+                  },
+                  "title": "Response List Pulls",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List Pulls"
+      },
+      "post": {
+        "description": "Queue a pull of the source (409 PULL_ACTIVE, LINEAGE_CHANGED).",
+        "operationId": "start_pull",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/StartPull"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pull"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Start Pull"
       }
     }
   }

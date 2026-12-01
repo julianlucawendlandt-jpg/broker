@@ -14,7 +14,12 @@ process, and nothing outside `data.adapters.utils` imports `starlark`.
 
 Experiment planning v1 (DP-09): `data.plans` imports only `core.types` from the core, and
 `data.plan` is the only data module that imports `core.prospective` (CORE_EXTRA); no data
-module imports `core.scenario`."""
+module imports `core.scenario`.
+
+Persistent storage spec A1 (docs/STORAGE.md): `core`, `evalcore` and `data` never import
+`storage`, `sources` or `service`; `storage` imports the standard library, SQLAlchemy, Alembic
+and psycopg only; `sources` imports the standard library, httpx and `data.steps` only; neither
+imports the other or the service."""
 from __future__ import annotations
 
 import ast
@@ -35,10 +40,7 @@ LAYER = {"contracts": 0, "manifest": 1, "counts": 1, "featurekit": 1, "qc": 1,
          "assemble": 3, "conformance": 3, "specs": 4, "plans": 4,
          **{f"adapters.build{m}": 4 for m in ("", ".drafts", ".validate", ".preview", ".publish",
                                               ".discover")},
-         "export": 5, "store": 6, "pipeline": 6, "plan": 6, "stepdiscovery": 4,
-         # the n8n connector (docs/EVAL_CORE.md); it uses evalcore, not the recoverability core
-         "n8n": 1, "n8n.mapping": 1, "n8n.trajectory": 1, "n8n.encode": 1, "n8n.fetch": 1,
-         "n8n.build": 3, "n8n.runs": 3, "n8n.discover": 4, "n8n.export": 5, "n8n.__main__": 6}
+         "export": 5, "store": 6, "pipeline": 6, "plan": 6, "stepdiscovery": 4}
 CORE_ALLOWED = {"core.types", "core.rng"}
 CORE_EXTRA = {"pipeline": {"core.planner"}, "export": {"core"},
               "plan": {"core", "core.prospective"}}
@@ -46,8 +48,14 @@ CORE_EXTRA = {"pipeline": {"core.planner"}, "export": {"core"},
 LAZY_UPWARD = {("manifest", "adapters")}
 
 SERVICE_LAYER = {"models": 0, "config": 0, "errors": 0, "convert": 1, "registry": 1,
-                 "runner": 2, "jobs": 2, "app": 3, "openapi": 4, "__main__": 4}
+                 "secrets": 1, "runner": 2, "jobs": 2, "snapshots": 2, "pulls": 2, "janitor": 2,
+                 "runtime": 3, "app": 3, "openapi": 4, "tools": 4, "__main__": 4}
 WEB = ("service", "fastapi", "pydantic", "starlette", "uvicorn", "multipart", "httpx")
+PACKAGES = ("core", "evalcore", "data", "storage", "sources", "service")
+# Persistent storage spec section 3: what each acquisition package may import besides the
+# standard library and itself.
+ACQUISITION_ALLOWED = {"storage": ("sqlalchemy", "alembic", "psycopg"),
+                       "sources": ("httpx", "data.steps")}
 
 
 def _imports(path: str, package: str) -> list[tuple[str, bool]]:
@@ -64,7 +72,7 @@ def _imports(path: str, package: str) -> list[tuple[str, bool]]:
                 base = base[:len(base) - node.level + 1]
                 mod = ".".join(base + ([node.module] if node.module else []))
                 names = [mod] if node.module else [f"{mod}.{a.name}" for a in node.names]
-            elif node.module in ("core", "data", "service"):      # from core import planner
+            elif node.module in PACKAGES:                  # from core import planner
                 names = [f"{node.module}.{a.name}" for a in node.names]
             else:
                 names = [node.module or ""]
@@ -239,3 +247,38 @@ def test_service_uses_only_public_core_and_data_names():
                     and node.attr != "__version__"):
                 bad.append((rel, f"{node.value.id}.{node.attr}"))
     assert bad == []
+
+
+def _allowed(name: str, prefixes: tuple[str, ...]) -> bool:
+    return any(name == p or name.startswith(p + ".") for p in prefixes)
+
+
+def test_a1_storage_and_sources_stay_apart():
+    """Persistent storage spec A1: core, evalcore and data import neither storage, sources nor
+    the service; storage and sources import only the standard library, themselves and their
+    allowed libraries, so never each other, the service, the core or the rest of data."""
+    bad = [(rel, name) for pkg in ("core", "evalcore", "data") for path, rel, package in
+           _modules(pkg) for name, _ in _imports(path, package)
+           if name.split(".")[0] in ("storage", "sources", "service")]
+    for pkg, allowed in ACQUISITION_ALLOWED.items():
+        for path, rel, package in _modules(pkg):
+            for name, _ in _imports(path, package):
+                root = name.split(".")[0]
+                if root in sys.stdlib_module_names or root == "__future__":
+                    continue
+                if not _allowed(name, (pkg, *allowed)):
+                    bad.append((rel, name))
+    assert bad == []
+
+
+def test_a1_the_walk_sees_every_package():
+    """The rules above are not vacuous: every package has modules, and the walk resolves
+    `from sources import x` and relative imports to absolute names."""
+    assert all(list(_modules(pkg)) for pkg in PACKAGES)
+    found = {name for path, _, package in _modules("sources") for name, _ in
+             _imports(path, package)}
+    assert "data.steps" in found and "sources.base" in found
+    service = {name for path, _, package in _modules("service") for name, _ in
+               _imports(path, package)}
+    assert any(n.startswith("storage") for n in service)
+    assert any(n.startswith("sources") for n in service)

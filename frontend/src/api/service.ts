@@ -34,6 +34,7 @@ import type {
   SelectAllStrong,
   SelectKeys,
   SelectTopN,
+  Snapshot,
   SpecPreview,
   StageInfo,
   StoredAdapterInfo,
@@ -110,6 +111,8 @@ export type {
   SelectTopN,
   SettingInfo,
   SkipReason,
+  Snapshot,
+  SnapshotRef,
   SourceLocation,
   SpecInfo,
   SpecPreview,
@@ -245,11 +248,18 @@ export interface PlanningService {
 export interface AnalysisService extends BuilderService, DiscoveryService, PlanningService {
   health(): Promise<Health>;
   listAdapters(): Promise<AdapterInfo[]>;
-  registerDataset(manifestPath: string): Promise<Dataset>;
+  /** Registers a committed snapshot: after a restart, normally a build-cache hit. */
+  registerDataset(snapshotId: string): Promise<Dataset>;
+  /** A snapshot of the files, committed and registered in one call. */
   uploadDataset(files: UploadFile[], onProgress?: OnProgress): Promise<Dataset>;
   listDatasets(): Promise<Dataset[]>;
   getDataset(id: string): Promise<Dataset>;
+  /** Removes the registration and its runs; the snapshot stays (deleteSnapshot). */
   deleteDataset(id: string): Promise<void>;
+  /** The committed snapshots, newest first: what can be registered. */
+  listSnapshots(): Promise<Snapshot[]>;
+  /** Deletes the stored files; 409 SNAPSHOT_IN_USE while a dataset is built from them. */
+  deleteSnapshot(id: string): Promise<void>;
   previewSpecs(datasetId: string, settings: AnalysisSettings): Promise<SpecPreview>;
   createRun(datasetId: string, settings?: AnalysisSettings): Promise<Run>;
   listRuns(datasetId?: string): Promise<Run[]>;

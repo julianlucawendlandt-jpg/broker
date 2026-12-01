@@ -21,7 +21,7 @@ The service itself: `cd src && uv run python -m service` from the repository roo
 | Route | What it is for |
 |---|---|
 | `/` | The workflows (datasets of `workflow_runs`) and the state of their latest analysis |
-| `/add` | Add a workflow's run folder: upload it, or name its `manifest.toml` on the server |
+| `/add` | Add a workflow's run folder: upload it, open or delete stored workflow data, or connect an n8n workflow and pull its executions (the service needs `SECRETS_KEY` to store the API key) |
 | `/workflows/:id` | The data in workflow terms, the marker picker, the analysis settings, past analyses |
 | `/analyses/:id` | Progress while it runs; then the findings, grouped by outcome |
 | `/guide` | How to read the results, every term in plain words and, from “Detailed” on, exactly |
@@ -59,4 +59,3 @@ Every level shows the same outcomes; nothing is re-decided by the app.
 - Whether runs with a marker fail more or less often, and the failure rates with and without
   it. The verdicts do not carry a direction; these are counts over the test runs.
 - The discovery details from `patterns.json` (score, support, module, split).
-- Importing from n8n directly; today the run folder comes from `python -m data.n8n runs`.

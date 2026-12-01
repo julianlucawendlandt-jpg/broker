@@ -29,7 +29,7 @@ def _start(c, dataset_id, **settings):
 
 
 def _dataset(c, folder):
-    r = c.post(f"{API}/datasets", json={"manifest_path": di.tiny_ribo(folder)})
+    r = sh.register(c, di.tiny_ribo(folder))
     assert r.status_code == 201, r.text
     return r.json()["id"]
 
@@ -41,7 +41,7 @@ def tiny_run(tmp_path_factory):
     root = tmp_path_factory.mktemp("tiny_run")
     out = root / "pipeline"
     pipeline.run(di.tiny_ribo(str(root / "data")), str(out))
-    with sh.client(str(root / "workspace")) as c:
+    with sh.client(str(root / "data_root")) as c:
         created = _start(c, _dataset(c, str(root / "data")))
         finished = sh.wait(c, created["id"])
         yield c, created, finished, export.read(str(out)), out
@@ -130,7 +130,9 @@ def test_rn05_record(tiny_run):
     c, created, _, _, out = tiny_run
     record = c.get(f"{API}/runs/{created['id']}/record").json()
     written = json.loads((out / "run.json").read_text(encoding="utf-8"))
-    assert record == written
+    snapshot = c.get(f"{API}/datasets/{created['dataset']}").json()["snapshot"]
+    assert record.pop("snapshot") == {"id": snapshot["id"], "origin": "UPLOAD"}
+    assert record == written            # the service adds only where its files came from
 
 
 def test_rn06_verdicts(tiny_run):
@@ -163,7 +165,7 @@ def test_rn07_failure(tmp_path, monkeypatch):
         raise RuntimeError("planner broke")
 
     monkeypatch.setattr(planner, "run", broken)
-    with sh.client(str(tmp_path / "workspace")) as c:
+    with sh.client(str(tmp_path / "data_root")) as c:
         run = sh.wait(c, _start(c, _dataset(c, str(tmp_path / "data")))["id"])
         assert run["status"] == "FAILED"
         assert run["error"]["code"] == "INTERNAL" and run["error"]["status"] == 500
@@ -184,7 +186,7 @@ def gated(tmp_path):
         assert gate.wait(60), "gate never opened"
         return runner.run_specs(ds, specs, emit)
 
-    with sh.client(str(tmp_path / "workspace"), job_target=blocked) as c:
+    with sh.client(str(tmp_path / "data_root"), job_target=blocked) as c:
         yield c, _dataset(c, str(tmp_path / "data")), gate
         gate.set()
 
@@ -207,7 +209,7 @@ def test_rn04_results_before_success(gated):
 
 
 def test_rn10_runs_never_overlap(tmp_path):
-    with sh.client(str(tmp_path / "workspace"), max_concurrent_runs=1) as c:
+    with sh.client(str(tmp_path / "data_root"), max_concurrent_runs=1) as c:
         dataset_id = _dataset(c, str(tmp_path / "data"))
         first, second = _start(c, dataset_id), _start(c, dataset_id, seed=1)
         first, second = sh.wait(c, first["id"]), sh.wait(c, second["id"])
@@ -250,7 +252,7 @@ def test_dataset_counts_its_runs(gated):
 
 
 def test_create_run_errors(tmp_path):
-    with sh.client(str(tmp_path / "workspace")) as c:
+    with sh.client(str(tmp_path / "data_root")) as c:
         problem(c.post(f"{API}/runs", json={"dataset": "ds_000000000000"}), 404, "NOT_FOUND")
         dataset_id = _dataset(c, str(tmp_path / "data"))
         r = c.post(f"{API}/runs", json={"dataset": dataset_id,
@@ -264,7 +266,7 @@ def test_create_run_errors(tmp_path):
 
 def test_rn09_process_executor_gives_identical_tables(tiny_run, tmp_path):
     _, _, _, expected, _ = tiny_run
-    with sh.client(str(tmp_path / "workspace"), executor="process") as c:
+    with sh.client(str(tmp_path / "data_root"), executor="process") as c:
         run = sh.wait(c, _start(c, _dataset(c, str(tmp_path / "data")))["id"])
         assert run["status"] == "SUCCEEDED", run["error"]
         assert run["progress"]["tasks_done"] == 18
@@ -275,7 +277,7 @@ def test_rn09_process_executor_gives_identical_tables(tiny_run, tmp_path):
 
 @pytest.mark.slow
 def test_rn08_cancel_with_the_process_executor(tmp_path):
-    with sh.client(str(tmp_path / "workspace"), executor="process",
+    with sh.client(str(tmp_path / "data_root"), executor="process",
                    job_target=sh.sleeping) as c:
         registry = c.app.state.registry
         dataset_id = _dataset(c, str(tmp_path / "data"))
@@ -308,7 +310,7 @@ def test_a_job_that_cannot_start_fails_its_run(tmp_path, monkeypatch):
     def refuse(*args, **kwargs):
         raise OSError("cannot spawn")
 
-    with sh.client(str(tmp_path / "workspace")) as c:
+    with sh.client(str(tmp_path / "data_root")) as c:
         monkeypatch.setattr(c.app.state.jobs.executor, "start", refuse)
         r = c.post(f"{API}/runs", json={"dataset": _dataset(c, str(tmp_path / "data"))})
         assert r.status_code == 202 and r.json()["status"] == "QUEUED"

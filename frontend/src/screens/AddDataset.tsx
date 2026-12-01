@@ -1,111 +1,151 @@
-// /datasets/new (spec 7.3): register a manifest by server path, or upload a folder.
+// /datasets/new (spec 7.3): upload a folder, or register stored data (a committed snapshot)
+// again, which is how datasets come back after a service restart. Stored data is deleted here.
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 
-import type { Dataset, UploadFile } from '../api/service';
-import { MANIFEST } from '../domain/upload';
-import { useRegisterDataset, useUploadDataset } from '../state/hooks';
-import { UploadProgress } from '../ui/feedback';
+import type { ApiError, Dataset, Snapshot, UploadFile } from '../api/service';
+import {
+  useDeleteSnapshot,
+  useRegisterDataset,
+  useSnapshots,
+  useUploadDataset,
+} from '../state/hooks';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { Skeleton, UploadProgress } from '../ui/feedback';
 import { FolderPicker } from '../ui/FolderPicker';
 import { ProblemPanel } from '../ui/ProblemPanel';
 import { Tabs } from '../ui/Tabs';
+import { fmtTime } from './common';
 
-type Mode = 'path' | 'upload';
+type Mode = 'upload' | 'stored';
 
-/** Remembered for the browser session once the server answered 403 LOCAL_PATHS_DISABLED. */
-export const UPLOADS_ONLY_KEY = 'uploadsOnly';
 export { NO_MANIFEST } from '../domain/upload';
-
-function readUploadsOnly(): boolean {
-  try {
-    return sessionStorage.getItem(UPLOADS_ONLY_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function rememberUploadsOnly(): void {
-  try {
-    sessionStorage.setItem(UPLOADS_ONLY_KEY, '1');
-  } catch {
-    // the choice then lasts as long as the page
-  }
-}
 
 export function AddDataset() {
   const navigate = useNavigate();
-  const [uploadsOnly, setUploadsOnly] = useState(readUploadsOnly);
-  const [mode, setMode] = useState<Mode>(uploadsOnly ? 'upload' : 'path');
+  const [mode, setMode] = useState<Mode>('upload');
   const opened = (ds: Dataset) => void navigate(`/datasets/${encodeURIComponent(ds.id)}`);
-
-  function onPathsDisabled() {
-    rememberUploadsOnly();
-    setUploadsOnly(true);
-    setMode('upload');
-  }
 
   return (
     <>
       <h1>Add dataset</h1>
-      {uploadsOnly ? (
-        <p className="note">This server accepts uploads only.</p>
-      ) : (
-        <Tabs
-          label="How to add the dataset"
-          tabs={[
-            { id: 'path', title: 'Server path' },
-            { id: 'upload', title: 'Upload folder' },
-          ]}
-          selected={mode}
-          onSelect={setMode}
-        />
-      )}
-      {mode === 'path' && !uploadsOnly ? (
-        <PathForm onAdded={opened} onPathsDisabled={onPathsDisabled} />
-      ) : (
-        <UploadForm onAdded={opened} />
-      )}
+      <Tabs
+        label="How to add the dataset"
+        tabs={[
+          { id: 'upload', title: 'Upload folder' },
+          { id: 'stored', title: 'Stored data' },
+        ]}
+        selected={mode}
+        onSelect={setMode}
+      />
+      {mode === 'upload' ? <UploadForm onAdded={opened} /> : <StoredData onAdded={opened} />}
     </>
   );
 }
 
-function PathForm({
-  onAdded,
-  onPathsDisabled,
-}: {
-  onAdded: (ds: Dataset) => void;
-  onPathsDisabled: () => void;
-}) {
-  const register = useRegisterDataset();
-  const [path, setPath] = useState('');
+/** What a snapshot is called: its label, else the [dataset] id of its manifest, else its id. */
+function snapshotName(s: Snapshot): string {
+  return s.label ?? s.manifest_dataset ?? s.id;
+}
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    register.mutate(path.trim(), {
-      onSuccess: onAdded,
-      onError: (error) => {
-        if (error.code === 'LOCAL_PATHS_DISABLED') onPathsDisabled();
-      },
-    });
+function StoredData({ onAdded }: { onAdded: (ds: Dataset) => void }) {
+  const snapshots = useSnapshots();
+  const register = useRegisterDataset();
+  const remove = useDeleteSnapshot();
+  const [deleting, setDeleting] = useState<Snapshot | null>(null);
+  const [failure, setFailure] = useState<ApiError | null>(null);
+
+  function registerOne(s: Snapshot) {
+    setFailure(null);
+    register.mutate(s.id, { onSuccess: onAdded, onError: setFailure });
   }
 
+  function confirmDelete(s: Snapshot) {
+    setDeleting(null);
+    setFailure(null);
+    remove.mutate(s.id, { onError: setFailure });
+  }
+
+  const busy = register.isPending || remove.isPending;
   return (
-    <form className="section" onSubmit={submit}>
-      <div className="field">
-        <label htmlFor="manifest-path">Absolute path of {MANIFEST} on the server</label>
-        <input
-          id="manifest-path"
-          type="text"
-          value={path}
-          placeholder={`/data/my_dataset/${MANIFEST}`}
-          onChange={(e) => setPath(e.target.value)}
+    <section className="section">
+      {failure ? <ProblemPanel error={failure} /> : null}
+      {snapshots.isPending ? (
+        <Skeleton height="1.5rem" lines={2} />
+      ) : snapshots.isError ? (
+        <ProblemPanel error={snapshots.error} />
+      ) : snapshots.data.length === 0 ? (
+        <p className="muted">No stored data yet: upload a folder first.</p>
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Adapter</th>
+                <th>Origin</th>
+                <th className="num">Files</th>
+                <th>Stored</th>
+                <th>
+                  <span className="visually-hidden">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {snapshots.data.map((s) => (
+                <tr key={s.id}>
+                  <td>
+                    {snapshotName(s)} <code className="muted">{s.id}</code>
+                  </td>
+                  <td>{s.manifest_adapter ?? '—'}</td>
+                  <td>{s.origin}</td>
+                  <td className="num">{s.n_files}</td>
+                  <td>{fmtTime(s.committed_at)}</td>
+                  <td>
+                    <div className="row">
+                      <button
+                        type="button"
+                        className="primary"
+                        aria-label={`Register ${snapshotName(s)}`}
+                        disabled={busy}
+                        onClick={() => registerOne(s)}
+                      >
+                        Register
+                      </button>
+                      <button
+                        type="button"
+                        className="danger"
+                        aria-label={`Delete ${snapshotName(s)}`}
+                        disabled={busy}
+                        onClick={() => setDeleting(s)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {deleting ? (
+        <ConfirmDialog
+          title="Delete stored data"
+          body={
+            <p>
+              Delete the files of <strong>{snapshotName(deleting)}</strong> ({deleting.id})? This
+              cannot be undone. Data a registered dataset is built from cannot be deleted: delete
+              the dataset first.
+            </p>
+          }
+          confirmLabel="Delete"
+          danger
+          onConfirm={() => confirmDelete(deleting)}
+          onCancel={() => setDeleting(null)}
         />
-      </div>
-      <button type="submit" className="primary" disabled={path.trim() === '' || register.isPending}>
-        {register.isPending ? 'Registering…' : 'Register'}
-      </button>
-      {register.isError ? <ProblemPanel error={register.error} /> : null}
-    </form>
+      ) : null}
+    </section>
   );
 }
 

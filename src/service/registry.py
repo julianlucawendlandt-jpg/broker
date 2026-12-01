@@ -1,10 +1,14 @@
-"""Layer 1: the in-memory datasets and runs, and each run's event log.
+"""Layer 1: the in-memory datasets and runs, each run's event log, and the event logs of the
+pulls this process started.
 
 One lock guards every map and every entry. Entries are mutable and are changed only under
-`Registry.lock`; DTOs handed out are deep copies.
+`Registry.lock`; DTOs handed out are deep copies. Snapshots, sources and pulls themselves live
+in the database (storage); the registry knows which snapshots its datasets and registrations in
+progress use, so a snapshot in use cannot be deleted.
 """
 from __future__ import annotations
 
+import collections
 import secrets
 import threading
 from collections.abc import Mapping
@@ -31,8 +35,9 @@ class Event(NamedTuple):
 
 
 class EventLog:
-    """A run's events in order. Every event is appended here before any client sees it, so a
-    client that reconnects with Last-Event-ID misses nothing. Closed after the terminal status."""
+    """The events of a run, a builder job or a pull, in order. Every event is appended here
+    before any client sees it, so a client that reconnects with Last-Event-ID misses nothing.
+    Closed after the terminal status."""
 
     def __init__(self) -> None:
         self._events: list[Event] = []
@@ -68,7 +73,8 @@ class DatasetEntry:
     manifest: Manifest
     build: BuildResult
     build_hit: bool
-    workspace: str | None = None        # the upload folder, deleted with the dataset
+    snapshot_id: str                    # the COMMITTED snapshot it was built from
+    label: str | None = None
 
 
 @dataclass
@@ -99,7 +105,11 @@ class Registry:
         self._datasets: dict[str, DatasetEntry] = {}
         self._runs: dict[str, RunEntry] = {}
         self._jobs: dict[str, JobEntry] = {}
+        self._pull_logs: dict[str, EventLog] = {}
         self._issued: set[str] = set()
+        # The snapshot ids with a registration in progress, each with how many: two
+        # registrations of one snapshot may overlap.
+        self.registering: collections.Counter[str] = collections.Counter()
 
     def new_id(self, prefix: str) -> str:
         """prefix + 12 random hex characters, never issued before by this registry."""
@@ -141,7 +151,8 @@ class Registry:
             return [self._dataset_view(e) for e in self._datasets.values()]
 
     def remove_dataset(self, id: str) -> DatasetEntry:
-        """Remove a dataset and its runs; Conflict if one of them is QUEUED or RUNNING."""
+        """Remove a dataset and its runs (its snapshot stays); Conflict if one of the runs is
+        QUEUED or RUNNING."""
         with self.lock:
             entry = self.get_dataset(id)
             active = [r.dto.id for r in self._runs.values()
@@ -151,6 +162,32 @@ class Registry:
             self.remove_runs_of(id)
             del self._datasets[id]
             return entry
+
+    # --- Snapshots in use -----------------------------------------------------------------------
+
+    def snapshot_user(self, snapshot_id: str) -> str | None:
+        """What uses the snapshot in this process: "dataset <id>" for a registered dataset,
+        "a registration in progress", or None."""
+        with self.lock:
+            used = next((e.dto.id for e in self._datasets.values()
+                         if e.snapshot_id == snapshot_id), None)
+            if used is not None:
+                return f"dataset {used}"
+            return "a registration in progress" if snapshot_id in self.registering else None
+
+    def begin_registration(self, snapshot_id: str) -> None:
+        with self.lock:
+            self.registering[snapshot_id] += 1
+
+    def end_registration(self, snapshot_id: str) -> None:
+        with self.lock:
+            self.registering[snapshot_id] -= 1
+            if self.registering[snapshot_id] <= 0:
+                del self.registering[snapshot_id]
+
+    def snapshot_in_use(self, snapshot_id: str) -> bool:
+        """A registered dataset or a registration in progress uses the snapshot."""
+        return self.snapshot_user(snapshot_id) is not None
 
     # --- Runs ----------------------------------------------------------------------------------
 
@@ -203,6 +240,19 @@ class Registry:
         with self.lock:
             return next((j for j in self._jobs.values()
                          if j.draft == draft and j.status not in m.TERMINAL), None)
+
+    # --- Pull event logs -----------------------------------------------------------------------
+
+    def open_pull_log(self, pull_id: str) -> EventLog:
+        """A new event log for a pull queued now."""
+        with self.lock:
+            log = self._pull_logs[pull_id] = EventLog()
+            return log
+
+    def pull_log(self, pull_id: str) -> EventLog | None:
+        """The pull's event log, or None for a pull this process did not queue."""
+        with self.lock:
+            return self._pull_logs.get(pull_id)
 
     def datasets_using(self, adapter: str, version: str) -> list[str]:
         """The ids of the registered datasets built with (adapter, version)."""

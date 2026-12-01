@@ -7,10 +7,9 @@ infinity nor NaN); `null` means absent.
 """
 from __future__ import annotations
 
-import os
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, field_validator
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 
 Real = FiniteFloat | Literal["Infinity", "-Infinity", "NaN"]
 Json = Any
@@ -20,7 +19,7 @@ TERMINAL: tuple[str, ...] = ("SUCCEEDED", "FAILED", "CANCELLED")
 ErrorCode = Literal[
     "MANIFEST_INVALID", "READER_ERROR", "CONTRACT_VIOLATION", "UNKNOWN_ADAPTER",
     "INVALID_DATASET", "INVALID_SPEC", "REQUEST_INVALID", "UPLOAD_INVALID", "UPLOAD_TOO_LARGE",
-    "NOT_FOUND", "RUN_NOT_FINISHED", "CONFLICT", "LOCAL_PATHS_DISABLED", "INTERNAL",
+    "NOT_FOUND", "RUN_NOT_FINISHED", "CONFLICT", "INTERNAL",
     # the adapter builder (docs/ADAPTER_BUILDER_SPEC_CHANGES.md)
     "SPEC_INVALID", "STARLARK_SYNTAX", "STARLARK_LOAD_FORBIDDEN", "STARLARK_RUNTIME",
     "STARLARK_TYPE", "STARLARK_CONTRACT", "LIMIT_EXCEEDED", "WORKER_FAILED", "ADAPTER_EXISTS",
@@ -32,7 +31,12 @@ ErrorCode = Literal[
     "PAYLOAD_TOO_LARGE", "DISCOVERY_MODULE_CONTRACT_VIOLATION", "DISCOVERY_MODULE_FAILED",
     "DISCOVERY_BUDGET_EXCEEDED",
     # experiment planning (docs/PLANNING_SPEC_CHANGES.md)
-    "PLAN_INVALID"]
+    "PLAN_INVALID",
+    # snapshots, sources and pulls (docs/STORAGE.md)
+    "SNAPSHOT_NOT_COMMITTED", "SNAPSHOT_IN_USE", "PULL_ACTIVE", "LINEAGE_CHANGED",
+    "SECRETS_UNAVAILABLE", "BLOB_CORRUPTED", "BLOB_MISSING", "EGRESS_REFUSED", "PULL_TIMEOUT",
+    "PULL_LIMIT", "PULL_TOO_LARGE", "PULL_FORMAT", "UPSTREAM_ERROR", "INTERRUPTED",
+    "COMMIT_INTERRUPTED", "EXPIRED"]
 JobStatus = RunStatus
 
 # The core's codes (core.verdict, core.planner), as named schemas: a generated client gets one
@@ -135,22 +139,141 @@ class Warning(Model):
     code: Literal["FEATURE_CONSTANT_WITHIN_UNITS", "FEATURE_EQUALS_BASELINE", "LOW_SUPPORT",
                   "SINGLETON_GROUPS", "LARGE_DESIGN", "FIXTURE_TOO_SMALL",
                   "ADAPTER_VERSION_NOT_PINNED", "LEARNED_FEATURE_SPARSE",
-                  "FIXTURE_ALL_DROPPED"]
+                  "FIXTURE_ALL_DROPPED", "UNDECLARED_FILES"]
     message: str
     feature: str | None
+
+
+# --- Snapshots, sources and pulls (docs/STORAGE.md) ---------------------------------------------
+
+Label = Annotated[str, Field(min_length=1, max_length=200)]
+Secret = Annotated[str, Field(min_length=1)]
+SnapshotStatus = Literal["PENDING", "COMMITTING", "COMMITTED", "FAILED"]
+SnapshotOrigin = Literal["UPLOAD", "PULL"]
+PullStatus = Literal["QUEUED", "RUNNING", "SUCCEEDED", "FAILED"]
+
+
+class CreateSnapshot(Model):
+    label: Label | None = None
+
+
+class SourceRef(Model):
+    id: str
+    name: str
+
+
+class SnapshotRef(Model):
+    id: str
+    origin: SnapshotOrigin
+    label: str | None
+
+
+class Snapshot(Model):
+    """An immutable set of files once COMMITTED. While PENDING, `n_files` and `total_bytes`
+    count the staged files; `error` holds why the last commit failed."""
+    id: str
+    status: SnapshotStatus
+    origin: SnapshotOrigin
+    label: str | None
+    source: SourceRef | None             # pulls only; null once the source is deleted
+    pull_id: str | None
+    parent_id: str | None
+    manifest_dataset: str | None         # [dataset] id, once committed
+    manifest_adapter: str | None
+    n_files: int
+    total_bytes: int
+    created_at: str
+    committed_at: str | None
+    expires_at: str | None
+    error: Problem | None
+    warnings: list[Warning]              # UNDECLARED_FILES
+
+
+class SnapshotFile(Model):
+    relpath: str
+    size: int
+    digest: str | None                   # null while PENDING
+    declared: bool | None                # named by the manifest; null while PENDING
+
+
+class SnapshotId(Model):
+    snapshot_id: str                     # a COMMITTED snapshot
+
+
+class CreateSource(Model):
+    """`secret` is write-only: responses carry `has_secret` only."""
+    name: Label
+    connector: str
+    config: dict[str, Json]
+    secret: Secret = _optional()
+    manifest_template: str = _optional()       # default: the connector's template
+
+
+class PatchSource(Model):
+    """Any of the create fields; `"secret": null` removes the secret."""
+    name: Label = _optional()
+    connector: str = _optional()
+    config: dict[str, Json] = _optional()
+    secret: Secret | None = _optional()
+    manifest_template: str = _optional()
+
+
+class Source(Model):
+    id: str
+    name: str
+    connector: str
+    config: dict[str, Json]
+    has_secret: bool
+    manifest_template: str
+    acquisition_hash: str
+    created_at: str
+    updated_at: str
+
+
+class StartPull(Model):
+    new_lineage: bool = False            # start without a parent (section 9.3 of STORAGE.md)
+
+
+class Pull(Model):
+    id: str
+    source_id: str
+    status: PullStatus
+    new_lineage: bool
+    parent_snapshot_id: str | None
+    snapshot_id: str | None              # the parent when `unchanged`
+    unchanged: bool | None
+    stats: dict[str, int] | None
+    error: Problem | None
+    created_at: str
+    started_at: str | None
+    finished_at: str | None
+
+
+class EventPullStatus(Model):
+    """`pull.status`: on every status change of a pull."""
+    status: PullStatus
+
+
+class EventPullProgress(Model):
+    """`pull.progress`: what the connector is doing, with its counts so far."""
+    message: str
+    counts: dict[str, int]
+
+
+class EventPullError(Problem):
+    """`pull.error`: the pull's Problem, sent before `pull.status` FAILED."""
+
+
+PULL_EVENTS: dict[str, type[Model]] = {"pull.status": EventPullStatus,
+                                       "pull.progress": EventPullProgress,
+                                       "pull.error": EventPullError}
 
 
 # --- Datasets ----------------------------------------------------------------------------------
 
 class RegisterDataset(Model):
-    manifest_path: str                   # absolute path on the server's machine
-
-    @field_validator("manifest_path")
-    @classmethod
-    def _absolute(cls, value: str) -> str:
-        if not os.path.isabs(value):
-            raise ValueError("manifest_path must be an absolute path")
-        return value
+    snapshot_id: str                     # a COMMITTED snapshot
+    label: Label | None = None
 
 
 class ReplicateInfo(Model):
@@ -197,8 +320,8 @@ class Dataset(Model):
     id: str
     dataset_id: str
     adapter: AdapterRef
-    source: Literal["PATH", "UPLOAD"]
-    manifest_path: str
+    snapshot: SnapshotRef                # the files it was built from
+    label: str | None
     fingerprint: str
     dataset_hash: str
     n_units: int

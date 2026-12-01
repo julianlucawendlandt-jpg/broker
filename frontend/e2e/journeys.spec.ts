@@ -7,11 +7,11 @@ import {
   API,
   deleteAllDatasets,
   idInUrl,
-  manifestOf,
-  registerByPath,
+  registerFolder,
   requireService,
   TINY_RIBO,
   TINY_RIBO_RNA,
+  uploadFolder,
 } from './support';
 
 test.beforeEach(async ({ request }) => {
@@ -32,8 +32,8 @@ async function startDefaultRun(page: Page): Promise<string> {
   return idInUrl(page, '/runs/');
 }
 
-test('E2E-01 path, detail, run, verdicts equal to the API', async ({ page, request }) => {
-  await registerByPath(page, manifestOf(TINY_RIBO));
+test('E2E-01 upload, detail, run, verdicts equal to the API', async ({ page, request }) => {
+  await uploadFolder(page, TINY_RIBO);
   await page.waitForURL(/\/datasets\/ds_/);
   await expect(page.getByText(/Units kept:\s*2 of 6/)).toBeVisible();
 
@@ -60,7 +60,7 @@ test('E2E-02 the downloaded verdicts TSV is the API one, byte for byte', async (
   page,
   request,
 }) => {
-  await registerByPath(page, manifestOf(TINY_RIBO));
+  await uploadFolder(page, TINY_RIBO);
   await page.waitForURL(/\/datasets\/ds_/);
   const runId = await startDefaultRun(page);
   await expect(page.getByRole('article')).toHaveCount(2);
@@ -76,35 +76,30 @@ test('E2E-02 the downloaded verdicts TSV is the API one, byte for byte', async (
   expect(saved.equals(direct)).toBe(true);
 });
 
-test('E2E-03 an uploaded folder has the fingerprint of the same folder by path', async ({
+test('E2E-03 an uploaded folder has the fingerprint of the same files staged one by one', async ({
   page,
   request,
 }) => {
-  const byPath = (await (
-    await request.post(`${API}/datasets`, { data: { manifest_path: manifestOf(TINY_RIBO) } })
-  ).json()) as { fingerprint: string };
+  const staged = await registerFolder(request, TINY_RIBO);
 
-  await page.goto('/datasets/new');
-  await page.getByRole('tab', { name: 'Upload folder' }).click();
-  await page.getByLabel('Dataset folder').setInputFiles(TINY_RIBO);
-  await page.getByRole('button', { name: 'Upload' }).click();
+  await uploadFolder(page, TINY_RIBO);
   await page.waitForURL(/\/datasets\/ds_/);
-  await expect(page.locator(`code[title="${byPath.fingerprint}"]`)).toBeVisible();
+  await expect(page.locator(`code[title="${staged.fingerprint}"]`)).toBeVisible();
   await expect(page.getByText('UPLOAD', { exact: true })).toBeVisible();
 });
 
 test('E2E-04 an invalid manifest names the unknown adapter', async ({ page }) => {
-  await registerByPath(page, manifestOf(TINY_RIBO_RNA));
+  await uploadFolder(page, TINY_RIBO_RNA);
   const panel = page.getByRole('alert');
   await expect(panel).toContainText('rna');
-  await expect(page.getByLabel(/Absolute path/)).toHaveValue(manifestOf(TINY_RIBO_RNA));
+  expect(new URL(page.url()).pathname).toBe('/datasets/new');
 });
 
 // Mid-run only with a service whose runs take time (process executor, slowed job). With the
 // inline executor the run may already be finished at the reload; the state after the reload
 // must then still come from the server.
 test('E2E-05 a reload on the run page continues from the server state', async ({ page }) => {
-  await registerByPath(page, manifestOf(TINY_RIBO));
+  await uploadFolder(page, TINY_RIBO);
   await page.waitForURL(/\/datasets\/ds_/);
   const runId = await startDefaultRun(page);
   await page.reload();

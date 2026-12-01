@@ -224,7 +224,8 @@ Entries are in three groups:
 - `build.json` holds `qc` (drops as \[unit, reason\], reads as \[replicate, channel, five
   counts\], depth) and `adapter` \[name, version\].
 - Files are written to a temporary name and then renamed, so an interrupted save leaves no
-  half-written file under the final name.
+  half-written file under the final name. The temporary name is unique per write (DS-23), so
+  two builds saving the same key at once never share it.
 - `load` returns None on any error, including an adapter that is no longer registered.
 
 ### DS-13 Contract details
@@ -431,8 +432,8 @@ the recoverability core through the regular build, using the core's SC-47 option
   `delta_star = 0.5` (log-odds of failure). Drops `OTHER_VERSION` and `USED_FOR_DISCOVERY`.
   The catalog is derived from the hypothesis names (it lists none for a container that only
   answers `in`, since the hypotheses depend on the runs).
-- **`steps.py`** (layer 1): runs of steps -> aligned strands, moved from `n8n/encode.py` (which
-  now wraps it); the step name is the strand `step`, and `text_class` lives here.
+- **`steps.py`** (layer 1): runs of steps -> aligned strands, moved from `n8n/encode.py`; the
+  step name is the strand `step`, and `text_class` lives here.
 - **`stepdiscovery.py`** (layer 4, `python -m data.stepdiscovery`): splits the cases, runs the
   discovery modules on the discovery share's runs and writes the patterns file (format
   `workflow-patterns/1`: the patterns' artifacts, the strands they use as encoded, the
@@ -444,8 +445,33 @@ the recoverability core through the regular build, using the core's SC-47 option
   layer below the builder can run a module.
 - **`n8n/runs.py`, `python -m data.n8n runs`:** a snapshot as run records (case input as the
   attributes, trajectories as steps without n8n's field wrapping), patterns from
-  `stepdiscovery`, and a manifest for `python -m data.pipeline`.
+  `stepdiscovery`, and a manifest for `python -m data.pipeline`. Removed with `data/n8n`
+  (DS-23): the service's n8n source writes the run records now.
 - **Tests.** `test/test_data_workflow.py`; the adapter joins the conformance checks (DA-05).
+
+### DS-23 Persistent storage (persistent storage spec)
+
+*Persistent data storage and snapshots* moves getting data in out of this module: uploads and
+pulls produce snapshots in the new packages `storage` and `sources`, and the service builds a
+dataset from a copy of a committed snapshot. docs/STORAGE.md describes them. What it changes
+here:
+
+- **`manifest.file_paths(raw)`** (new): the path of every declared file, as written, in
+  declaration order (the annotations, then each replicate's files). The service uses it to
+  refuse a manifest that declares a file outside its snapshot before loading it.
+- **`store._write_atomic`** writes through a temporary file of its own (`tempfile.mkstemp` in
+  the target folder, removed on failure) instead of the fixed `<path>.tmp`. Two builds of one
+  cache key no longer write the same temporary file.
+- **`data/n8n` is deleted.** Pulling moves to `sources/n8n.py` (generic parts to
+  `sources/http.py`, `sources/redact.py` and `sources/records.py`); building evalcore input and
+  exporting its results move to modules that are not written yet (docs/EVAL_CORE.md). Its
+  layers leave `test_data_boundary.py`. `data.steps` is the one data module `sources` may
+  import (`MAX_TEXT`).
+- **Import rules (A1).** `core`, `evalcore` and `data` never import `storage`, `sources` or
+  `service` (`test_data_boundary.py`).
+- **Tests.** `test/test_data_workflow.py` builds its n8n runs with `sources.n8n`;
+  `test/test_data_n8n.py` and `test/test_data_n8n_steps.py` are deleted, their extraction and
+  run records covered by the parity tests N1 to N4 (`test/test_sources_n8n.py`).
 
 ---
 

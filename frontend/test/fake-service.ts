@@ -25,6 +25,7 @@ import {
   type Run,
   type RunDetail,
   type RunEvent,
+  type Snapshot,
   type Subscription,
   type TableInfo,
   type TableName,
@@ -93,6 +94,8 @@ export class FakeAnalysisService implements AnalysisService {
   /** Every port call (except the synchronous ones), in order. */
   readonly calls: { method: Method; args: unknown[] }[] = [];
   private readonly datasets = new Map<string, Dataset>();
+  /** Committed snapshots, oldest first; a registered dataset's snapshot is always here. */
+  private readonly snapshots = new Map<string, Snapshot>();
   private readonly runs = new Map<string, Run>();
   private readonly logs = new Map<string, RunEvent[]>(); // events sent so far
   private readonly pending = new Map<string, RunEvent[]>(); // events still to come
@@ -126,14 +129,14 @@ export class FakeAnalysisService implements AnalysisService {
   /** These datasets registered, no runs. */
   static withDatasets(...datasets: Dataset[]): FakeAnalysisService {
     const fake = new FakeAnalysisService();
-    for (const ds of datasets) fake.datasets.set(ds.id, copy(ds));
+    for (const ds of datasets) fake.keepDataset(ds);
     return fake;
   }
 
   /** TinyRibo registered, with its succeeded run (fixture ids). */
   static tinyRibo(): FakeAnalysisService {
     const fake = new FakeAnalysisService();
-    fake.datasets.set(tiny.dataset.id, copy(tiny.dataset));
+    fake.keepDataset(tiny.dataset);
     const run = copy(tiny.runFinished);
     fake.runs.set(run.id, run);
     fake.logs.set(run.id, copy(tiny.events));
@@ -289,16 +292,16 @@ export class FakeAnalysisService implements AnalysisService {
     return copy([...tiny.adapters, ...latest].sort((a, b) => a.name.localeCompare(b.name)));
   }
 
-  async registerDataset(manifestPath: string) {
-    this.enter('registerDataset', manifestPath);
-    return this.addDataset('PATH', manifestPath);
+  async registerDataset(snapshotId: string) {
+    this.enter('registerDataset', snapshotId);
+    return this.addDataset(this.snapshot(snapshotId));
   }
 
   async uploadDataset(files: UploadFile[], onProgress?: OnProgress) {
     this.enter('uploadDataset', files);
     receive(files, onProgress);
-    const id = this.newId('ds_');
-    return this.addDataset('UPLOAD', `/workspace/uploads/${id}/manifest.toml`, id);
+    const id = this.newId('ds_'); // first: the new dataset's id is the next one, as for a register
+    return this.addDataset(this.addSnapshot(this.newId('snap_')), id);
   }
 
   async listDatasets() {
@@ -321,6 +324,22 @@ export class FakeAnalysisService implements AnalysisService {
     }
     for (const r of runs) this.runs.delete(r.id);
     this.datasets.delete(id);
+  }
+
+  /** Newest first. */
+  async listSnapshots() {
+    this.enter('listSnapshots');
+    return copy([...this.snapshots.values()].reverse());
+  }
+
+  async deleteSnapshot(id: string) {
+    this.enter('deleteSnapshot', id);
+    this.snapshot(id);
+    const user = [...this.datasets.values()].find((d) => d.snapshot.id === id);
+    if (user !== undefined) {
+      throw problem(409, 'SNAPSHOT_IN_USE', `snapshot '${id}' is used by dataset ${user.id}`);
+    }
+    this.snapshots.delete(id);
   }
 
   async previewSpecs(datasetId: string, settings: AnalysisSettings) {
@@ -737,20 +756,57 @@ export class FakeAnalysisService implements AnalysisService {
     }
   }
 
-  private newId(prefix: 'ds_' | 'run_' | 'draft_' | 'job_'): string {
+  private newId(prefix: 'ds_' | 'run_' | 'draft_' | 'job_' | 'snap_'): string {
     this.serial += 1;
     return `${prefix}${String(this.serial).padStart(12, '0')}`;
   }
 
-  private addDataset(source: Dataset['source'], manifestPath: string, id = this.newId('ds_')) {
+  /** A TinyRibo dataset built from `snap`. */
+  private addDataset(snap: Snapshot, id = this.newId('ds_')) {
     const ds: Dataset = {
       ...copy(tiny.dataset),
       id,
-      source,
-      manifest_path: manifestPath,
+      snapshot: { id: snap.id, origin: snap.origin, label: snap.label },
+      label: snap.label,
     };
     this.datasets.set(id, ds);
     return this.view(ds);
+  }
+
+  /** The dataset registered, with its snapshot committed. */
+  private keepDataset(ds: Dataset): void {
+    this.datasets.set(ds.id, copy(ds));
+    if (!this.snapshots.has(ds.snapshot.id)) this.addSnapshot(ds.snapshot.id, ds.snapshot.label);
+  }
+
+  /** A committed snapshot of the TinyRibo files. */
+  private addSnapshot(id: string, label: string | null = null): Snapshot {
+    const snap: Snapshot = {
+      id,
+      status: 'COMMITTED',
+      origin: 'UPLOAD',
+      label,
+      source: null,
+      pull_id: null,
+      parent_id: null,
+      manifest_dataset: tiny.dataset.dataset_id,
+      manifest_adapter: tiny.dataset.adapter.name,
+      n_files: 7,
+      total_bytes: 1612,
+      created_at: tiny.dataset.created_at,
+      committed_at: tiny.dataset.created_at,
+      expires_at: null,
+      error: null,
+      warnings: [],
+    };
+    this.snapshots.set(id, snap);
+    return snap;
+  }
+
+  private snapshot(id: string): Snapshot {
+    const snap = this.snapshots.get(id);
+    if (snap === undefined) throw problem(404, 'NOT_FOUND', `no snapshot '${id}'`);
+    return snap;
   }
 
   /** The dataset as the API returns it: with its current run count and latest run. */

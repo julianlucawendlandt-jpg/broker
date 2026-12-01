@@ -1,5 +1,5 @@
 // What every end-to-end test needs: the service's API, the test inputs, and cleanup.
-import { copyFile, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,10 +25,12 @@ export async function requireService(request: APIRequestContext): Promise<void> 
   }
 }
 
-/** Delete every dataset the tests registered (each test starts from an empty registry). */
+/** Delete every dataset, then every snapshot (each test starts from empty storage). */
 export async function deleteAllDatasets(request: APIRequestContext): Promise<void> {
   const list = (await (await request.get(`${API}/datasets`)).json()) as { id: string }[];
   for (const ds of list) await request.delete(`${API}/datasets/${ds.id}`);
+  const snapshots = (await (await request.get(`${API}/snapshots`)).json()) as { id: string }[];
+  for (const s of snapshots) await request.delete(`${API}/snapshots/${s.id}`);
 }
 
 /** The id in the page's URL after `prefix` (e.g. "/datasets/"). */
@@ -38,11 +40,35 @@ export function idInUrl(page: Page, prefix: string): string {
   return decodeURIComponent(pathname.slice(prefix.length).split('/')[0] ?? '');
 }
 
-/** Register a manifest through the app's path tab. */
-export async function registerByPath(page: Page, manifest: string): Promise<void> {
+/** Upload a dataset folder (no subfolders) through the app's Upload folder tab. */
+export async function uploadFolder(page: Page, folder: string): Promise<void> {
   await page.goto('/datasets/new');
-  await page.getByLabel(/Absolute path/).fill(manifest);
-  await page.getByRole('button', { name: 'Register' }).click();
+  await page.getByLabel('Dataset folder').setInputFiles(folder);
+  await page.getByRole('button', { name: 'Upload' }).click();
+}
+
+/**
+ * Register a dataset folder (no subfolders) through the API: a snapshot staged one PUT per
+ * file, committed, then registered.
+ */
+export async function registerFolder(
+  request: APIRequestContext,
+  folder: string,
+): Promise<{ id: string; fingerprint: string }> {
+  const created = await request.post(`${API}/snapshots`);
+  expect(created.status()).toBe(201);
+  const { id } = (await created.json()) as { id: string };
+  for (const name of (await readdir(folder)).sort()) {
+    const put = await request.put(`${API}/snapshots/${id}/files/${encodeURIComponent(name)}`, {
+      headers: { 'Content-Type': 'application/octet-stream' },
+      data: await readFile(path.join(folder, name)),
+    });
+    expect(put.status()).toBe(200);
+  }
+  expect((await request.post(`${API}/snapshots/${id}/commit`)).status()).toBe(200);
+  const registered = await request.post(`${API}/datasets`, { data: { snapshot_id: id } });
+  expect(registered.status()).toBe(201);
+  return (await registered.json()) as { id: string; fingerprint: string };
 }
 
 /** Delete every dataset, every draft and every published version of the stored adapter. */

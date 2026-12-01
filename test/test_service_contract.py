@@ -71,6 +71,26 @@ ENDPOINTS = {
     # experiment planning (docs/PLANNING_SPEC_CHANGES.md)
     ("get", "/plan-presets"): ("200", "[PresetInfo]"),
     ("post", "/plans"): ("200", "PlanResponse"),
+    # persistent storage and snapshots (docs/STORAGE.md)
+    ("post", "/snapshots"): ("201", "Snapshot"),
+    ("get", "/snapshots"): ("200", "[Snapshot]"),
+    ("get", "/snapshots/{snapshot_id}"): ("200", "Snapshot"),
+    ("delete", "/snapshots/{snapshot_id}"): ("204", None),
+    ("post", "/snapshots/{snapshot_id}/commit"): ("200", "Snapshot"),
+    ("get", "/snapshots/{snapshot_id}/files"): ("200", "[SnapshotFile]"),
+    ("put", "/snapshots/{snapshot_id}/files/{relpath}"): ("200", "SnapshotFile"),
+    ("delete", "/snapshots/{snapshot_id}/files/{relpath}"): ("204", None),
+    ("get", "/snapshots/{snapshot_id}/files/{relpath}"): ("200", "application/octet-stream"),
+    ("post", "/sources"): ("201", "Source"),
+    ("get", "/sources"): ("200", "[Source]"),
+    ("get", "/sources/{source_id}"): ("200", "Source"),
+    ("patch", "/sources/{source_id}"): ("200", "Source"),
+    ("delete", "/sources/{source_id}"): ("204", None),
+    ("post", "/sources/{source_id}/pulls"): ("202", "Pull"),
+    ("get", "/sources/{source_id}/pulls"): ("200", "[Pull]"),
+    ("get", "/pulls/{pull_id}"): ("200", "Pull"),
+    ("get", "/pulls/{pull_id}/events"): ("200", "text/event-stream"),
+    ("put", "/adapter-drafts/{draft_id}/discovery-data/from-snapshot"): ("200", "DraftInfo"),
 }
 REQUEST_BODIES = {("post", "/datasets"): "RegisterDataset",
                   ("post", "/datasets/{dataset_id}/preview"): "AnalysisSettings",
@@ -82,7 +102,21 @@ REQUEST_BODIES = {("post", "/datasets"): "RegisterDataset",
                   ("post", "/adapter-drafts/{draft_id}/discover"): "DiscoveryRequest",
                   ("post", "/adapter-drafts/{draft_id}/discovery/runs/{run_id}/apply"):
                       "ApplyDiscovery",
-                  ("post", "/plans"): "PlanRequestBody"}
+                  ("post", "/plans"): "PlanRequestBody",
+                  ("post", "/sources"): "CreateSource",
+                  ("patch", "/sources/{source_id}"): "PatchSource",
+                  ("put", "/adapter-drafts/{draft_id}/discovery-data/from-snapshot"):
+                      "SnapshotId"}
+# Bodies that may be left out entirely.
+OPTIONAL_BODIES = {("post", "/snapshots"): "CreateSnapshot",
+                   ("post", "/sources/{source_id}/pulls"): "StartPull"}
+# The persistent storage spec changes these operations of the planning snapshot on purpose:
+# registration takes a committed snapshot instead of a local path (RegisterDataset
+# {snapshot_id, label}; 404 for an unknown snapshot and 409 for one not committed replace the
+# 403 of disabled local paths), an upload becomes a
+# snapshot that is committed and registered in one call, and deleting a dataset leaves its
+# snapshot; each now says so in its description.
+STORAGE_CHANGED = {"/datasets", "/datasets/upload", "/datasets/{dataset_id}"}
 
 
 @pytest.fixture(scope="module")
@@ -130,6 +164,14 @@ def test_ct02_every_endpoint_with_its_response_model(schema):
     for (method, path), model in REQUEST_BODIES.items():
         body = schema["paths"][API_PREFIX + path][method]["requestBody"]
         assert body["content"]["application/json"]["schema"] == _ref(model)
+    for (method, path), model in OPTIONAL_BODIES.items():
+        body = schema["paths"][API_PREFIX + path][method]["requestBody"]
+        assert not body.get("required")
+        assert body["content"]["application/json"]["schema"]["anyOf"] == [
+            _ref(model), {"type": "null"}]
+    put = schema["paths"][API_PREFIX + "/snapshots/{snapshot_id}/files/{relpath}"]["put"]
+    assert put["requestBody"]["required"]
+    assert list(put["requestBody"]["content"]) == ["application/octet-stream"]
     for method, path in (("post", "/datasets/upload"),
                          ("post", "/adapter-drafts/{draft_id}/fixture"),
                          ("post", "/adapters/import"),
@@ -140,23 +182,33 @@ def test_ct02_every_endpoint_with_its_response_model(schema):
 
 def test_ct02_event_schemas(schema):
     schemas = schema["components"]["schemas"]
-    for name, cls in {**m.EVENTS, **m.JOB_EVENTS}.items():
+    for name, cls in {**m.EVENTS, **m.JOB_EVENTS, **m.PULL_EVENTS}.items():
         assert cls.__name__ in schemas, name
         assert set(schemas[cls.__name__]["properties"]) == set(cls.model_fields)
     assert set(m.EVENTS) == {"run.status", "task.finished", "spec.finished", "run.error"}
     assert [m.EVENTS[n].__name__ for n in sorted(m.EVENTS)] == [
         "EventRunError", "EventRunStatus", "EventSpecFinished", "EventTaskFinished"]
     assert set(m.JOB_EVENTS) == {"job.status", "stage.finished", "check.finished", "job.error"}
+    assert set(m.PULL_EVENTS) == {"pull.status", "pull.progress", "pull.error"}
 
 
 def test_sv06_existing_operations_unchanged(schema):
     """Planning spec SV-06: every operation before planning is byte-identical; planning only
-    adds its two paths, its models and the PLAN_INVALID code."""
+    adds its two paths, its models and the PLAN_INVALID code. The persistent storage spec
+    changes the dataset operations of STORAGE_CHANGED (and nothing else of the snapshot) and
+    adds its own paths."""
     before = planning_snapshots.load("api_paths")
     now = {p: json.dumps(op, sort_keys=True, ensure_ascii=False)
            for p, op in schema["paths"].items()}
-    assert {p: now.get(p) for p in before} == before
-    assert set(now) - set(before) == {f"{API_PREFIX}/plan-presets", f"{API_PREFIX}/plans"}
+    changed = {API_PREFIX + p for p in STORAGE_CHANGED}
+    assert changed <= set(before)
+    assert {p: now.get(p) for p in before if p not in changed} == {
+        p: op for p, op in before.items() if p not in changed}
+    storage = {API_PREFIX + path for _, path in ENDPOINTS
+               if path.startswith(("/snapshots", "/sources", "/pulls"))
+               or path.endswith("/from-snapshot")}
+    assert set(now) - set(before) == {f"{API_PREFIX}/plan-presets", f"{API_PREFIX}/plans",
+                                      *storage}
     schemas = schema["components"]["schemas"]
     assert {"PresetInfo", "PlanRequestBody", "PlanResponse"} <= set(schemas)
     assert "PLAN_INVALID" in typing.get_args(m.ErrorCode)

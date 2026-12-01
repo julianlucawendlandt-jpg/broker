@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 import typing
 from collections.abc import Iterable, Mapping, Sequence
+from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import BaseModel
@@ -29,9 +30,15 @@ from data.adapters.utils.errors import (AdapterExists, DefinitionModified, Draft
 from data.contracts import (BuildResult, ContractViolation, HypothesisDef, Manifest,
                             ManifestError, QCReport, ReaderError, UnknownAdapter)
 from data.discovery.registry import DiscoveryModuleUnknown
+from sources.errors import SourceError
+from storage import pulls as stored_pulls
+from storage import snapshots as stored_snapshots
+from storage.errors import (BlobCorrupted, BlobMissing, LineageChanged, NameTaken, NotFound,
+                            PullActive, RelpathError, SnapshotInUse, SnapshotInvalid,
+                            SnapshotNotCommitted, StatusConflict, TooLarge)
 
 from . import models as m
-from .errors import ApiError
+from .errors import ApiError, ProblemError
 
 # Exception -> (HTTP status, Problem.code, title); the first matching class wins (a
 # StarlarkError's code is STARLARK_ + its kind).
@@ -51,7 +58,27 @@ DOMAIN_ERRORS: tuple[tuple[type[Exception], int, str, str], ...] = (
     (InvalidPlan, 422, "PLAN_INVALID", "Invalid plan"),
     (DiscoveryModuleUnknown, 404, "DISCOVERY_MODULE_UNKNOWN", "Unknown discovery module"),
     (BudgetExceeded, 422, "DISCOVERY_BUDGET_EXCEEDED", "Discovery budget exceeded"),
+    # storage (docs/STORAGE.md); the subclasses of StatusConflict before it
+    (RelpathError, 422, "UPLOAD_INVALID", "Invalid upload"),
+    (SnapshotInvalid, 422, "UPLOAD_INVALID", "Invalid upload"),
+    (TooLarge, 413, "UPLOAD_TOO_LARGE", "Upload too large"),
+    (NotFound, 404, "NOT_FOUND", "Not found"),
+    (SnapshotNotCommitted, 409, "SNAPSHOT_NOT_COMMITTED", "Snapshot not committed"),
+    (SnapshotInUse, 409, "SNAPSHOT_IN_USE", "Snapshot in use"),
+    (PullActive, 409, "PULL_ACTIVE", "Pull active"),
+    (LineageChanged, 409, "LINEAGE_CHANGED", "Lineage changed"),
+    (NameTaken, 409, "CONFLICT", "Conflict"),
+    (StatusConflict, 409, "CONFLICT", "Conflict"),
+    (BlobCorrupted, 500, "BLOB_CORRUPTED", "Stored file corrupted"),
+    (BlobMissing, 500, "BLOB_MISSING", "Stored file missing"),
 )
+# A SourceError's HTTP status and title by its code: the Problem stored in a failed pull.
+SOURCE_ERRORS: dict[str, tuple[int, str]] = {
+    "UPSTREAM_ERROR": (502, "Upstream error"), "EGRESS_REFUSED": (422, "Egress refused"),
+    "PULL_TIMEOUT": (504, "Pull timed out"), "PULL_LIMIT": (422, "Pull limit reached"),
+    "PULL_TOO_LARGE": (413, "Pull too large"), "PULL_FORMAT": (422, "Unexpected response")}
+# The domain errors whose `problems` are their `.problems`.
+_LISTED = (ManifestError, ContractViolation, SpecError, RelpathError, SnapshotInvalid)
 # A DiscoveryError's HTTP status by its code (discovery spec 9.3); 422 for the others.
 DISCOVERY_STATUS: dict[str, int] = {
     "DISCOVERY_DATA_MISSING": 409, "DATA_STAGES_INVALID": 409, "RUN_STALE": 409,
@@ -77,8 +104,11 @@ def real(x: float | None) -> float | str | None:
 # --- Errors ------------------------------------------------------------------------------------
 
 def problem(exc: BaseException) -> m.Problem:
-    """The Problem of an exception: an ApiError as it declares, a data or core input error by
-    DOMAIN_ERRORS, anything else 500 INTERNAL with the exception's type and message."""
+    """The Problem of an exception: a ProblemError's problem unchanged, an ApiError as it
+    declares, a data, core or storage error by DOMAIN_ERRORS, a pull's error by its code,
+    anything else 500 INTERNAL with the exception's type and message."""
+    if isinstance(exc, ProblemError):
+        return exc.problem
     if isinstance(exc, ApiError):
         return m.Problem(title=exc.title, status=exc.status, code=exc.code,
                          detail=exc.detail, problems=list(exc.problems))
@@ -86,9 +116,12 @@ def problem(exc: BaseException) -> m.Problem:
         return m.Problem(title=DISCOVERY_CODES[exc.code].capitalize(),
                          status=DISCOVERY_STATUS.get(exc.code, 422), code=exc.code,
                          detail=str(exc), problems=list(exc.problems))
+    if isinstance(exc, SourceError):
+        status, title = SOURCE_ERRORS[exc.code]
+        return m.Problem(title=title, status=status, code=exc.code, detail=str(exc))
     for cls, status, code, title in DOMAIN_ERRORS:
         if isinstance(exc, cls):
-            if isinstance(exc, ManifestError | ContractViolation | SpecError):
+            if isinstance(exc, _LISTED):
                 problems = list(exc.problems)
             elif isinstance(exc, InvalidDataset | InvalidPlan):
                 problems = list(exc.violations)
@@ -186,13 +219,13 @@ def qc_info(report: QCReport, dataset_id: str) -> m.QCInfo:
                     drops=drops, reads=reads)
 
 
-def dataset(id: str, source: str, manifest_path: str, manifest: Manifest, build: BuildResult,
-            created_at: str) -> m.Dataset:
+def dataset(id: str, snapshot: m.SnapshotRef, label: str | None, manifest: Manifest,
+            build: BuildResult, created_at: str) -> m.Dataset:
     ds = build.dataset
     return m.Dataset(
         id=id, dataset_id=manifest.dataset_id,
         adapter=m.AdapterRef(name=build.adapter[0], version=build.adapter[1]),
-        source=source, manifest_path=manifest_path,
+        snapshot=snapshot, label=label,
         fingerprint=manifest.fingerprint, dataset_hash=ds.content_hash,
         n_units=len(ds.units), n_groups=len({u.group for u in ds.units}),
         replicates=[m.ReplicateInfo(id=r.id, kind=r.kind, parent=r.parent)
@@ -230,6 +263,73 @@ def spec_info(spec: AnalysisSpec) -> m.SpecInfo:
                       baseline_covariates=list(spec.baseline_covariates), strata=spec.strata,
                       n_folds=spec.n_folds, n_tasks=n_tasks(spec),
                       spec=export.spec_record(spec))
+
+
+# --- Snapshots, sources and pulls --------------------------------------------------------------
+
+def timestamp(t: datetime | None) -> str | None:
+    """A database time as `registry.now()` writes times: RFC 3339 UTC with microseconds."""
+    if t is None:
+        return None
+    return t.astimezone(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def stored_problem(error: Mapping[str, Any] | None) -> m.Problem | None:
+    """The Problem a snapshot or pull row stores as its `error`."""
+    return None if error is None else m.Problem.model_validate(dict(error))
+
+
+def undeclared_warnings(undeclared: Sequence[str]) -> list[m.Warning]:
+    if not undeclared:
+        return []
+    return [m.Warning(code="UNDECLARED_FILES", feature=None,
+                      message=f"{len(undeclared)} file(s) the manifest does not name are kept "
+                              f"in the snapshot but never read: {', '.join(undeclared)}")]
+
+
+def snapshot_ref(s: stored_snapshots.Snapshot) -> m.SnapshotRef:
+    return m.SnapshotRef(id=s.id, origin=s.origin, label=s.label)
+
+
+def snapshot(s: stored_snapshots.Snapshot) -> m.Snapshot:
+    """UNDECLARED_FILES is reported for uploads only: a pull writes what its connector
+    produces, whether or not the template reads it."""
+    return m.Snapshot(
+        id=s.id, status=s.status, origin=s.origin, label=s.label,
+        source=(None if s.source_id is None or s.source_name is None
+                else m.SourceRef(id=s.source_id, name=s.source_name)),
+        pull_id=s.pull_id, parent_id=s.parent_id, manifest_dataset=s.manifest_dataset,
+        manifest_adapter=s.manifest_adapter, n_files=s.n_files, total_bytes=s.total_bytes,
+        created_at=timestamp(s.created_at), committed_at=timestamp(s.committed_at),
+        expires_at=timestamp(s.expires_at), error=stored_problem(s.error),
+        warnings=undeclared_warnings(s.undeclared()) if s.origin == "UPLOAD" else [])
+
+
+def snapshot_files(s: stored_snapshots.Snapshot,
+                   staged: Mapping[str, int]) -> list[m.SnapshotFile]:
+    """The stored files of a COMMITTED snapshot, else the staged files (relpath -> size)."""
+    if s.status == "COMMITTED":
+        return [m.SnapshotFile(relpath=rel, size=int(e["size"]), digest=str(e["digest"]),
+                               declared=bool(e["declared"]))
+                for rel, e in (s.files or {}).items()]
+    return [m.SnapshotFile(relpath=rel, size=size, digest=None, declared=None)
+            for rel, size in staged.items()]
+
+
+def source(s: stored_pulls.Source) -> m.Source:
+    """Never the secret: `has_secret` only."""
+    return m.Source(id=s.id, name=s.name, connector=s.connector,
+                    config=export.jsonable(dict(s.config)), has_secret=s.has_secret,
+                    manifest_template=s.manifest_template, acquisition_hash=s.acquisition_hash,
+                    created_at=timestamp(s.created_at), updated_at=timestamp(s.updated_at))
+
+
+def pull(p: stored_pulls.Pull) -> m.Pull:
+    return m.Pull(id=p.id, source_id=p.source_id, status=p.status, new_lineage=p.new_lineage,
+                  parent_snapshot_id=p.parent_snapshot_id, snapshot_id=p.snapshot_id,
+                  unchanged=p.unchanged, stats=None if p.stats is None else dict(p.stats),
+                  error=stored_problem(p.error), created_at=timestamp(p.created_at),
+                  started_at=timestamp(p.started_at), finished_at=timestamp(p.finished_at))
 
 
 # --- Adapter builder ---------------------------------------------------------------------------

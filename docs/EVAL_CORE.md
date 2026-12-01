@@ -1,14 +1,16 @@
-# Evaluation core and n8n connector
+# Evaluation core
 
-This document describes two new parts of the repository:
-
-- **`src/evalcore/`**: a second core for evaluating agents and workflows;
-- **`src/data/n8n/`**: a connector that feeds it from n8n executions, and finds step patterns
-  in the executions with the discovery modules (section 8).
+This document describes **`src/evalcore/`**, a second core for evaluating agents and workflows,
+and where its n8n input comes from (sections 5 and 8).
 
 There is no TDD spec behind this code yet. This document stands in for one. Tests are in
-`test/test_evalcore.py`, `test/test_data_n8n.py` and `test/test_data_n8n_steps.py`, plus two
-rules in `test/test_data_boundary.py`.
+`test/test_evalcore.py`, plus a rule in `test/test_data_boundary.py`.
+
+**`src/data/n8n/` is gone** (persistent storage spec, section 13; docs/STORAGE.md). Pulling n8n
+executions is now the service's `n8n` source (`src/sources/n8n.py`). Building `EvalData` from
+them and exporting the results move to `data/evalinput.py`, `data/evalexport.py` and
+`python -m data.evaluate`, which are not written yet. **Until then, evalcore has no entry
+point:** `evalcore.run.analyse` has no caller outside the tests.
 
 ## 1. Why a second core
 
@@ -163,19 +165,17 @@ Modifiers on a slice finding:
 
 `SLICE_SPECIFIC` can be added in any of these cases.
 
-## 5. n8n connector (`src/data/n8n/`)
+## 5. n8n executions (`src/sources/n8n.py`)
 
-```
-export N8N_API_KEY=...            # never in a file
-export N8N_BASE_URL=https://n8n.example.com
-python -m data.n8n pull    --mapping examples/n8n/invoice_testbed.json --snapshot tmp/n8n/s.json
-python -m data.n8n analyse --mapping examples/n8n/invoice_testbed.json --snapshot tmp/n8n/s.json \
-                           --out tmp/n8n/report [--compare A:B] [--hypotheses ...] [--list]
-```
+The service pulls them (docs/STORAGE.md): a source with connector `n8n` holds the config and
+the API key (encrypted, never returned), and each `POST /api/v1/sources/{id}/pulls` stores a
+snapshot with `executions.jsonl` (the acquired records) and `runs.jsonl` (workflow-run
+records, `data.adapters.workflow`). `examples/n8n/` holds source bodies for the testbeds; add
+`"secret"` before sending one.
 
-### Mapping (`mapping.py`)
+### Config (was the mapping)
 
-A JSON file per workflow says which node holds the records and which fields are what:
+The old mapping file, without `name` and `combinations`, with `base_url` required:
 
 - **the record node** (`result_node`);
 - **the case, run, success and stage fields.** `stage` is a list; the first non-empty field
@@ -185,33 +185,32 @@ A JSON file per workflow says which node holds the records and which fields are 
     node positions, ids and settings. Cosmetic edits therefore don't split a version;
   - `workflow_version`: n8n's id, which changes on every save;
   - a field: e.g. the testbed's `agent_version`;
-- **slices**, of three kinds:
-  - `categorical`: one slice per value. With two values, only the rarer one is kept, because
-    the other is its complement;
-  - `boolean`;
-  - `{"above": [..]}`: one slice per threshold;
-- **combinations:** "a & b".
+- **`attributes`** (was `slices`): the case fields kept. Their slice kinds (`categorical`,
+  `boolean`, `{"above": [..]}`) and the combinations belong to the evalcore input, which is not
+  written yet.
 
-### Pull (`fetch.py`)
+### Pull
 
 1. Lists the workflow's executions and skips the unfinished ones.
 2. Fetches each new execution with `includeData=true`.
-3. Keeps only the mapped fields of the result node's items. Node outputs, prompts and the
+3. Keeps only the configured fields of the result node's items. Node outputs, prompts and the
    workflow definition are dropped right after extraction; the definition survives only as its
    fingerprint.
 4. If an execution stopped before the result node, takes the case from `input_node` and records
    a failure at stage `EXECUTION_<STATUS>`.
 
-The snapshot merges with earlier pulls, because n8n deletes finished executions after its
-retention period (14 days on the test instance). It carries a content hash that `load`
-verifies.
+Each pull merges with its parent snapshot, because n8n deletes finished executions after its
+retention period (14 days on the test instance).
 
-**A pull has to run more often than the retention period.** Adding a field to the mapping
-needs a new snapshot, and executions that were already pruned cannot be fetched again.
+**A pull has to run more often than the retention period.** Changing a field the pull acquires
+starts a new lineage (`LINEAGE_CHANGED`, then `new_lineage: true`), and executions that were
+already pruned cannot be fetched again. An old `n8n-snapshot/1` file is imported with
+`python -m service.tools import-n8n-snapshot`.
 
-### Build (`build.py`)
+### Build and export (not written yet)
 
-Snapshot + mapping → `EvalData`.
+Planned as `data/evalinput.py` (workflow-run records plus a slice config → `EvalData`) and
+`data/evalexport.py`, behind `python -m data.evaluate`. The removed build did this:
 
 - **Attributes:** a case takes the latest value each attribute had in any of its records.
 - **Dropped cases:** cases without a value of some slice field are dropped. `info` reports them.
@@ -220,13 +219,8 @@ Snapshot + mapping → `EvalData`.
   `attribute_conflicts`, and the report warns about them. Such an id was reused for a different
   case, which makes paired comparisons of it unsound.
 
-### Export (`export.py`)
-
-Writes:
-
-- `summaries.tsv`, `slice_rates.tsv`, `findings.tsv`, `comparisons.tsv`;
-- `report.json`: every number, plus the build info;
-- `summary.md`: the verdicts in words.
+The removed export wrote `summaries.tsv`, `slice_rates.tsv`, `findings.tsv`, `comparisons.tsv`,
+`report.json` (every number, plus the build info) and `summary.md` (the verdicts in words).
 
 ## 6. Not built yet
 
@@ -234,9 +228,10 @@ Writes:
 - **Sequential monitoring.** Repeated looks at a growing snapshot raise the false-alarm rate.
   This needs alpha spending or always-valid intervals before the connector runs on a schedule.
 - **Reweighting** from the test mix to the production mix.
+- **Entry point.** `python -m data.evaluate` with its input and export modules (section 5).
 - **Service and UI.** There are no endpoints, and the existing pages show the recoverability
   core only. Exposing `evalcore` through the service is an API change, still to be agreed.
-- **Scheduling the pull.** Cron or an n8n schedule; nothing is set up.
+- **Scheduling the pull.** Cron calling `POST /api/v1/sources/{id}/pulls`; nothing is set up.
 
 ## 7. Run features (`evalcore/runfeatures.py`)
 
@@ -265,12 +260,18 @@ Run features are not compared between versions.
 
 ## 8. Step discovery on n8n executions
 
+A pull with `"trajectory": true` writes each run's steps into `runs.jsonl`; step patterns are
+then found with
+
 ```
-python -m data.n8n pull     --mapping examples/n8n/invoice_agent_v2.json --snapshot tmp/n8n/v2.json
-python -m data.n8n discover --mapping examples/n8n/invoice_agent_v2.json --snapshot tmp/n8n/v2.json                             --out tmp/n8n/v2_report [--version V] [--max-features 30]
+python -m data.stepdiscovery runs.jsonl --out patterns.json [--share 0.5] [--versions A,B]
 ```
 
-### Trajectories (`trajectory.py`)
+and tested by the workflow-runs adapter (`data.adapters.workflow`) on the recoverability core,
+with the patterns named in the manifest's `[annotation] patterns`. The cases used to find them
+are held back from testing.
+
+### Trajectories (`sources/n8n.py`, `sources/redact.py`)
 
 With `"trajectory": true` the pull keeps every node run of an execution, in execution order, as
 its flattened fields (lists as `[]`). It leaves out, before anything is written:
@@ -278,7 +279,7 @@ its flattened fields (lists as `[]`). It leaves out, before anything is written:
 - **identifiers and timestamps:** ids of the execution, workflow and tool calls, resume tokens,
   start times, the parent execution, the credentials blob, and any value that looks like an id
   (UUID, `call_...`, a long hex or mixed letter-digit token);
-- **the case and run fields** of the mapping, wherever they appear;
+- **the case and run fields** of the config, wherever they appear;
 - **`exclude_fields`**, anywhere: the grader's fields, the correct answer, a simulator's random
   draws, the case generator's labels;
 - **the output data of `outcome_nodes`** (grading, result); their steps stay;
@@ -286,37 +287,12 @@ its flattened fields (lists as `[]`). It leaves out, before anything is written:
 
 The input node's first item is kept as `case_input`: the case attributes.
 
-### Strands (`encode.py`)
+### Removed: strands and confirmation with evalcore
 
-A run's position j is its j-th node run. Every field path is a strand (`node` is the node
-name); a step without the field holds N/A (`.`). Each strand has its own alphabet of at most 32
-symbols; a value becomes a symbol at the first level that leaves at most 31 values: raw, shape
-(digits to 9, letter runs to a), form (runs of 9 collapsed), text class. The form of a value
-(integer or decimal, thousands separator, error text) survives; its size does not.
-
-Then, without losing information: strands that are constant or identical in every run are
-dropped; copies of the case input are dropped; strands whose symbols correspond one to one at
-every position of every run are merged (the first kept, the others listed as aliases).
-
-On 100 invoice-agent executions this gave 140 field paths and about 40 strands.
-
-### Discovery and confirmation (`discover.py`)
-
-1. One version's runs; the cases split by a seeded hash: half for discovery, half for
-   confirmation. A case's runs never straddle the split.
-2. `DiscoveryData` over the discovery runs: units = runs, `groups` = their cases (the modules'
-   two folds then keep a case together), profile = one read in the bin `success` or the failure
-   stage, and every strand in `strands`.
-3. Every module (`kmer_assoc`, `gapped_pair`) on every strand (`data.strand(name)`), with step
-   parameters: k-mers of 1 to 3 steps, presence only, no windows; pairs of single steps up to
-   20 steps apart. Candidates are screened and deduplicated as in adapter discovery, pooled over
-   strands and modules, and the best 30 by score become run features `F01 ..`.
-4. The confirmation runs become EvalData with those run features, and slices from the case
-   input (booleans; categories with up to 12 values; numbers split at the median). `analyse`
-   tests all of them with Holm over the family.
-
-The report names each feature by its pattern in the strand's values, e.g.
-`tool_out.response: [999]` (a tool returned a three-digit integer).
+The legacy `discover` path (`encode.py`, `discover.py`) is deleted. It encoded every field path
+as a strand, ran the discovery modules on one half of the cases and confirmed the best features
+with evalcore on the other half. Confirming discovered patterns with evalcore on held-out cases
+is the behaviour lost with it (persistent storage spec, open question 2).
 
 ### `DiscoveryData` extension
 
@@ -327,6 +303,8 @@ single replicate by group parity when groups are given. Adapter discovery passes
 behaves as before.
 
 ## 9. First result on the invoice testbed (Nov 23, 2026)
+
+Produced with the removed `python -m data.n8n analyse`.
 
 **The data:** 720 case runs. The 600-case run had one repeat, so every finding carries
 `SINGLE_RUN`. The versions are identified by fingerprint:

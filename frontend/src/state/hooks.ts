@@ -80,8 +80,23 @@ export function useRegisterDataset() {
   const service = useService();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (manifestPath: string) => service.registerDataset(manifestPath),
+    mutationFn: (snapshotId: string) => service.registerDataset(snapshotId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.datasets, exact: true }),
+  });
+}
+
+/** The committed snapshots: the stored data a dataset can be registered from. */
+export function useSnapshots() {
+  const service = useService();
+  return useQuery({ queryKey: keys.snapshots, queryFn: () => service.listSnapshots() });
+}
+
+export function useDeleteSnapshot() {
+  const service = useService();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => service.deleteSnapshot(id),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.snapshots, exact: true }),
   });
 }
 
@@ -95,7 +110,11 @@ export function useUploadDataset() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ files, onProgress }: UploadRequest) => service.uploadDataset(files, onProgress),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.datasets, exact: true }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.datasets, exact: true }),
+        queryClient.invalidateQueries({ queryKey: keys.snapshots, exact: true }),
+      ]),
   });
 }
 

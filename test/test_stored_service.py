@@ -13,6 +13,8 @@ from types import SimpleNamespace
 
 import pytest
 
+import storage_helpers
+from data import manifest
 from data.adapters import base, mpra
 from data.adapters.load.adapter import SpecAdapter, local_hooks
 from data.adapters.utils.definition import read_definition
@@ -22,7 +24,7 @@ from service import convert
 from service.errors import LimitExceeded, WorkerFailed
 from service.jobs import WorkerLimits, run_isolated
 from service.models import SourceLocation
-from service_helpers import API, client, parse_sse, problem, upload_files
+from service_helpers import API, client, parse_sse, problem, register, upload_files
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = "mpra_polysome_stored"
@@ -111,15 +113,16 @@ from data.adapters import base
 from data.adapters.build import publish
 from service.app import create_app
 from service.config import ServiceConfig
+from service_helpers import register
 
-work, definition = sys.argv[1], sys.argv[2]
+work, definition, database_url = sys.argv[1], sys.argv[2], sys.argv[3]
 home = os.path.join(work, "home")
 publish.publish(definition, home, "mpra_polysome_stored", "1.0.0", reserved=base.builtins())
 shutil.copytree(os.path.join(definition, "fixture"), os.path.join(work, "data"))
-config = ServiceConfig(workspace=os.path.join(work, "ws"), adapter_home=home, executor="inline")
+config = ServiceConfig(data_root=os.path.join(work, "root"), database_url=database_url,
+                       adapter_home=home, executor="inline")
 with TestClient(create_app(config)) as c:
-    r = c.post("/api/v1/datasets",
-               json={"manifest_path": os.path.join(work, "data", "manifest.toml")})
+    r = register(c, os.path.join(work, "data", "manifest.toml"))
     assert r.status_code == 201, r.text
     assert c.get("/api/v1/adapters/mpra_polysome_stored").status_code == 200
 print(sorted(m for m in sys.modules if m.split(".")[0] == "starlark" or "starlark_rt" in m))
@@ -129,7 +132,8 @@ print(sorted(m for m in sys.modules if m.split(".")[0] == "starlark" or "starlar
 def test_sb06_service_never_loads_starlark(tmp_path):
     env = {**os.environ, "PYTHONPATH": os.pathsep.join([os.path.join(ROOT, "src"),
                                                         os.path.join(ROOT, "test")])}
-    out = subprocess.run([sys.executable, "-c", SB06, str(tmp_path), MPRA_DEF], env=env,
+    out = subprocess.run([sys.executable, "-c", SB06, str(tmp_path), MPRA_DEF,
+                          storage_helpers.database_url()], env=env,
                          capture_output=True, text=True, timeout=600, cwd=ROOT)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip().splitlines()[-1] == "[]"
@@ -151,7 +155,7 @@ def test_sr08_same_outputs_in_and_across_workers(hooks_def):
 @pytest.fixture(scope="module")
 def svc(tmp_path_factory):
     work = tmp_path_factory.mktemp("svc")
-    with client(str(work / "ws"), adapter_home=str(work / "home")) as c:
+    with client(str(work / "root"), adapter_home=str(work / "home")) as c:
         yield SimpleNamespace(c=c, work=work)
     base.use_store(None)
 
@@ -307,7 +311,7 @@ def test_ap08_delete_refuses_used_and_builtin_adapters(svc, session):
     c = svc.c
     data = svc.work / "ap08"
     shutil.copytree(os.path.join(MPRA_DEF, "fixture"), data)
-    r = c.post(f"{API}/datasets", json={"manifest_path": str(data / "manifest.toml")})
+    r = register(c, str(data / "manifest.toml"))
     assert r.status_code == 201, r.text
     assert [w["code"] for w in r.json()["warnings"]] == ["ADAPTER_VERSION_NOT_PINNED"]
     problem(c.delete(f"{API}/adapters/{NAME}/1.0.0"), 409, "CONFLICT")
@@ -356,20 +360,22 @@ def test_ap10_active_job_locations_nested_paths(svc):
 @pytest.mark.skipif(not os.path.isdir(MCHERRY), reason="mCherry data not in tmp/")
 def test_ac02_mcherry_through_the_api(tmp_path):
     text = read(os.path.join(MCHERRY, "manifest.toml"))
-    for name in ("GSM3130441_mcherry_1.csv.gz", "GSM3130442_mcherry_2.csv.gz"):
-        text = text.replace(f'"{name}"', '"' + os.path.join(MCHERRY, name).replace(
-            "\\", "/") + '"')
     settings = {"seed": 11, "hypotheses": ["UAUG", "UORF", "KOZAK", "SHUFFLED"]}
     verdicts = {}
-    with client(str(tmp_path / "ws"), adapter_home=str(tmp_path / "home")) as c:
+    with client(str(tmp_path / "root"), adapter_home=str(tmp_path / "home"),
+                max_snapshot_mb=8192, max_file_mb=8192) as c:
         built = built_through_the_api(c, os.path.join(MPRA_DEF, "fixture"))
         assert built["report"]["ok"], built["report"]
         assert c.post(f"{API}/adapter-drafts/{built['id']}/publish").status_code == 201
         for adapter in ("mpra_polysome", NAME):
-            path = tmp_path / f"{adapter}.toml"
-            path.write_text(text.replace('adapter = "mpra_polysome"', f'adapter = "{adapter}"'),
-                            encoding="utf-8")
-            r = c.post(f"{API}/datasets", json={"manifest_path": str(path)})
+            folder = tmp_path / adapter             # the declared files, under this manifest
+            for rel in manifest.file_paths(manifest.parse(text)):
+                os.makedirs((folder / rel).parent, exist_ok=True)
+                shutil.copyfile(os.path.join(MCHERRY, rel), folder / rel)
+            (folder / "manifest.toml").write_text(
+                text.replace('adapter = "mpra_polysome"', f'adapter = "{adapter}"'),
+                encoding="utf-8")
+            r = register(c, str(folder / "manifest.toml"))
             assert r.status_code == 201, r.text
             run = c.post(f"{API}/runs", json={"dataset": r.json()["id"], "settings": settings})
             assert run.status_code == 202, run.text

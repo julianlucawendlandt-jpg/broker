@@ -12,6 +12,7 @@ export const keys = {
   adapterVersions: (name: string) => ['adapters', name, 'versions'] as const,
   datasets: ['datasets'] as const,
   dataset: (id: string) => ['datasets', id] as const,
+  snapshots: ['snapshots'] as const,
   preview: (id: string, settingsHash: string) => ['datasets', id, 'preview', settingsHash] as const,
   runs: (filter: RunFilter) => ['runs', filter] as const,
   run: (id: string) => ['runs', id] as const,

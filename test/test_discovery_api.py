@@ -18,7 +18,7 @@ from service.app import sse
 from service.errors import LimitExceeded
 from service.jobs import BuilderJobs, WorkerLimits
 from service.registry import Registry
-from service_helpers import API, client, parse_sse, problem
+from service_helpers import API, client, parse_sse, problem, snapshot
 
 # The last step's strength subsamples must hold MIN_SUBSAMPLE_UNITS (1000) units: 0.8 x 0.8 of
 # 1700 units do.
@@ -75,7 +75,7 @@ def apply(c, draft_id: str, run_id: str, selection: dict, **extra):
 @pytest.fixture(scope="module")
 def svc(tmp_path_factory):
     work = tmp_path_factory.mktemp("discovery_api")
-    with client(str(work / "ws"), adapter_home=str(work / "home"), discovery_test_modules=True,
+    with client(str(work / "root"), adapter_home=str(work / "home"), discovery_test_modules=True,
                 discovery_max_mb=1) as c:
         yield c
     base.use_store(None)
@@ -118,6 +118,28 @@ def test_api02_discovery_data(svc):
     # API-03, no data
     problem(c.post(f"{API}/adapter-drafts/{draft_id}/discover", json=REQUEST), 409,
             "DISCOVERY_DATA_MISSING")
+
+
+def test_discovery_data_from_a_snapshot(svc, tmp_path):
+    """PUT .../discovery-data/from-snapshot takes every file of a committed snapshot, as an
+    upload of the same files would."""
+    c = svc
+    draft_id = new_draft(c, "disc_snap")
+    url = f"{API}/adapter-drafts/{draft_id}/discovery-data"
+    files = dataset(30, 2, name="mpra_polysome")      # a known adapter, so the snapshot commits
+    for rel, content in files:
+        (tmp_path / rel).write_bytes(content)
+    snap = snapshot(c, str(tmp_path))
+    problem(c.put(f"{url}/from-snapshot", json={"snapshot_id": "snap_0000000000000000"}), 404,
+            "NOT_FOUND")
+    from_snapshot = c.put(f"{url}/from-snapshot", json={"snapshot_id": snap["id"]})
+    assert from_snapshot.status_code == 200, from_snapshot.text
+    uploaded = c.put(url, files=parts(files)).json()
+    assert from_snapshot.json()["discovery_data"] == uploaded["discovery_data"]
+    assert uploaded["discovery_data"]["n_files"] == len(files)
+    pending = c.post(f"{API}/snapshots").json()
+    problem(c.put(f"{url}/from-snapshot", json={"snapshot_id": pending["id"]}), 409,
+            "SNAPSHOT_NOT_COMMITTED")
 
 
 def test_api03_request_errors(session):

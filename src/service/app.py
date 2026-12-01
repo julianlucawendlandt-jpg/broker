@@ -1,20 +1,22 @@
 """Layer 3: the FastAPI application, `create_app(config)`.
 
 Routes under /api/v1, the mapping of every error to a `Problem`, CORS, the server-sent event
-stream of a run, and the OpenAPI schema extended by the event schemas. Endpoints are plain
-functions, so FastAPI runs them (and the builds they do) in its thread pool.
+streams of runs, jobs and pulls, and the OpenAPI schema extended by the event schemas.
+Endpoints are plain functions, so FastAPI runs them (and the builds they do) in its thread
+pool; only the streaming file upload is `async`. `create_app` touches no disk and no database:
+the storage opens when the application starts (service.runtime).
 """
 from __future__ import annotations
 
 import json
 import os
-import shutil
-import tempfile
 import threading
+import urllib.parse
 from collections.abc import AsyncIterator, Iterator, Sequence
 from contextlib import asynccontextmanager
-from typing import Annotated, Any
+from typing import Annotated, Any, BinaryIO
 
+import anyio
 from fastapi import APIRouter, FastAPI, File, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,27 +29,30 @@ import core
 import data
 from core import planner, prospective
 from core.types import AnalysisSpec, InvalidDataset, InvalidPlan, InvalidSpec
-from data import export, manifest, plans, specs, store
+from data import export, plans, specs
 from data.adapters import base
 from data.adapters.build import discover, publish
-from data.adapters.build.drafts import Draft, DraftRepository
+from data.adapters.build.drafts import Draft
 from data.adapters.utils.discovery import DiscoveryError
 from data.adapters.utils.spec import MAX_SPEC_BYTES
 from data.contracts import DataError
 from data.discovery import registry as discovery_modules
+from sources.errors import SourceError
+from storage.errors import RelpathError, StorageError, TooLarge
+from storage.paths import MANIFEST, check_relpaths
 
 from . import __version__, convert, runner
 from . import models as m
 from .config import ServiceConfig
-from .errors import (ApiError, Conflict, JobActive, LocalPathsDisabled, NotFound,
-                     RequestInvalid, RunNotFinished, UploadInvalid, UploadTooLarge)
-from .jobs import (BuilderJobs, InlineExecutor, JobManager, ProcessExecutor, WorkerLimits,
-                   isolated_hooks, run_isolated)
+from .errors import (ApiError, Conflict, JobActive, NotFound, ProblemError, RequestInvalid,
+                     RunNotFinished, UploadInvalid, UploadTooLarge)
+from .jobs import InlineExecutor, JobManager, ProcessExecutor, WorkerLimits, run_isolated
 from .registry import DatasetEntry, EventLog, Registry, RunEntry, now
+from .runtime import Runtime
 
 API_PREFIX = "/api/v1"
-MANIFEST = "manifest.toml"
 KEEPALIVE_SECONDS = 15.0
+CHUNK = 1 << 20
 DESCRIPTION = """\
 Local API of the recoverability analysis (core and data module). No authentication; binds to
 127.0.0.1 by default.
@@ -62,11 +67,26 @@ counts.
 `GET /jobs/{job_id}/events` streams an adapter-builder job the same way: `job.status`
 (EventJobStatus), `stage.finished` (EventStageFinished), `check.finished` (EventCheckFinished),
 `job.error` (EventJobError).
+
+`GET /pulls/{pull_id}/events` streams a pull the same way: `pull.status` (EventPullStatus),
+`pull.progress` (EventPullProgress), `pull.error` (EventPullError). For a pull started before
+the service last restarted, it sends the terminal `pull.status` only.
+
+Data persist as snapshots: create one, `PUT` its files, commit it, then register it as a
+dataset with `POST /datasets {snapshot_id}`. Datasets and runs live in memory and are gone
+after a restart; snapshots, sources and pulls are not.
 """
 SSE_RESPONSE = {"description": "Server-sent events, ending after the terminal run.status",
                 "content": {"text/event-stream": {"schema": {"type": "string"}}}}
+PULL_SSE_RESPONSE = {**SSE_RESPONSE,
+                     "description": "Server-sent events, ending after the terminal pull.status"}
 TSV_RESPONSE = {"description": "The table as TSV, as `data.export.write` writes it",
                 "content": {"text/tab-separated-values": {"schema": {"type": "string"}}}}
+BINARY = {"schema": {"type": "string", "format": "binary"}}
+FILE_RESPONSE = {"description": "The file's bytes; `ETag` is its digest",
+                 "content": {"application/octet-stream": BINARY}}
+FILE_BODY = {"requestBody": {"required": True,
+                             "content": {"application/octet-stream": BINARY}}}
 
 
 def _errors(*statuses: int) -> dict[int | str, dict[str, Any]]:
@@ -79,29 +99,6 @@ def _operation_id(route: APIRoute) -> str:
 
 # --- Uploads -----------------------------------------------------------------------------------
 
-class Workspace:
-    """The folder uploads are unpacked into: the configured folder, or a temporary folder made
-    on first use and removed by `close()`."""
-
-    def __init__(self, configured: str | None):
-        self._configured, self._path = configured, None
-        self._lock = threading.Lock()
-
-    @property
-    def path(self) -> str:
-        with self._lock:
-            if self._path is None:
-                self._path = self._configured or tempfile.mkdtemp(prefix="analysis-service-")
-                os.makedirs(self._path, exist_ok=True)
-            return self._path
-
-    def close(self) -> None:
-        with self._lock:
-            if self._path is not None and self._configured is None:
-                shutil.rmtree(self._path, ignore_errors=True)
-            self._path = None
-
-
 def _event_stream(log: EventLog, last_event_id: int | None,
                   after: int | None) -> StreamingResponse:
     return StreamingResponse(sse(log, max(last_event_id or 0, after or 0)),
@@ -110,26 +107,14 @@ def _event_stream(log: EventLog, last_event_id: int | None,
 
 
 def upload_paths(names: Sequence[str | None]) -> list[str]:
-    """The relative paths of the uploaded files, "\\" read as "/". UploadInvalid listing every
-    missing, absolute or drive-qualified name, every name with an empty, "." or ".." segment,
-    every duplicate (ignoring case) and a missing manifest.toml at the root."""
-    problems, paths = [], []
-    for name in names:
-        if not name:
-            problems.append("a file has no filename")
-            continue
-        path = name.replace("\\", "/")
-        if path.startswith("/") or ":" in path:
-            problems.append(f"{name!r} is not a relative path")
-        elif any(part in ("", ".", "..") for part in path.split("/")):
-            problems.append(f"{name!r} has an empty, '.' or '..' segment")
-        else:
-            paths.append(path)
-    same: dict[str, list[str]] = {}
-    for path in paths:
-        same.setdefault(path.casefold(), []).append(path)
-    problems += [f"{group[0]!r} is uploaded more than once" for group in same.values()
-                 if len(group) > 1]
+    """The relative paths of the uploaded files, by the rules of `storage.paths.check_relpaths`
+    ("\\" read as "/"), with manifest.toml at the root. UploadInvalid listing every
+    problem."""
+    try:
+        paths, problems = check_relpaths(names), []
+    except RelpathError as err:
+        paths = [name.replace("\\", "/") for name in names if name]
+        problems = list(err.problems)
     if MANIFEST not in paths:
         problems.append(f"no {MANIFEST} at the root of the upload")
     if problems:
@@ -142,6 +127,17 @@ def _size(upload: UploadFile) -> int:
     size = upload.file.tell()
     upload.file.seek(0)
     return size
+
+
+def _attachment(relpath: str) -> str:
+    """The Content-Disposition of a download named by the relpath's last segment."""
+    return "attachment; filename*=UTF-8''" + urllib.parse.quote(relpath.rsplit("/", 1)[-1],
+                                                                 safe="")
+
+
+def _read(fh: BinaryIO) -> Iterator[bytes]:
+    with fh:
+        yield from iter(lambda: fh.read(CHUNK), b"")
 
 
 # --- Event stream ------------------------------------------------------------------------------
@@ -185,7 +181,8 @@ def _on_http_error(request: Request, exc: StarletteHTTPException) -> JSONRespons
 
 
 def _add_error_handlers(app: FastAPI) -> None:
-    for cls in (ApiError, DataError, InvalidSpec, InvalidDataset, InvalidPlan, Exception):
+    for cls in (ApiError, ProblemError, DataError, InvalidSpec, InvalidDataset, InvalidPlan,
+                StorageError, SourceError, Exception):
         app.add_exception_handler(cls, _on_error)
     app.add_exception_handler(RequestValidationError, _on_invalid_request)
     app.add_exception_handler(StarletteHTTPException, _on_http_error)
@@ -200,7 +197,7 @@ def _with_event_schemas(app: FastAPI) -> None:
     def openapi() -> dict[str, Any]:
         if app.openapi_schema is None:
             schema = generate()
-            events = [*m.EVENTS.values(), *m.JOB_EVENTS.values()]
+            events = [*m.EVENTS.values(), *m.JOB_EVENTS.values(), *m.PULL_EVENTS.values()]
             _, defs = models_json_schema([(cls, "serialization") for cls in events],
                                          ref_template="#/components/schemas/{model}")
             components = schema.setdefault("components", {}).setdefault("schemas", {})
@@ -216,63 +213,47 @@ def _with_event_schemas(app: FastAPI) -> None:
 
 def create_app(config: ServiceConfig | None = None, *,
                job_target: runner.Target | None = None) -> FastAPI:
-    """The service. `job_target` replaces `runner.run_specs` as the job (tests only). Stored
-    adapters come from `config.adapter_home`; their Starlark runs only in workers."""
+    """The service. `job_target` replaces `runner.run_specs` as the job (tests only). The data
+    root, the database and the stored adapters (`config.resolved_adapter_home()`) open when
+    the application starts; stored adapters' Starlark runs only in workers."""
     config = config or ServiceConfig()
     registry = Registry()
     executor = ProcessExecutor() if config.executor == "process" else InlineExecutor()
     jobs = JobManager(registry, executor, config.max_concurrent_runs,
                       job_target or runner.run_specs)
-    workspace = Workspace(config.workspace)
     limits = WorkerLimits.of(config)
-    base.use_store(config.adapter_home, hooks=isolated_hooks(limits))
-    home = base.repository().home
-    drafts = DraftRepository(home, reserved=base.builtins())
-    builder = BuilderJobs(registry, drafts, home, limits)
+    runtime = Runtime(config, registry, limits)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        runtime.start()
         try:
             yield
         finally:
-            jobs.shutdown()
-            workspace.close()
+            try:
+                jobs.shutdown()
+            finally:
+                runtime.stop()
 
     app = FastAPI(title="Analysis service", version=__version__, description=DESCRIPTION,
                   lifespan=lifespan, generate_unique_id_function=_operation_id)
     app.state.config, app.state.registry = config, registry
-    app.state.jobs, app.state.workspace = jobs, workspace
-    app.state.drafts, app.state.builder = drafts, builder
+    app.state.jobs, app.state.runtime = jobs, runtime
     app.add_middleware(CORSMiddleware, allow_origins=list(config.cors_origins),
                        allow_methods=["*"], allow_headers=["*"])
     _add_error_handlers(app)
-    app.include_router(_router(config, registry, jobs, workspace), prefix=API_PREFIX)
-    app.include_router(_builder_router(config, registry, drafts, builder, limits),
-                       prefix=API_PREFIX)
+    app.include_router(_router(registry, jobs, runtime), prefix=API_PREFIX)
+    app.include_router(_storage_router(config, runtime), prefix=API_PREFIX)
+    app.include_router(_builder_router(config, registry, runtime, limits), prefix=API_PREFIX)
     app.include_router(_planning_router(), prefix=API_PREFIX)
     _with_event_schemas(app)
     return app
 
 
-def _router(config: ServiceConfig, registry: Registry, jobs: JobManager,
-            workspace: Workspace) -> APIRouter:
+def _router(registry: Registry, jobs: JobManager, runtime: Runtime) -> APIRouter:
     router = APIRouter(responses=_errors(500))
 
     # --- Helpers -------------------------------------------------------------------------------
-
-    def register(path: str, source: str, id: str, folder: str | None) -> m.Dataset:
-        loaded = manifest.load(path)
-        adapter = base.for_manifest(loaded)
-        if getattr(adapter, "kind", None) == "stored":       # built in a worker (section 6)
-            ds, report = run_isolated("build", {"manifest": loaded,
-                                                "home": base.repository().home},
-                                      WorkerLimits.of(config))
-            build, hit = store.with_catalog(ds, report, adapter.name, adapter.version), False
-        else:
-            build, hit = store.cached_build(loaded, None)
-        dto = convert.dataset(id, source, path, loaded, build, now())
-        return registry.add_dataset(DatasetEntry(dto=dto, manifest=loaded, build=build,
-                                                 build_hit=hit, workspace=folder))
 
     def build_specs(entry: DatasetEntry,
                     settings: m.AnalysisSettings) -> tuple[dict[str, Any], list[AnalysisSpec]]:
@@ -331,33 +312,20 @@ def _router(config: ServiceConfig, registry: Registry, jobs: JobManager,
     # --- Datasets ------------------------------------------------------------------------------
 
     @router.post("/datasets", status_code=201, response_model=m.Dataset,
-                 responses=_errors(403, 422))
+                 responses=_errors(404, 409, 422))
     def register_dataset(body: m.RegisterDataset) -> m.Dataset:
-        if not config.allow_local_paths:
-            raise LocalPathsDisabled("registering a dataset by its path is disabled; "
-                                     "upload its files instead")
-        return register(body.manifest_path, "PATH", registry.new_id("ds_"), None)
+        """Register a COMMITTED snapshot as a dataset (normally a cache hit when it was
+        registered before)."""
+        return runtime.snapshots.register(body.snapshot_id, body.label)
 
     @router.post("/datasets/upload", status_code=201, response_model=m.Dataset,
                  responses=_errors(413, 422))
     def upload_dataset(files: Annotated[list[UploadFile], File()]) -> m.Dataset:
+        """Create a snapshot of the files, commit and register it in one call; a failed call
+        leaves no snapshot."""
         paths = upload_paths([f.filename for f in files])
-        total = sum(_size(f) for f in files)
-        if total > config.max_upload_bytes:
-            raise UploadTooLarge(f"the upload has {total} bytes; the limit is "
-                                 f"{config.max_upload_bytes}")
-        id = registry.new_id("ds_")
-        folder = os.path.join(workspace.path, "uploads", id)
-        try:
-            for upload, rel in zip(files, paths, strict=True):
-                target = os.path.join(folder, *rel.split("/"))
-                os.makedirs(os.path.dirname(target), exist_ok=True)
-                with open(target, "wb") as out:
-                    shutil.copyfileobj(upload.file, out)
-            return register(os.path.join(folder, MANIFEST), "UPLOAD", id, folder)
-        except BaseException:
-            shutil.rmtree(folder, ignore_errors=True)
-            raise
+        return runtime.snapshots.upload(
+            [(rel, f.file) for rel, f in zip(paths, files, strict=True)], None)
 
     @router.get("/datasets", response_model=list[m.Dataset])
     def list_datasets() -> list[m.Dataset]:
@@ -370,9 +338,8 @@ def _router(config: ServiceConfig, registry: Registry, jobs: JobManager,
     @router.delete("/datasets/{dataset_id}", status_code=204, response_class=Response,
                    responses=_errors(404, 409, 422))
     def delete_dataset(dataset_id: str) -> Response:
-        entry = registry.remove_dataset(dataset_id)
-        if entry.workspace is not None:
-            shutil.rmtree(entry.workspace, ignore_errors=True)
+        """Remove the registration and its runs; the snapshot stays (DELETE /snapshots/{id})."""
+        registry.remove_dataset(dataset_id)
         return Response(status_code=204)
 
     @router.post("/datasets/{dataset_id}/preview", response_model=m.SpecPreview,
@@ -453,10 +420,160 @@ def _router(config: ServiceConfig, registry: Registry, jobs: JobManager,
     return router
 
 
+# --- Snapshots, sources and pulls (docs/STORAGE.md) ---------------------------------------------
+
+def _storage_router(config: ServiceConfig, runtime: Runtime) -> APIRouter:
+    router = APIRouter(responses=_errors(500))
+
+    # --- Snapshots -----------------------------------------------------------------------------
+
+    @router.post("/snapshots", status_code=201, response_model=m.Snapshot,
+                 responses=_errors(422))
+    def create_snapshot(body: m.CreateSnapshot | None = None) -> m.Snapshot:
+        """A PENDING upload; it expires unless committed within staging_ttl_hours."""
+        label = None if body is None else body.label
+        return convert.snapshot(runtime.snapshots.create_upload(label))
+
+    @router.get("/snapshots", response_model=list[m.Snapshot], responses=_errors(422))
+    def list_snapshots(status: m.SnapshotStatus | None = None,
+                       origin: m.SnapshotOrigin | None = None,
+                       source_id: str | None = None) -> list[m.Snapshot]:
+        """Newest first."""
+        return [convert.snapshot(s) for s in runtime.snapshots.store.list(status, origin,
+                                                                          source_id)]
+
+    @router.get("/snapshots/{snapshot_id}", response_model=m.Snapshot,
+                responses=_errors(404, 422))
+    def get_snapshot(snapshot_id: str) -> m.Snapshot:
+        return convert.snapshot(runtime.snapshots.store.get(snapshot_id))
+
+    @router.delete("/snapshots/{snapshot_id}", status_code=204, response_class=Response,
+                   responses=_errors(404, 409, 422))
+    def delete_snapshot(snapshot_id: str) -> Response:
+        """409 while a commit or pull writes it, or while a dataset, a registration or an
+        active pull uses it. Its bytes go at the next collection."""
+        runtime.snapshots.delete(snapshot_id)
+        return Response(status_code=204)
+
+    @router.post("/snapshots/{snapshot_id}/commit", response_model=m.Snapshot,
+                 responses=_errors(404, 409, 422))
+    def commit_snapshot(snapshot_id: str) -> m.Snapshot:
+        """COMMITTED, or 422 with the manifest's problems (the snapshot stays PENDING)."""
+        return runtime.snapshots.commit(snapshot_id)
+
+    @router.get("/snapshots/{snapshot_id}/files", response_model=list[m.SnapshotFile],
+                responses=_errors(404, 422))
+    def list_snapshot_files(snapshot_id: str) -> list[m.SnapshotFile]:
+        """The staged files while PENDING, the stored files once COMMITTED."""
+        store = runtime.snapshots.store
+        snap = store.get(snapshot_id)
+        staged = {} if snap.status == "COMMITTED" else store.staged_files(snapshot_id)
+        return convert.snapshot_files(snap, staged)
+
+    @router.put("/snapshots/{snapshot_id}/files/{relpath:path}", response_model=m.SnapshotFile,
+                responses=_errors(404, 409, 413, 422), openapi_extra=FILE_BODY)
+    async def put_snapshot_file(snapshot_id: str, relpath: str,
+                                request: Request) -> m.SnapshotFile:
+        """Stage the body as the file `relpath` of a PENDING upload, replacing a staged file of
+        that relpath. The body is streamed to disk; a Content-Length over max_file_mb is
+        refused before reading."""
+        snapshots = runtime.snapshots
+        length = request.headers.get("content-length", "")
+        if length.isdigit() and int(length) > config.max_file_bytes:
+            raise TooLarge(config.max_file_bytes, f"the file {relpath!r}")
+        (rel,) = check_relpaths([relpath])
+        await anyio.to_thread.run_sync(snapshots.store.writable, snapshot_id)
+        spool = await anyio.to_thread.run_sync(snapshots.spool, rel)
+        try:
+            async for chunk in request.stream():
+                if chunk:
+                    await anyio.to_thread.run_sync(spool.write, chunk)
+            path = await anyio.to_thread.run_sync(spool.finish)
+        except BaseException:
+            spool.discard()
+            raise
+        return await anyio.to_thread.run_sync(snapshots.stage, snapshot_id, rel, path)
+
+    @router.delete("/snapshots/{snapshot_id}/files/{relpath:path}", status_code=204,
+                   response_class=Response, responses=_errors(404, 409, 422))
+    def delete_snapshot_file(snapshot_id: str, relpath: str) -> Response:
+        """Remove a staged file of a PENDING upload."""
+        runtime.snapshots.store.remove_staged(snapshot_id, relpath)
+        return Response(status_code=204)
+
+    @router.get("/snapshots/{snapshot_id}/files/{relpath:path}", response_class=Response,
+                responses={200: FILE_RESPONSE, **_errors(404, 409, 422)})
+    def get_snapshot_file(snapshot_id: str, relpath: str) -> StreamingResponse:
+        """A file of a COMMITTED snapshot."""
+        fh, entry = runtime.snapshots.store.open_file(snapshot_id, relpath)
+        return StreamingResponse(_read(fh), media_type="application/octet-stream", headers={
+            "ETag": f'"{entry["digest"]}"', "Content-Length": str(entry["size"]),
+            "Content-Disposition": _attachment(relpath)})
+
+    # --- Sources -------------------------------------------------------------------------------
+
+    @router.post("/sources", status_code=201, response_model=m.Source,
+                 responses=_errors(409, 422, 503))
+    def create_source(body: m.CreateSource) -> m.Source:
+        """A saved API connection. The secret is write-only: responses show `has_secret`."""
+        return runtime.pulls.create_source(body)
+
+    @router.get("/sources", response_model=list[m.Source])
+    def list_sources() -> list[m.Source]:
+        """By name."""
+        return runtime.pulls.list_sources()
+
+    @router.get("/sources/{source_id}", response_model=m.Source, responses=_errors(404, 422))
+    def get_source(source_id: str) -> m.Source:
+        return runtime.pulls.get_source(source_id)
+
+    @router.patch("/sources/{source_id}", response_model=m.Source,
+                  responses=_errors(404, 409, 422, 503))
+    def update_source(source_id: str, body: m.PatchSource) -> m.Source:
+        """Change any of the create fields (`"secret": null` removes the secret); 409 while a
+        pull is active."""
+        return runtime.pulls.update_source(source_id, body)
+
+    @router.delete("/sources/{source_id}", status_code=204, response_class=Response,
+                   responses=_errors(404, 409, 422))
+    def delete_source(source_id: str) -> Response:
+        """Delete the source and its pulls; its snapshots stay, without a source. 409 while a
+        pull is active."""
+        runtime.pulls.delete_source(source_id)
+        return Response(status_code=204)
+
+    # --- Pulls ---------------------------------------------------------------------------------
+
+    @router.post("/sources/{source_id}/pulls", status_code=202, response_model=m.Pull,
+                 responses=_errors(404, 409, 422))
+    def start_pull(source_id: str, body: m.StartPull | None = None) -> m.Pull:
+        """Queue a pull of the source (409 PULL_ACTIVE, LINEAGE_CHANGED)."""
+        return runtime.pulls.start(source_id, False if body is None else body.new_lineage)
+
+    @router.get("/sources/{source_id}/pulls", response_model=list[m.Pull],
+                responses=_errors(404, 422))
+    def list_pulls(source_id: str) -> list[m.Pull]:
+        """Newest first."""
+        return runtime.pulls.list_pulls(source_id)
+
+    @router.get("/pulls/{pull_id}", response_model=m.Pull, responses=_errors(404, 422))
+    def get_pull(pull_id: str) -> m.Pull:
+        return runtime.pulls.get_pull(pull_id)
+
+    @router.get("/pulls/{pull_id}/events", response_class=StreamingResponse,
+                responses={200: PULL_SSE_RESPONSE, **_errors(404, 422)})
+    def pull_events(pull_id: str,
+                    last_event_id: Annotated[int | None, Header()] = None,
+                    after: Annotated[int | None, Query(ge=0)] = None) -> StreamingResponse:
+        return _event_stream(runtime.pulls.pull_events(pull_id), last_event_id, after)
+
+    return router
+
+
 # --- Adapter builder (docs/ADAPTER_BUILDER_SPEC_CHANGES.md) --------------------------------------
 
-def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepository,
-                    builder: BuilderJobs, limits: WorkerLimits) -> APIRouter:
+def _builder_router(config: ServiceConfig, registry: Registry, runtime: Runtime,
+                    limits: WorkerLimits) -> APIRouter:
     router = APIRouter(responses=_errors(500))
 
     def stored_info(name: str, version: str) -> m.StoredAdapterInfo:
@@ -483,8 +600,8 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
             raise JobActive(f"draft {draft_id!r} has a running job {busy.id!r}")
 
     def read_upload(upload: UploadFile) -> bytes:
-        if _size(upload) > config.max_upload_bytes:
-            raise UploadTooLarge(f"the upload has more than {config.max_upload_bytes} bytes")
+        if _size(upload) > config.max_snapshot_bytes:
+            raise UploadTooLarge(f"the upload has more than {config.max_snapshot_bytes} bytes")
         return upload.file.read()
 
     # --- Drafts --------------------------------------------------------------------------------
@@ -493,22 +610,22 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
                  responses=_errors(409, 422))
     def create_draft(body: m.CreateDraft) -> m.DraftInfo:
         base_ref = None if body.base is None else (body.base.name, body.base.version)
-        return draft_info(drafts.create(body.name, body.version, base_ref,
+        return draft_info(runtime.drafts.create(body.name, body.version, base_ref,
                                         store=base.repository()))
 
     @router.get("/adapter-drafts", response_model=list[m.DraftInfo])
     def list_drafts() -> list[m.DraftInfo]:
-        return [draft_info(d) for d in drafts.list()]
+        return [draft_info(d) for d in runtime.drafts.list()]
 
     @router.get("/adapter-drafts/{draft_id}", response_model=m.DraftInfo,
                 responses=_errors(404, 422))
     def get_draft(draft_id: str) -> m.DraftInfo:
-        return draft_info(drafts.get(draft_id))
+        return draft_info(runtime.drafts.get(draft_id))
 
     @router.patch("/adapter-drafts/{draft_id}", response_model=m.DraftInfo,
                   responses=_errors(404, 409, 422))
     def rename_draft(draft_id: str, body: m.RenameDraft) -> m.DraftInfo:
-        return draft_info(drafts.rename(draft_id, body.name, body.version,
+        return draft_info(runtime.drafts.rename(draft_id, body.name, body.version,
                                         store=base.repository()))
 
     @router.delete("/adapter-drafts/{draft_id}", status_code=204, response_class=Response,
@@ -518,13 +635,13 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
             busy = registry.active_job(draft_id)
             if busy is not None:
                 raise Conflict(f"draft {draft_id!r} has a running job {busy.id!r}")
-            drafts.delete(draft_id)
+            runtime.drafts.delete(draft_id)
         return Response(status_code=204)
 
     @router.get("/adapter-drafts/{draft_id}/files/{path:path}", response_model=m.FileContent,
                 responses=_errors(404, 422))
     def get_draft_file(draft_id: str, path: str) -> m.FileContent:
-        return m.FileContent(path=path, text=drafts.read_file(draft_id, path))
+        return m.FileContent(path=path, text=runtime.drafts.read_file(draft_id, path))
 
     @router.put("/adapter-drafts/{draft_id}/files/{path:path}", response_model=m.DraftInfo,
                 responses=_errors(404, 409, 413, 422))
@@ -533,35 +650,35 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
         if size > MAX_SPEC_BYTES:
             raise UploadTooLarge(f"the file has {size} bytes; adapter.yaml and logic/ may hold "
                                  f"{MAX_SPEC_BYTES}")
-        return draft_info(drafts.write_file(draft_id, path, body.text))
+        return draft_info(runtime.drafts.write_file(draft_id, path, body.text))
 
     @router.delete("/adapter-drafts/{draft_id}/files/{path:path}", response_model=m.DraftInfo,
                    responses=_errors(404, 409, 422))
     def delete_draft_file(draft_id: str, path: str) -> m.DraftInfo:
-        return draft_info(drafts.delete_file(draft_id, path))
+        return draft_info(runtime.drafts.delete_file(draft_id, path))
 
     @router.post("/adapter-drafts/{draft_id}/fixture", response_model=m.DraftInfo,
                  responses=_errors(404, 413, 422))
     def upload_fixture(draft_id: str,
                        files: Annotated[list[UploadFile], File()]) -> m.DraftInfo:
-        drafts.path(draft_id)
+        runtime.drafts.path(draft_id)
         paths = upload_paths([f.filename for f in files])
         total = sum(_size(f) for f in files)
-        if total > config.max_upload_bytes:
+        if total > config.max_snapshot_bytes:
             raise UploadTooLarge(f"the upload has {total} bytes; the limit is "
-                                 f"{config.max_upload_bytes}")
-        return draft_info(drafts.replace_fixture(
+                                 f"{config.max_snapshot_bytes}")
+        return draft_info(runtime.drafts.replace_fixture(
             draft_id, [(rel, f.file.read()) for f, rel in zip(files, paths, strict=True)]))
 
     @router.post("/adapter-drafts/{draft_id}/validate", status_code=202, response_model=m.JobRef,
                  responses=_errors(404, 409, 422))
     def validate_draft(draft_id: str) -> m.JobRef:
-        return m.JobRef(job_id=builder.validate(draft_id), kind="validate")
+        return m.JobRef(job_id=runtime.builder.validate(draft_id), kind="validate")
 
     @router.get("/adapter-drafts/{draft_id}/validation", response_model=m.ValidationReport,
                 responses=_errors(404, 409, 422))
     def get_validation(draft_id: str) -> m.ValidationReport:
-        found = drafts.validation(draft_id)
+        found = runtime.drafts.validation(draft_id)
         if found is None:
             raise Conflict(f"draft {draft_id!r} has never been validated")
         return m.ValidationReport(**found["report"])
@@ -569,15 +686,15 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
     @router.post("/adapter-drafts/{draft_id}/preview", response_model=m.FeaturePreview,
                  responses=_errors(404, 422))
     def preview_feature(draft_id: str, body: m.PreviewRequest) -> m.FeaturePreview:
-        draft = drafts.get(draft_id)
+        draft = runtime.drafts.get(draft_id)
         return convert.feature_preview(run_isolated(
-            "preview", {"draft_dir": drafts.path(draft.id), "feature": body.feature,
-                        "n_units": body.n_units, "home": drafts.home}, limits))
+            "preview", {"draft_dir": runtime.drafts.path(draft.id), "feature": body.feature,
+                        "n_units": body.n_units, "home": runtime.drafts.home}, limits))
 
     @router.post("/adapter-drafts/{draft_id}/publish", status_code=201,
                  response_model=m.StoredAdapterInfo, responses=_errors(404, 409, 422))
     def publish_draft(draft_id: str) -> m.StoredAdapterInfo:
-        ref = publish.publish_draft(drafts, draft_id, drafts.home)
+        ref = publish.publish_draft(runtime.drafts, draft_id, runtime.drafts.home)
         return stored_info(ref.name, ref.version)
 
     # --- Feature discovery (docs/DISCOVERY_SPEC_CHANGES.md) -----------------------------------
@@ -594,7 +711,7 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
     def put_discovery_data(draft_id: str,
                            files: Annotated[list[UploadFile], File()]) -> m.DraftInfo:
         """Replace the draft's discovery data (manifest.toml at the root, as for a fixture)."""
-        drafts.path(draft_id)
+        runtime.drafts.path(draft_id)
         paths = upload_paths([f.filename for f in files])
         total = sum(_size(f) for f in files)
         if total > config.discovery_max_bytes:
@@ -604,8 +721,20 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
         with registry.lock:
             idle(draft_id)
         return draft_info(discover.replace_data(
-            drafts, draft_id, [(rel, f.file) for f, rel in zip(files, paths, strict=True)],
+            runtime.drafts, draft_id, [(rel, f.file) for f, rel in zip(files, paths, strict=True)],
             config.discovery_max_bytes))
+
+    @router.put("/adapter-drafts/{draft_id}/discovery-data/from-snapshot",
+                response_model=m.DraftInfo, responses=_errors(404, 409, 413, 422))
+    def put_discovery_data_from_snapshot(draft_id: str, body: m.SnapshotId) -> m.DraftInfo:
+        """Replace the draft's discovery data by every file of a COMMITTED snapshot, read from
+        the store (no download and upload again)."""
+        runtime.drafts.path(draft_id)
+        with registry.lock:
+            idle(draft_id)
+        with runtime.snapshots.opened(body.snapshot_id) as files:
+            return draft_info(discover.replace_data(runtime.drafts, draft_id, files,
+                                                    config.discovery_max_bytes))
 
     @router.delete("/adapter-drafts/{draft_id}/discovery-data", response_model=m.DraftInfo,
                    responses=_errors(404, 409, 422))
@@ -613,31 +742,31 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
         """Remove the draft's discovery data; applied features and runs stay."""
         with registry.lock:
             idle(draft_id)
-            return draft_info(discover.delete_data(drafts, draft_id))
+            return draft_info(discover.delete_data(runtime.drafts, draft_id))
 
     @router.post("/adapter-drafts/{draft_id}/discover", status_code=202, response_model=m.JobRef,
                  responses=_errors(404, 409, 422))
     def discover_draft(draft_id: str, body: m.DiscoveryRequest) -> m.JobRef:
         """Start a discovery job; the request is checked first (PARAMS_INVALID, ...)."""
-        drafts.get(draft_id)
+        runtime.drafts.get(draft_id)
         if body.scheme.type == "insample":
             raise DiscoveryError("SCHEME_NOT_ALLOWED", [
                 "scheme.type: insample is for the calibration suite only"])
         module = discovery_modules.get_discovery_module(body.module, testing=testing)
         request = convert.discovery_request(body)
-        discover.check_request(drafts.path(draft_id), module, request)
-        return m.JobRef(job_id=builder.discover(draft_id, body.module, request, testing),
-                        kind="discover")
+        discover.check_request(runtime.drafts.path(draft_id), module, request)
+        return m.JobRef(job_id=runtime.builder.discover(draft_id, body.module, request,
+                                                        testing), kind="discover")
 
     @router.get("/adapter-drafts/{draft_id}/discovery", response_model=m.DiscoveryState,
                 responses=_errors(404, 422))
     def get_discovery(draft_id: str) -> m.DiscoveryState:
-        return convert.discovery_state(discover.discovery_state(drafts, draft_id))
+        return convert.discovery_state(discover.discovery_state(runtime.drafts, draft_id))
 
     @router.get("/adapter-drafts/{draft_id}/discovery/runs/{run_id}",
                 response_model=m.RunDetail, responses=_errors(404, 422))
     def get_discovery_run(draft_id: str, run_id: str) -> m.RunDetail:
-        return convert.run_detail(discover.run_detail(drafts, draft_id, run_id))
+        return convert.run_detail(discover.run_detail(runtime.drafts, draft_id, run_id))
 
     @router.post("/adapter-drafts/{draft_id}/discovery/runs/{run_id}/apply",
                  response_model=m.DraftInfo, responses=_errors(404, 409, 422))
@@ -646,7 +775,7 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
         run's."""
         with registry.lock:
             idle(draft_id)
-            return draft_info(discover.apply_run(drafts, draft_id, run_id,
+            return draft_info(discover.apply_run(runtime.drafts, draft_id, run_id,
                                                  convert.selection(body.selection),
                                                  body.name_prefix))
 
@@ -656,7 +785,7 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
         """Remove the discovered features, catalog entries and discovery block."""
         with registry.lock:
             idle(draft_id)
-            return draft_info(discover.clear_discovery(drafts, draft_id))
+            return draft_info(discover.clear_discovery(runtime.drafts, draft_id))
 
     @router.get("/jobs/{job_id}/events", response_class=StreamingResponse,
                 responses={200: SSE_RESPONSE, **_errors(404, 422)})
@@ -684,14 +813,14 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
                            **_errors(404, 409, 422)})
     def export_adapter(name: str, version: str) -> Response:
         stored_version(name, version)
-        data = publish.export_zip(drafts.home, name, version)
+        data = publish.export_zip(runtime.drafts.home, name, version)
         return Response(data, media_type="application/zip", headers={
             "Content-Disposition": f'attachment; filename="{name}-{version}.zip"'})
 
     @router.post("/adapters/import", status_code=201, response_model=m.DraftInfo,
                  responses=_errors(413, 422))
     def import_adapter(file: Annotated[UploadFile, File()]) -> m.DraftInfo:
-        return draft_info(publish.import_zip(read_upload(file), drafts))
+        return draft_info(publish.import_zip(read_upload(file), runtime.drafts))
 
     @router.delete("/adapters/{name}/{version}", status_code=204, response_class=Response,
                    responses=_errors(404, 409, 422))
@@ -702,7 +831,7 @@ def _builder_router(config: ServiceConfig, registry: Registry, drafts: DraftRepo
             if used:
                 raise Conflict(f"{name} {version} is used by registered datasets: "
                                + ", ".join(used))
-            publish.delete(drafts.home, name, version)
+            publish.delete(runtime.drafts.home, name, version)
         return Response(status_code=204)
 
     return router

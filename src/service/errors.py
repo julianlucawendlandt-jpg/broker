@@ -1,8 +1,11 @@
 """Layer 0: the errors the service itself raises. Each carries its HTTP status, `Problem.code`
-and title; `convert.problem` maps them, and the data and core exceptions, to a `Problem`."""
+and title; `convert.problem` maps them, and the data, core, storage and sources exceptions, to
+a `Problem`."""
 from __future__ import annotations
 
 from collections.abc import Sequence
+
+from . import models as m
 
 
 class ApiError(Exception):
@@ -48,8 +51,9 @@ class JobActive(Conflict):
     code, title = "JOB_ACTIVE", "Job active"
 
 
-class LocalPathsDisabled(ApiError):
-    status, code, title = 403, "LOCAL_PATHS_DISABLED", "Local paths disabled"
+class SecretsUnavailable(ApiError):
+    """No SECRETS_KEY, or one that cannot decrypt a source's secret (service.secrets)."""
+    status, code, title = 503, "SECRETS_UNAVAILABLE", "Secrets unavailable"
 
 
 class LimitExceeded(ApiError):
@@ -73,3 +77,12 @@ class WorkerFailed(ApiError):
         lines = [line for line in stderr_tail.splitlines() if line.strip()][-20:]
         super().__init__(f"the worker exited with code {exit_code} without a result", lines)
         self.exit_code, self.stderr_tail = exit_code, stderr_tail
+
+
+class ProblemError(Exception):
+    """An error already converted to its Problem (with server paths hidden, service.snapshots);
+    `convert.problem` returns that Problem unchanged."""
+
+    def __init__(self, problem: m.Problem):
+        super().__init__(problem.detail)
+        self.problem = problem

@@ -1,3 +1,4 @@
+.env
 /fastq
 *.zip
 /sratoolkit.3.4.1-win64
@@ -29,3 +30,4 @@ tmp/
 frontend_workflow/node_modules/
 frontend_workflow/dist/
 frontend_workflow/.vite/
+/var/

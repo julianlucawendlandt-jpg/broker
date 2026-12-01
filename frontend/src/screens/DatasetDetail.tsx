@@ -50,11 +50,10 @@ function Overview({ ds }: { ds: Dataset }) {
             {ds.adapter.name} {ds.adapter.version}
           </Link>
         </dd>
-        <dt>Source</dt>
-        <dd>{ds.source}</dd>
-        <dt>Manifest</dt>
+        <dt>Data</dt>
         <dd>
-          <code>{ds.manifest_path}</code>
+          {ds.label ?? ds.snapshot.label ?? '—'} <code>{ds.snapshot.id}</code>{' '}
+          <span className="muted">{ds.snapshot.origin}</span>
         </dd>
         <dt>Fingerprint</dt>
         <dd>

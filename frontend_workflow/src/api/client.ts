@@ -2,15 +2,30 @@
 // generated contract (npm run api:gen); only the calls this app needs are wrapped.
 import type {
   AnalysisSettings,
+  CreateSource,
   Dataset,
   Problem,
+  Pull,
   Run,
+  Snapshot,
+  Source,
   SpecPreview,
   TablePage,
   Verdict,
 } from './generated/types.gen';
 
-export type { AnalysisSettings, Dataset, Run, SpecPreview, TablePage, Verdict };
+export type {
+  AnalysisSettings,
+  CreateSource,
+  Dataset,
+  Pull,
+  Run,
+  Snapshot,
+  Source,
+  SpecPreview,
+  TablePage,
+  Verdict,
+};
 
 export const API = '/api/v1';
 
@@ -18,18 +33,26 @@ export const API = '/api/v1';
 export class ApiError extends Error {
   readonly status: number;
   readonly problems: string[];
+  /** The problem's code (e.g. LINEAGE_CHANGED); null without a problem body. */
+  readonly code: string | null;
 
-  constructor(message: string, status: number, problems: string[] = []) {
+  constructor(message: string, status: number, problems: string[] = [], code: string | null = null) {
     super(message);
     this.status = status;
     this.problems = problems;
+    this.code = code;
   }
 }
 
 function problemOf(body: unknown, status: number): ApiError {
   if (body && typeof body === 'object' && 'detail' in body) {
     const p = body as Partial<Problem>;
-    return new ApiError(String(p.detail ?? p.title ?? 'request failed'), status, p.problems ?? []);
+    return new ApiError(
+      String(p.detail ?? p.title ?? 'request failed'),
+      status,
+      p.problems ?? [],
+      p.code ?? null,
+    );
   }
   return new ApiError(typeof body === 'string' && body ? body : `HTTP ${status}`, status);
 }
@@ -59,10 +82,32 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const api = {
   datasets: () => request<Dataset[]>('GET', '/datasets'),
   dataset: (id: string) => request<Dataset>('GET', `/datasets/${encodeURIComponent(id)}`),
-  registerPath: (manifestPath: string) =>
-    request<Dataset>('POST', '/datasets', { manifest_path: manifestPath }),
+  /** Register a committed snapshot (after a restart of the service, normally a cache hit). */
+  register: (snapshotId: string) =>
+    request<Dataset>('POST', '/datasets', { snapshot_id: snapshotId }),
   deleteDataset: (id: string) =>
     request<void>('DELETE', `/datasets/${encodeURIComponent(id)}`),
+  /** The committed snapshots (stored data), newest first. */
+  snapshots: () => request<Snapshot[]>('GET', '/snapshots?status=COMMITTED'),
+  /** Delete stored data; refused (409) while a dataset is built from it. */
+  deleteSnapshot: (id: string) =>
+    request<void>('DELETE', `/snapshots/${encodeURIComponent(id)}`),
+  /** Saved API connections, by name. The secret is never returned (`has_secret`). */
+  sources: () => request<Source[]>('GET', '/sources'),
+  createSource: (body: CreateSource) => request<Source>('POST', '/sources', body),
+  /** Replace the stored secret (the API key). */
+  setSecret: (id: string, secret: string) =>
+    request<Source>('PATCH', `/sources/${encodeURIComponent(id)}`, { secret }),
+  /** The source and its pulls; the data it pulled stay stored. */
+  deleteSource: (id: string) => request<void>('DELETE', `/sources/${encodeURIComponent(id)}`),
+  /** Start a pull; `newLineage` starts again without the runs pulled so far. */
+  startPull: (sourceId: string, newLineage = false) =>
+    request<Pull>('POST', `/sources/${encodeURIComponent(sourceId)}/pulls`, {
+      new_lineage: newLineage,
+    }),
+  /** The source's pulls, newest first. */
+  pulls: (sourceId: string) =>
+    request<Pull[]>('GET', `/sources/${encodeURIComponent(sourceId)}/pulls`),
   preview: (id: string, settings: AnalysisSettings) =>
     request<SpecPreview>('POST', `/datasets/${encodeURIComponent(id)}/preview`, settings),
   runs: (dataset?: string) =>
@@ -127,4 +172,23 @@ export function records(page: TablePage): Record<string, string>[] {
   return page.rows.map((row) =>
     Object.fromEntries(page.columns.map((c, i) => [c, row[i] ?? ''])),
   );
+}
+
+/** Follow a pull's progress messages (`pull.progress` events) until it ends; returns a
+ *  function that stops listening. */
+export function followPull(pullId: string, onMessage: (message: string) => void): () => void {
+  const source = new EventSource(`${API}/pulls/${encodeURIComponent(pullId)}/events`);
+  source.addEventListener('pull.progress', (e) => {
+    try {
+      onMessage(String((JSON.parse((e as MessageEvent<string>).data) as { message: string }).message));
+    } catch {
+      /* not a progress event of this contract: ignore it */
+    }
+  });
+  source.addEventListener('pull.status', (e) => {
+    const { status } = JSON.parse((e as MessageEvent<string>).data) as { status: string };
+    if (status === 'SUCCEEDED' || status === 'FAILED') source.close();
+  });
+  source.onerror = () => source.close(); // the status poll still reports the end
+  return () => source.close();
 }

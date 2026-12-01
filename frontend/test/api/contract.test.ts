@@ -23,11 +23,11 @@ describe.each([
   ['HttpAnalysisService', (): AnalysisService => backend.http],
 ])('CL-03 %s', (_, service) => {
   it('register returns the TinyRibo dataset', async () => {
-    const ds = await service().registerDataset('/data/tiny_ribo/manifest.toml');
+    const ds = await service().registerDataset(tiny.dataset.snapshot.id);
     expect(ds).toMatchObject({
       dataset_id: 'tiny_ribo',
-      source: 'PATH',
-      manifest_path: '/data/tiny_ribo/manifest.toml',
+      snapshot: tiny.dataset.snapshot,
+      label: null,
       fingerprint: tiny.dataset.fingerprint,
       dataset_hash: tiny.dataset.dataset_hash,
       n_runs: 0,
@@ -60,11 +60,28 @@ describe.each([
     expect(await service().listRuns('ds_none')).toEqual([]);
   });
 
+  it('an unknown snapshot is NOT_FOUND', async () => {
+    const e = await rejection(service().registerDataset('snap_none'));
+    expect([e.status, e.code]).toEqual([404, 'NOT_FOUND']);
+  });
+
   it('deleteDataset, then getDataset is NOT_FOUND', async () => {
-    const ds = await service().registerDataset('/data/other/manifest.toml');
+    const ds = await service().registerDataset(tiny.dataset.snapshot.id);
     await service().deleteDataset(ds.id);
     const e = await rejection(service().getDataset(ds.id));
     expect([e.status, e.code]).toEqual([404, 'NOT_FOUND']);
+  });
+
+  it('a snapshot is deleted once no dataset is built from it', async () => {
+    const id = tiny.dataset.snapshot.id;
+    const [snapshot] = await service().listSnapshots();
+    expect(snapshot).toMatchObject({ id, status: 'COMMITTED', manifest_dataset: 'tiny_ribo' });
+    const e = await rejection(service().deleteSnapshot(id));
+    expect([e.status, e.code]).toEqual([409, 'SNAPSHOT_IN_USE']);
+    await service().deleteDataset(tiny.dataset.id);
+    await service().deleteSnapshot(id);
+    expect(await service().listSnapshots()).toEqual([]);
+    expect((await rejection(service().registerDataset(id))).code).toBe('NOT_FOUND');
   });
 
   it('a dataset with an active run cannot be deleted', async () => {
@@ -83,14 +100,14 @@ describe.each([
 
   it('a failure set with failNext is the rejection', async () => {
     backend.fake.failNext('registerDataset', tiny.problemManifestInvalid);
-    const e = await rejection(service().registerDataset('/x/manifest.toml'));
+    const e = await rejection(service().registerDataset(tiny.dataset.snapshot.id));
     expect(e).toMatchObject({
       status: 422,
       code: 'MANIFEST_INVALID',
       problems: tiny.problemManifestInvalid.problems,
     });
-    expect((await service().registerDataset('/x/manifest.toml')).manifest_path).toBe(
-      '/x/manifest.toml',
+    expect((await service().registerDataset(tiny.dataset.snapshot.id)).snapshot).toEqual(
+      tiny.dataset.snapshot,
     );
   });
 
@@ -122,8 +139,10 @@ describe('CL-04 HttpAnalysisService requests', () => {
     await s.getRunRecord(run);
     const created = await s.createRun(ds);
     await s.cancelRun(created.id);
-    const other = await s.registerDataset('/data/other/manifest.toml');
+    const other = await s.registerDataset(tiny.dataset.snapshot.id);
     await s.deleteDataset(other.id);
+    await s.listSnapshots();
+    await rejection(s.deleteSnapshot('snap_none'));
     expect(backend.requests).toEqual([
       'GET /api/v1/health',
       'GET /api/v1/adapters',
@@ -141,6 +160,8 @@ describe('CL-04 HttpAnalysisService requests', () => {
       `POST /api/v1/runs/${created.id}/cancel`,
       'POST /api/v1/datasets',
       `DELETE /api/v1/datasets/${other.id}`,
+      'GET /api/v1/snapshots?status=COMMITTED',
+      'DELETE /api/v1/snapshots/snap_none',
     ]);
   });
 

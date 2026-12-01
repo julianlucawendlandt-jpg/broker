@@ -1,0 +1,11939 @@
+[
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c000",
+"doc_type": "scan",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 100.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c000",
+"doc_type": "scan",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 30,
+"repeat": 1,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 100.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "548.85"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "548.85*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1000",
+"startedAt": "2026-11-23T10:40:56.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+9,
+9
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c000",
+"doc_type": "scan",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 100.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+]
+}
+}
+},
+"id": "1001",
+"startedAt": "2026-11-23T10:41:57.000Z",
+"status": "error",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 2"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c000",
+"doc_type": "scan",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 100.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c000",
+"doc_type": "scan",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 30,
+"repeat": 3,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 100.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+]
+}
+}
+},
+"id": "1002",
+"startedAt": "2026-11-23T10:42:58.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Other": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"a": 1
+}
+}
+]
+]
+}
+}
+]
+}
+}
+},
+"id": "1003",
+"startedAt": "2026-11-23T10:43:00.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c001",
+"doc_type": "text",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 101.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c001",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 101.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+]
+}
+}
+},
+"id": "1004",
+"startedAt": "2026-11-23T10:44:01.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c001",
+"doc_type": "text",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 101.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c001",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 101.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "981"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "981.84*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1005",
+"startedAt": "2026-11-23T10:45:02.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+9,
+9
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c002",
+"doc_type": "mail",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 102.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c002",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 102.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "631"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "631.84*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1006",
+"startedAt": "2026-11-23T10:46:03.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c002",
+"doc_type": "mail",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 102.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c002",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 102.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "519"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "519.90*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1007",
+"startedAt": "2026-11-23T10:47:04.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c002",
+"doc_type": "mail",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 102.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c002",
+"doc_type": "mail",
+"failed_stage": "wrong_answer",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 102.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "232.77"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "232.77*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1008",
+"startedAt": "2026-11-23T10:48:05.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 2"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c003",
+"doc_type": "scan",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 103.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c003",
+"doc_type": "scan",
+"failed_stage": "wrong_answer",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 103.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "129"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "129.73*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1009",
+"startedAt": "2026-11-23T10:49:06.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c003",
+"doc_type": "scan",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 103.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c003",
+"doc_type": "scan",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 103.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+]
+}
+}
+},
+"id": "1010",
+"startedAt": "2026-11-23T10:50:07.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+9,
+9
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c003",
+"doc_type": "scan",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 103.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c003",
+"doc_type": "scan",
+"failed_stage": "wrong_answer",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 103.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "243.68"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "243.68*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1011",
+"startedAt": "2026-11-23T10:51:08.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c004",
+"doc_type": "text",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 104.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "130.61"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "130.61*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1012",
+"startedAt": "2026-11-23T10:52:09.000Z",
+"status": "error",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c004",
+"doc_type": "text",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 104.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c004",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 30,
+"repeat": 2,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 104.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "180"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "180.22*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1013",
+"startedAt": "2026-11-23T10:53:10.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c004",
+"doc_type": "text",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 104.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c004",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 30,
+"repeat": 3,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 104.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+},
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "214.36"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "214.36*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1014",
+"startedAt": "2026-11-23T10:54:11.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c005",
+"doc_type": "mail",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 105.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c005",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 105.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "905"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "905.29*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1015",
+"startedAt": "2026-11-23T10:55:12.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 2"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+9,
+9
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c005",
+"doc_type": "mail",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 105.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c005",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 105.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "116"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "116.15*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1016",
+"startedAt": "2026-11-23T10:56:13.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c005",
+"doc_type": "mail",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 105.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c005",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 105.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+]
+}
+}
+},
+"id": "1017",
+"startedAt": "2026-11-23T10:57:14.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c006",
+"doc_type": "scan",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 106.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c006",
+"doc_type": "scan",
+"failed_stage": "wrong_answer",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 106.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "979.49"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "979.49*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1018",
+"startedAt": "2026-11-23T10:58:15.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c006",
+"doc_type": "scan",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 106.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c006",
+"doc_type": "scan",
+"failed_stage": "wrong_answer",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 106.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "771"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "771.11*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1019",
+"startedAt": "2026-11-23T10:59:16.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Other": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"a": 1
+}
+}
+]
+]
+}
+}
+]
+}
+}
+},
+"id": "1020",
+"startedAt": "2026-11-23T10:00:17.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+9,
+9
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c007",
+"doc_type": "text",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 107.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c007",
+"doc_type": "text",
+"failed_stage": "wrong_answer",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 107.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+]
+}
+}
+},
+"id": "1021",
+"startedAt": "2026-11-23T10:01:18.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c007",
+"doc_type": "text",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 107.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c007",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 107.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "662"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "662.89*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1022",
+"startedAt": "2026-11-23T10:02:19.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 2"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c007",
+"doc_type": "text",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 107.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success"
+}
+]
+}
+}
+},
+"id": "1023",
+"startedAt": "2026-11-23T10:03:20.000Z",
+"status": "error",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c008",
+"doc_type": "mail",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 108.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c008",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 30,
+"repeat": 1,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 108.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "246.59"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "246.59*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1024",
+"startedAt": "2026-11-23T10:04:21.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c008",
+"doc_type": "mail",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 108.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c008",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 30,
+"repeat": 2,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 108.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "154.74"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "154.74*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1025",
+"startedAt": "2026-11-23T10:05:22.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+9,
+9
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c008",
+"doc_type": "mail",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 108.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c008",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 30,
+"repeat": 3,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 108.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "170.72"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "170.72*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1026",
+"startedAt": "2026-11-23T10:06:23.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c009",
+"doc_type": "scan",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 109.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c009",
+"doc_type": "scan",
+"failed_stage": "wrong_answer",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 109.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+},
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "599.18"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "599.18*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1027",
+"startedAt": "2026-11-23T10:07:24.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c009",
+"doc_type": "scan",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 109.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c009",
+"doc_type": "scan",
+"failed_stage": "wrong_answer",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 109.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "217.46"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "217.46*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1028",
+"startedAt": "2026-11-23T10:08:25.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c009",
+"doc_type": "scan",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 109.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c009",
+"doc_type": "scan",
+"failed_stage": "wrong_answer",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 109.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "177.46"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "177.46*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1029",
+"startedAt": "2026-11-23T10:09:26.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 2"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c010",
+"doc_type": "text",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 110.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c010",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 110.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+]
+}
+}
+},
+"id": "1030",
+"startedAt": "2026-11-23T10:10:27.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+9,
+9
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c010",
+"doc_type": "text",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 110.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c010",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 110.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+]
+}
+}
+},
+"id": "1031",
+"startedAt": "2026-11-23T10:11:28.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c010",
+"doc_type": "text",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 110.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c010",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 110.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "820.89"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "820.89*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1032",
+"startedAt": "2026-11-23T10:12:29.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c011",
+"doc_type": "mail",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 111.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c011",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 111.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "809"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "809.98*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1033",
+"startedAt": "2026-11-23T10:13:30.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c011",
+"doc_type": "mail",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 111.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "356.95"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "356.95*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1034",
+"startedAt": "2026-11-23T10:14:31.000Z",
+"status": "error",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c011",
+"doc_type": "mail",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 111.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c011",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 111.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+]
+}
+}
+},
+"id": "1035",
+"startedAt": "2026-11-23T10:15:32.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+9,
+9
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c012",
+"doc_type": "scan",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 112.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c012",
+"doc_type": "scan",
+"failed_stage": "wrong_answer",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 30,
+"repeat": 1,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 112.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "818.12"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "818.12*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1036",
+"startedAt": "2026-11-23T10:16:33.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 2"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Other": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"a": 1
+}
+}
+]
+]
+}
+}
+]
+}
+}
+},
+"id": "1037",
+"startedAt": "2026-11-23T10:17:34.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c012",
+"doc_type": "scan",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 112.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c012",
+"doc_type": "scan",
+"failed_stage": "wrong_answer",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 30,
+"repeat": 3,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 112.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "125"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "125.80*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1038",
+"startedAt": "2026-11-23T10:18:35.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c013",
+"doc_type": "text",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 113.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c013",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 113.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+]
+}
+}
+},
+"id": "1039",
+"startedAt": "2026-11-23T10:19:36.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c013",
+"doc_type": "text",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 113.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c013",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 113.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+},
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "679.74"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "679.74*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1040",
+"startedAt": "2026-11-23T10:20:37.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+9,
+9
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c013",
+"doc_type": "text",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 113.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c013",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 113.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "887.93"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "887.93*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1041",
+"startedAt": "2026-11-23T10:21:38.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c014",
+"doc_type": "mail",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 114.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c014",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 114.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+]
+}
+}
+},
+"id": "1042",
+"startedAt": "2026-11-23T10:22:39.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c014",
+"doc_type": "mail",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 114.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c014",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 114.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "599.01"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "599.01*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1043",
+"startedAt": "2026-11-23T10:23:40.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 2"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c014",
+"doc_type": "mail",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 114.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c014",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 114.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "892"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "892.32*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1044",
+"startedAt": "2026-11-23T10:24:41.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c015",
+"doc_type": "scan",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 115.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "656.78"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "656.78*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1045",
+"startedAt": "2026-11-23T10:25:42.000Z",
+"status": "error",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+9,
+9
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c015",
+"doc_type": "scan",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 115.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c015",
+"doc_type": "scan",
+"failed_stage": "wrong_answer",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 115.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "654.62"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "654.62*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1046",
+"startedAt": "2026-11-23T10:26:43.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c015",
+"doc_type": "scan",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 115.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c015",
+"doc_type": "scan",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 115.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "560.30"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "560.30*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1047",
+"startedAt": "2026-11-23T10:27:44.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c016",
+"doc_type": "text",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 116.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c016",
+"doc_type": "text",
+"failed_stage": "wrong_answer",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 30,
+"repeat": 1,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 116.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "513.36"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "513.36*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1048",
+"startedAt": "2026-11-23T10:28:45.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c016",
+"doc_type": "text",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 116.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c016",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 30,
+"repeat": 2,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 116.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "208.01"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "208.01*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1049",
+"startedAt": "2026-11-23T10:29:46.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c016",
+"doc_type": "text",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 116.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c016",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 30,
+"repeat": 3,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 116.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "358"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "358.88*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1050",
+"startedAt": "2026-11-23T10:30:47.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 2"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+9,
+9
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c017",
+"doc_type": "mail",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 117.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c017",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 117.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "464.55"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "464.55*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1051",
+"startedAt": "2026-11-23T10:31:48.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c017",
+"doc_type": "mail",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 117.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c017",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 117.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "425.73"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "425.73*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1052",
+"startedAt": "2026-11-23T10:32:49.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c017",
+"doc_type": "mail",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 117.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c017",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 117.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+},
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "446.98"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "446.98*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1053",
+"startedAt": "2026-11-23T10:33:50.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Other": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"a": 1
+}
+}
+]
+]
+}
+}
+]
+}
+}
+},
+"id": "1054",
+"startedAt": "2026-11-23T10:34:51.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c018",
+"doc_type": "scan",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 118.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c018",
+"doc_type": "scan",
+"failed_stage": "wrong_answer",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 118.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+]
+}
+}
+},
+"id": "1055",
+"startedAt": "2026-11-23T10:35:52.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+9,
+9
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c018",
+"doc_type": "scan",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 118.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+]
+}
+}
+},
+"id": "1056",
+"startedAt": "2026-11-23T10:36:53.000Z",
+"status": "error",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c019",
+"doc_type": "text",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 119.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c019",
+"doc_type": "text",
+"failed_stage": "wrong_answer",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 119.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "177.69"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "177.69*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1057",
+"startedAt": "2026-11-23T10:37:54.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 2"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c019",
+"doc_type": "text",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 119.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c019",
+"doc_type": "text",
+"failed_stage": "wrong_answer",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 119.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "205.53"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "205.53*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1058",
+"startedAt": "2026-11-23T10:38:55.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c019",
+"doc_type": "text",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 119.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c019",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 119.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "705.39"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "705.39*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1059",
+"startedAt": "2026-11-23T10:39:56.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c020",
+"doc_type": "mail",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 120.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c020",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 30,
+"repeat": 1,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 120.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+]
+}
+}
+},
+"id": "1060",
+"startedAt": "2026-11-23T10:40:57.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+9,
+9
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c020",
+"doc_type": "mail",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 120.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c020",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 30,
+"repeat": 2,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 120.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "503.65"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "503.65*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1061",
+"startedAt": "2026-11-23T10:41:58.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c020",
+"doc_type": "mail",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 30,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 120.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c020",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 30,
+"repeat": 3,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 120.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "942.77"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "942.77*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1062",
+"startedAt": "2026-11-23T10:42:00.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c021",
+"doc_type": "scan",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 121.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c021",
+"doc_type": "scan",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 121.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "458"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "458.66*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1063",
+"startedAt": "2026-11-23T10:43:01.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c021",
+"doc_type": "scan",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 121.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c021",
+"doc_type": "scan",
+"failed_stage": "wrong_answer",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 121.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "566.42"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "566.42*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1064",
+"startedAt": "2026-11-23T10:44:02.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 2"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c021",
+"doc_type": "scan",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 121.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": false
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c021",
+"doc_type": "scan",
+"failed_stage": "wrong_answer",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "bad",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"success": false,
+"token": "0123456789abcdef0123",
+"trap": "hard",
+"truth_total": 121.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+]
+}
+}
+},
+"id": "1065",
+"startedAt": "2026-11-23T10:45:03.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+9,
+9
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c022",
+"doc_type": "text",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 122.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c022",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 122.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+},
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "459"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "459.19*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1066",
+"startedAt": "2026-11-23T10:46:04.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c022",
+"doc_type": "text",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 122.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "519.36"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "519.36*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1067",
+"startedAt": "2026-11-23T10:47:05.000Z",
+"status": "error",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c022",
+"doc_type": "text",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 122.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c022",
+"doc_type": "text",
+"failed_stage": "",
+"lang": "en",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 3,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 122.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+]
+}
+}
+},
+"id": "1068",
+"startedAt": "2026-11-23T10:48:06.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c023",
+"doc_type": "mail",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 123.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a1",
+"case_id": "c023",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 1,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 123.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "576.88"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "576.88*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1069",
+"startedAt": "2026-11-23T10:49:07.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v1xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Case Input": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c023",
+"doc_type": "mail",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 123.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 0,
+"executionStatus": "success",
+"executionTime": 3,
+"startTime": 1
+}
+],
+"Grade": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"success": true
+}
+}
+]
+]
+},
+"executionIndex": 3,
+"executionStatus": "success"
+}
+],
+"Model": [
+{
+"data": {
+"ai_languageModel": [
+[
+{
+"json": {
+"response": {
+"generations": [
+[
+{
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+}
+]
+]
+}
+}
+}
+]
+]
+},
+"executionIndex": 2,
+"executionStatus": "success",
+"inputOverride": {
+"ai_languageModel": [
+[
+{
+"json": {
+"messages": [
+"hi"
+]
+}
+}
+]
+]
+}
+}
+],
+"Result": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"agent_version": "a0",
+"case_id": "c023",
+"doc_type": "mail",
+"failed_stage": "",
+"lang": "de",
+"note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"outcome": "ok",
+"pages": 2,
+"repeat": 2,
+"run_id": "r1",
+"success": true,
+"token": "0123456789abcdef0123",
+"trap": "none",
+"truth_total": 123.0,
+"uuid": "123e4567-e89b-12d3-a456-426614174000"
+}
+}
+]
+]
+},
+"executionIndex": 4,
+"executionStatus": "success"
+}
+],
+"calculate": [
+{
+"data": {
+"ai_tool": [
+[
+{
+"json": {
+"response": "124.52"
+}
+}
+]
+]
+},
+"executionIndex": 1,
+"executionStatus": "success",
+"inputOverride": {
+"ai_tool": [
+[
+{
+"json": {
+"expression": "124.52*1",
+"id": "call_ABCDEFGHIJ"
+}
+}
+]
+]
+},
+"metadata": {
+"subNodeExecutionData": {
+"k": 1
+},
+"toolName": "calculate"
+}
+}
+]
+}
+}
+},
+"id": "1070",
+"startedAt": "2026-11-23T10:50:08.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 1"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+9,
+9
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v2xxxxxxxx"
+},
+{
+"data": {
+"resultData": {
+"runData": {
+"Other": [
+{
+"data": {
+"main": [
+[
+{
+"json": {
+"a": 1
+}
+}
+]
+]
+}
+}
+]
+}
+}
+},
+"id": "1071",
+"startedAt": "2026-11-23T10:51:09.000Z",
+"status": "success",
+"workflowData": {
+"connections": {
+"Agent": {
+"main": [
+[]
+]
+}
+},
+"name": "agent",
+"nodes": [
+{
+"id": "1",
+"name": "Agent",
+"parameters": {
+"jsCode": "return 2"
+},
+"position": [
+0,
+0
+],
+"type": "n8n-nodes-base.code"
+},
+{
+"id": "2",
+"name": "Note",
+"parameters": {
+"content": "hello"
+},
+"position": [
+5,
+5
+],
+"type": "n8n-nodes-base.stickyNote"
+}
+],
+"settings": {
+"x": 1
+}
+},
+"workflowVersionId": "v0xxxxxxxx"
+}
+]

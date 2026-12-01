@@ -132,8 +132,10 @@ export function Workflow() {
             </dd>
             <dt>Dataset hash</dt>
             <dd className="mono">{d.dataset_hash}</dd>
-            <dt>Manifest</dt>
-            <dd className="mono">{d.manifest_path}</dd>
+            <dt>Data</dt>
+            <dd className="mono">
+              {d.snapshot.id} ({d.snapshot.origin})
+            </dd>
           </dl>
         ) : null}
       </div>

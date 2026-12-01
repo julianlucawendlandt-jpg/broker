@@ -5,8 +5,12 @@
     "name": "ribo",
     "version": "1.0.0"
   },
-  "source": "PATH",
-  "manifest_path": "/data/tiny_ribo/manifest.toml",
+  "snapshot": {
+    "id": "snap_000000000001",
+    "origin": "UPLOAD",
+    "label": null
+  },
+  "label": null,
   "fingerprint": "42c0daf296ca73c0e6fcf216aeb22778",
   "dataset_hash": "c988fe40a00c34a723326014414652b6",
   "n_units": 2,

@@ -3,9 +3,10 @@
 // test adapter into test/fixtures/tiny_builder (builder spec 4.4), and feature discovery's on
 // the demo draft of test/data/tiny_discovery into test/fixtures/tiny_discovery
 // (docs/DISCOVERY_SPEC_CHANGES.md). Start the service first, from the repository root, with an
-// empty adapter home and the discovery test doubles:
+// empty adapter home, an empty data root, a database (docs/STORAGE.md) and the discovery test
+// doubles:
 //
-//   python -m service --executor inline --discovery-test-modules
+//   python -m service --executor inline --discovery-test-modules --data-root <empty folder> //       --database-url <PostgreSQL URL>
 //
 // (test/data/tiny_discovery is written by `python test/discovery_draft.py
 // frontend/test/data/tiny_discovery`.)
@@ -16,7 +17,7 @@
 // Responses are saved as the API sent them, except for three normalisations that keep the
 // files free of machine details and stable across captures: the local folder of the inputs
 // becomes /data, ids become ds_000000000001 / run_000000000001 / draft_000000000001 /
-// job_000000000001, and timestamps become 2026-01-01T00:00:0N.000000Z in order of first
+// job_000000000001 / snap_000000000001, and timestamps become 2026-01-01T00:00:0N.000000Z in order of first
 // appearance.
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -90,6 +91,26 @@ async function upload(route, form, expected, method = 'POST') {
     throw new Error(`${method} ${route}: expected ${expected}, got ${response.status}: ${text}`);
   }
   return JSON.parse(text);
+}
+
+/** A PENDING snapshot holding the files of a folder (no subfolders), one PUT per file. */
+async function snapshotOf(dir) {
+  const snapshot = await call('POST', '/snapshots', undefined, 201);
+  rememberId(snapshot.id, 'snap_');
+  for (const name of (await readdir(dir)).sort()) {
+    const route = `/snapshots/${snapshot.id}/files/${encodeURIComponent(name)}`;
+    const response = await fetch(`${BASE}${route}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: await readFile(path.join(dir, name)),
+    });
+    if (response.status !== 200) {
+      throw new Error(
+        `PUT ${route}: expected 200, got ${response.status}: ${await response.text()}`,
+      );
+    }
+  }
+  return snapshot.id;
 }
 
 /** The files of a folder (no subfolders) as the multipart form of a folder upload. */
@@ -325,14 +346,15 @@ async function main() {
   await save('health', await call('GET', '/health', undefined, 200));
   await save('adapters', await call('GET', '/adapters', undefined, 200));
 
-  const manifest = path.join(DATA, 'tiny_ribo', 'manifest.toml');
-  const dataset = await call('POST', '/datasets', { manifest_path: manifest }, 201);
+  const snapshot = await snapshotOf(path.join(DATA, 'tiny_ribo'));
+  await call('POST', `/snapshots/${snapshot}/commit`, undefined, 200);
+  const dataset = await call('POST', '/datasets', { snapshot_id: snapshot }, 201);
   rememberId(dataset.id, 'ds_');
   await save('dataset', dataset);
-  const rna = path.join(DATA, 'tiny_ribo_rna', 'manifest.toml');
+  const rna = await snapshotOf(path.join(DATA, 'tiny_ribo_rna'));
   await save(
     'problem_manifest_invalid',
-    await call('POST', '/datasets', { manifest_path: rna }, 422),
+    await call('POST', `/snapshots/${rna}/commit`, undefined, 422),
   );
 
   const preview = `/datasets/${dataset.id}/preview`;
@@ -364,6 +386,7 @@ async function main() {
   await save('dataset_with_run', await call('GET', `/datasets/${dataset.id}`, undefined, 200));
 
   await call('DELETE', `/datasets/${dataset.id}`, undefined, 204);
+  for (const id of [snapshot, rna]) await call('DELETE', `/snapshots/${id}`, undefined, 204);
   await builder();
   await discovery();
   await plans();

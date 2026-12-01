@@ -64,8 +64,8 @@ export function handlers(fake: FakeAnalysisService) {
     get('/health', () => respond(() => fake.health())),
     get('/adapters', () => respond(() => fake.listAdapters())),
     post('/datasets', async ({ request }) => {
-      const body = await json<{ manifest_path: string }>(request);
-      return respond(() => fake.registerDataset(body.manifest_path), 201);
+      const body = await json<{ snapshot_id: string }>(request);
+      return respond(() => fake.registerDataset(body.snapshot_id), 201);
     }),
     post('/datasets/upload', async ({ request }) => {
       const files = await filesOf(request, 'files');
@@ -75,6 +75,10 @@ export function handlers(fake: FakeAnalysisService) {
     get('/datasets/:id', ({ params }) => respond(() => fake.getDataset(param(params.id)))),
     http.delete(`${BASE}/datasets/:id`, ({ params }) =>
       respond(() => fake.deleteDataset(param(params.id)), 204),
+    ),
+    get('/snapshots', () => respond(() => fake.listSnapshots())),
+    http.delete(`${BASE}/snapshots/:id`, ({ params }) =>
+      respond(() => fake.deleteSnapshot(param(params.id)), 204),
     ),
     post('/datasets/:id/preview', async ({ params, request }) => {
       const settings = await json<AnalysisSettings>(request);

@@ -18,12 +18,17 @@ dependencies = [               # core and data
 ]
 
 [project.optional-dependencies]
-service = [                    # src/service: the HTTP API for the frontend
+service = [                    # src/service (with src/storage and src/sources): the HTTP API
     "fastapi>=0.136,<0.137",
     "pydantic>=2.13,<2.14",
     "uvicorn>=0.46,<0.47",
     "python-multipart>=0.0.20,<0.1",
     "psutil>=7.2,<8",          # worker limit watchdog (service.jobs.run_isolated)
+    "sqlalchemy>=2.0.40,<2.1", # src/storage: the snapshot, source and pull tables
+    "alembic>=1.16,<2",        # src/storage/migrations
+    "psycopg[binary]>=3.2,<4", # the PostgreSQL driver (postgresql+psycopg://)
+    "httpx>=0.28,<0.29",       # src/sources: the HTTP client of the connectors
+    "cryptography>=44,<47",    # service.secrets: source secrets (Fernet)
 ]
 stored = [                     # stored adapters: adapter.yaml + Starlark (data.adapters.utils)
     "starlark-pyo3>=2026.1.3,<2027",
@@ -56,7 +61,8 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/core", "src/evalcore", "src/data", "src/service"]
+packages = ["src/core", "src/evalcore", "src/data", "src/storage", "src/sources",
+            "src/service"]
 
 # The Node project in frontend/ is not part of the Python package (frontend spec R-8).
 [tool.hatch.build.targets.sdist]
@@ -65,7 +71,7 @@ exclude = ["frontend"]
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["test"]
-# src: the `core`, `evalcore`, `data` and `service` packages under test.
+# src: the `core`, `evalcore`, `data`, `storage`, `sources` and `service` packages under test.
 # test: the shared `inputs`, `checks`, `data_inputs` and `service_helpers` helpers.
 pythonpath = ["src", "test"]
 # Statistical and acceptance tests are marked `slow` and deselected by default.
@@ -84,12 +90,12 @@ filterwarnings = ["error::RuntimeWarning"]
 line-length = 100
 
 [tool.ruff.lint.isort]
-known-first-party = ["core", "evalcore", "data", "service", "inputs", "checks", "data_inputs",
-                     "service_helpers"]
+known-first-party = ["core", "evalcore", "data", "storage", "sources", "service", "inputs",
+                     "checks", "data_inputs", "service_helpers", "storage_helpers"]
 
 [tool.coverage.run]
 branch = true
-source = ["core", "evalcore", "data", "service"]
+source = ["core", "evalcore", "data", "storage", "sources", "service"]
 
 [tool.coverage.report]
 show_missing = true

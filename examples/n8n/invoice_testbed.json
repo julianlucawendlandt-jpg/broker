@@ -1,20 +1,29 @@
 {
   "name": "invoice-testbed",
-  "workflow_id": "TiP7KVqbJcA5xb18",
-  "result_node": "Result",
-  "input_node": "Case Input",
-  "case": "case_id",
-  "run": ["run_id", "repeat"],
-  "success": "success",
-  "stage": ["failed_stage", "outcome"],
-  "version": "fingerprint",
-  "slices": {
-    "doc_type": "categorical",
-    "language": "categorical",
-    "has_tables": "boolean",
-    "hard": "boolean",
-    "trap": "categorical",
-    "pages": {"above": [20]}
-  },
-  "combinations": [["doc_type=pdf_scanned", "pages>20"]]
+  "connector": "n8n",
+  "config": {
+    "base_url": "https://n8n.example.com",
+    "workflow_id": "TiP7KVqbJcA5xb18",
+    "result_node": "Result",
+    "input_node": "Case Input",
+    "case": "case_id",
+    "run": [
+      "run_id",
+      "repeat"
+    ],
+    "success": "success",
+    "stage": [
+      "failed_stage",
+      "outcome"
+    ],
+    "version": "fingerprint",
+    "attributes": [
+      "doc_type",
+      "language",
+      "has_tables",
+      "hard",
+      "trap",
+      "pages"
+    ]
+  }
 }

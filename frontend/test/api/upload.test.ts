@@ -77,8 +77,8 @@ describe('CL-05 uploadDataset', () => {
     expect(wire).toContain('a\tb\n1\t2\n');
 
     xhr.progress(10, 40);
-    xhr.answer(201, { ...tiny.dataset, source: 'UPLOAD' });
-    expect((await pending).source).toBe('UPLOAD');
+    xhr.answer(201, { ...tiny.dataset, label: 'uploaded' });
+    expect((await pending).label).toBe('uploaded');
     expect(progress).toEqual([
       [10, 40],
       [40, 40],
