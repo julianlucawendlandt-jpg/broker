@@ -1,7 +1,8 @@
 """Layer 2: the Adapter protocol and the adapter registry.
 
-An adapter is the only place that knows an assay. `assemble.build` calls its six stages in this
-order and nothing else of it: read, units, count_tables, features, catalog, mechanistic.
+An adapter is the only place that knows how an assay's files are read (separation spec 4.2).
+`assemble.load` calls read, units and count_tables; `materialize.build` calls mechanistic. The
+features, strata and catalog belong to feature specs (`data.features`).
 
 The registry serves the built-in Python adapters (`register`) and the stored adapters published
 under ADAPTER_HOME (`load`, as SpecAdapters); a built-in name always wins.
@@ -14,8 +15,13 @@ import os
 from collections.abc import Iterator, Mapping, Sequence
 from typing import Any, Protocol, runtime_checkable
 
-from ..contracts import FeatureSet, HypothesisDef, LongCounts, Manifest, UnitRecord, UnknownAdapter
+from ..contracts import LongCounts, Manifest, UnitRecord, UnknownAdapter
 from .utils.errors import DefinitionModified
+
+# The analysis settings an adapter may default (separation spec 7.2): facts about the assay and
+# its dependence structure. Every other settable key belongs to the feature spec.
+ADAPTER_DEFAULT_KEYS = frozenset({"evidence", "null", "n_folds", "bin_widths", "min_total",
+                                  "depth_fractions", "design_space", "prices"})
 
 
 @runtime_checkable
@@ -29,23 +35,24 @@ class Adapter(Protocol):
         """The assay's raw inputs (everything but the counts)."""
 
     def units(self, raw: Any, params: Mapping[str, Any]) -> tuple[list[UnitRecord], list]:
-        """(records sorted by id, drops)."""
+        """(records sorted by id, drops). The records' `meta` never holds an outcome
+        (invariant I-2)."""
 
     def count_tables(self, manifest: Manifest) -> list[tuple[str, str, LongCounts]]:
         """(replicate, channel, LongCounts), one per declared file."""
 
-    def features(self, raw: Any, records: Sequence[UnitRecord],
-                 params: Mapping[str, Any]) -> FeatureSet:
-        """Covariates, hypotheses and strata for exactly these records (never from counts)."""
-
-    def catalog(self, params: Mapping[str, Any], available: Any) -> list[HypothesisDef]:
-        """The hypotheses whose components, extra baseline and stratum are all available.
-        `available` is any container supporting `in` (a set of names; the service passes one
-        that contains every name, to list everything the adapter can offer)."""
-
     def mechanistic(self, raw: Any, records: Sequence[UnitRecord]) -> Mapping[str, Any]:
         """`ReplicatedCounts.mechanistic` (empty unless the adapter declares a model)."""
 
+
+def unit_contract(adapter: Adapter) -> str:
+    """What a feature spec or learned set must match to be used with this adapter's datasets
+    (separation spec 4.4): "builtin:<name>:<version>", or for a stored adapter "stored:" + the
+    hash of its inputs, units, channels, drop reasons, param declarations and drop-rule logic."""
+    if getattr(adapter, "kind", None) == "stored":
+        from .utils.discovered import data_contract_hash
+        return "stored:" + data_contract_hash(adapter.spec, adapter.definition.logic)
+    return f"builtin:{adapter.name}:{adapter.version}"
 
 # --- The registry: built-in adapters, then stored ones (docs/ADAPTER_BUILDER_SPEC_CHANGES.md) ---
 
@@ -58,7 +65,12 @@ _override: contextvars.ContextVar[Adapter | None] = contextvars.ContextVar("over
 
 
 def register(adapter: Adapter) -> Adapter:
-    """Add a built-in adapter; ValueError if its name is taken."""
+    """Add a built-in adapter; ValueError if its name is taken or it sets an analysis default
+    that belongs to feature specs (separation spec 7.2)."""
+    foreign = sorted(set(adapter.analysis_defaults) - ADAPTER_DEFAULT_KEYS)
+    if foreign:
+        raise ValueError(f"adapter {adapter.name}: analysis defaults {foreign} belong to "
+                         "feature specs")
     if adapter.name in _REGISTRY:
         raise ValueError(f"an adapter named {adapter.name!r} is already registered")
     _REGISTRY[adapter.name] = adapter

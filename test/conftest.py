@@ -1,8 +1,9 @@
 """Test session setup.
 
-- Stored adapters come from an empty temporary ADAPTER_HOME, never from the repository's
-  adapter_store/ (docs/ADAPTER_BUILDER_SPEC_CHANGES.md). Worker processes inherit the
-  environment variable.
+- Stored adapters, learned sets, discovery runs and stored feature specs come from empty
+  temporary homes (ADAPTER_HOME, LEARNED_HOME, DISCOVERY_HOME, FEATURESPEC_HOME), never from
+  the repository's stores (docs/ADAPTER_BUILDER_SPEC_CHANGES.md). Worker processes inherit
+  the environment variables.
 - The storage tables of the session's test database are emptied before every test
   (storage_helpers; the database exists only once a test asked for it).
 """
@@ -20,9 +21,12 @@ _HOME: list[str] = []
 
 
 def pytest_configure(config):
-    home = tempfile.mkdtemp(prefix="adapter-home-")
-    _HOME.append(home)
-    os.environ["ADAPTER_HOME"] = home
+    for var, prefix in (("ADAPTER_HOME", "adapter-home-"), ("LEARNED_HOME", "learned-home-"),
+                        ("DISCOVERY_HOME", "discovery-home-"),
+                        ("FEATURESPEC_HOME", "featurespec-home-")):
+        home = tempfile.mkdtemp(prefix=prefix)
+        _HOME.append(home)
+        os.environ[var] = home
 
 
 def pytest_unconfigure(config):

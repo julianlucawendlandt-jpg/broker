@@ -9,8 +9,7 @@ import pytest
 import data_inputs as di
 from core.types import (Design, Dispersion, InvalidSpec, NullResult, PairGain, PowerResult,
                         ResultSet, TaskOutcome, TransferResult, UnitGain, Verdict)
-from data import assemble, export, manifest, specs
-from data.adapters import ribo
+from data import assemble, export, manifest, materialize, specs
 from data.contracts import ContractViolation
 
 
@@ -21,7 +20,7 @@ def tiny(tmp_path):
 
 
 def _specs(m, b, **analysis):
-    return specs.build(b.dataset, b.catalog, ribo.ANALYSIS_DEFAULTS, {**m.analysis, **analysis})
+    return specs.build(b.dataset, b.catalog, materialize.build_defaults(b), {**m.analysis, **analysis})
 
 
 # --- Layer 4: specs ----------------------------------------------------------------------------
@@ -88,7 +87,7 @@ def test_sp05_aug_plant(tiny):
 def test_sp06_n_folds_none_is_the_number_of_groups(tiny):
     # Added (DS-01): None is read as the number of groups.
     m, b = tiny
-    out = specs.build(b.dataset, b.catalog, {**ribo.ANALYSIS_DEFAULTS, "n_folds": None},
+    out = specs.build(b.dataset, b.catalog, {**materialize.build_defaults(b), "n_folds": None},
                       m.analysis)
     assert out[0].n_folds == 2
 

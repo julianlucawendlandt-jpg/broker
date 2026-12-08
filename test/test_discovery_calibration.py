@@ -3,12 +3,12 @@ pattern-finding discovery modules (discovery modules spec section 8): null calib
 NC-04, power control PC-01, PC-02, PC-04, PC-05, the cost runs and E2E-10. Deviations in
 docs/DISCOVERY_SPEC_CHANGES.md and docs/DISCOVERY_MODULES_SPEC_CHANGES.md.
 
-Each run: a fresh draft with discovery data (a `DraftOf`: synthetic data through the demo
-adapter, or the mCherry library through the stored MPRA adapter), a discovery run, TopN(10,
-include_weak) applied through `apply_run`, then the full analysis of the applied features
-through the applied draft's adapter, so the exclusion rule (I-1) is the one the product uses:
-the units outside the training-unit set are judged (blind: every unit). `insample`, the
-harness's positive control, is judged on the units discovery used.
+Each run: a fresh dataset (a `DataOf`: synthetic data through the demo adapter, or the mCherry
+library through the stored MPRA adapter), a discovery run on it (separation spec 6.4), a learned
+set of TopN(10, include_weak), then the full analysis of the learned features built with that
+set, so the exclusion rule (I-1) is the one the product uses: the learned set masks the units
+discovery consumed (blind: every unit). `insample`, the harness's positive control, is judged on
+the units discovery used: its learned set is written with an empty consumed set.
 
 The null data: synthetic data without an effect, and the mCherry library with its leaders
 permuted (one permutation of the leader set per seed relabels both replicates, so each profile
@@ -25,6 +25,7 @@ import collections
 import dataclasses
 import datetime as dt
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -37,22 +38,18 @@ from typing import Any
 
 import numpy as np
 import pytest
-from discovery_draft import MOTIF, NAME, make_draft, synthetic, tables
+from discovery_draft import MOTIF, NAME, Demo, make_demo, synthetic, tables, write_files
 from discovery_synth import Effect, Plant, holds_pair, make_dataset, spaced_pair
 from scipy import stats
 
 from core import planner
-from data import assemble, manifest, specs
-from data.adapters import base
-from data.adapters.build import discover as disc
-from data.adapters.build import publish, validate
-from data.adapters.build.drafts import DraftRepository, data_dir
+from data import assemble, learned, manifest, materialize, specs
+from data import discovery_runs as disc
 from data.adapters.load.adapter import SpecAdapter
-from data.adapters.utils import spec as s
 from data.adapters.utils.definition import FIXTURE_MANIFEST, read_definition
-from data.adapters.utils.discovered import run_dir
 from data.adapters.utils.discovery import DiscoveryData, DiscoveryModule
 from data.adapters.utils.unitset import UnitSet
+from data.contracts import FeatureSelection
 from data.discovery import gapped_pair, kmer_assoc, registry
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -75,7 +72,7 @@ needs_mcherry = pytest.mark.skipif(not os.path.isdir(MCHERRY),
                                    reason="the mCherry library is not in tmp/gse114002_mcherry")
 
 Files = list[tuple[str, bytes]]
-DraftOf = Callable[[str, int], tuple[DraftRepository, str]]     # (home, seed) -> (drafts, id)
+DataOf = Callable[[str, int], Demo]           # (home, seed) -> an adapter and its dataset
 Artifact = Mapping[str, Any]
 
 
@@ -107,12 +104,12 @@ def module(name: str) -> DiscoveryModule:
 
 # --- Discovery data ----------------------------------------------------------------------------
 
-def demo_draft(files: Callable[[int], Files]) -> DraftOf:
-    """A draft of the demo adapter with `files(seed)` as its discovery data."""
-    return lambda home, seed: make_draft(home, data=files(seed))
+def demo_draft(files: Callable[[int], Files]) -> DataOf:
+    """The demo adapter with `files(seed)` as its dataset."""
+    return lambda home, seed: make_demo(home, data=files(seed))
 
 
-def synthetic_draft(n_units: int = N_UNITS, delta: float = 0.0) -> DraftOf:
+def synthetic_draft(n_units: int = N_UNITS, delta: float = 0.0) -> DataOf:
     """The calibration data (`discovery_draft.synthetic`): MOTIF in the first 40 nt, `delta`."""
     return demo_draft(lambda seed: synthetic(n_units, seed, delta=delta))
 
@@ -150,51 +147,65 @@ def mcherry_files(seed: int | None, max_units: int = MCHERRY_UNITS) -> Files:
     return [(FIXTURE_MANIFEST, text.encode("utf-8")), *tables_.items()]
 
 
-def mcherry_draft(*, permute: bool, max_units: int = MCHERRY_UNITS) -> DraftOf:
-    """A draft of the stored MPRA adapter with the mCherry library (permuted by the seed if
-    `permute`) as its discovery data."""
-    def draft(home: str, seed: int) -> tuple[DraftRepository, str]:
-        drafts = DraftRepository(home)
-        with drafts.staging() as tmp:
-            folder = os.path.join(tmp, "draft")
-            shutil.copytree(MPRA_DEF, folder)
-            draft_id = drafts.adopt(folder, MPRA, MPRA_VERSION).id
-        disc.replace_data(drafts, draft_id, mcherry_files(seed if permute else None, max_units),
-                          1 << 31)
-        return drafts, draft_id
-    return draft
+def mcherry_draft(*, permute: bool, max_units: int = MCHERRY_UNITS) -> DataOf:
+    """The stored MPRA adapter with the mCherry library (permuted by the seed if `permute`) as
+    its dataset."""
+    def data(home: str, seed: int) -> Demo:
+        return Demo(adapter=SpecAdapter.from_definition(read_definition(MPRA_DEF)),
+                    data_dir=write_files(os.path.join(home, "data"), mcherry_files(
+                        seed if permute else None, max_units)),
+                    root=os.path.join(home, "discovery"),
+                    learned_root=os.path.join(home, "learned"))
+    return data
 
 
-NULLS: dict[str, DraftOf] = {"synthetic": synthetic_draft(),
+NULLS: dict[str, DataOf] = {"synthetic": synthetic_draft(),
                              "mcherry": mcherry_draft(permute=True)}
 
 
 # --- One run -----------------------------------------------------------------------------------
 
-def evaluation_adapter(root: str, run_id: str, insample: bool) -> SpecAdapter:
-    """The applied draft's adapter, checked in full (V-01 .. V-16). insample: its training-unit
-    set emptied first, so the analysis judges the units discovery used (the leak NC-03 must
-    detect); checked by V-01 .. V-05 only, as V-15 forbids insample in a draft."""
-    if not insample:
-        return SpecAdapter.from_definition(read_definition(root))
-    with open(os.path.join(root, *run_dir(run_id).split("/"), disc.UNITS_FILE), "wb") as fh:
-        fh.write(UnitSet(np.zeros(0, dtype=np.uint64)).to_bytes())
-    definition = read_definition(root)
-    return SpecAdapter(definition, s.check(definition.spec_text,
-                                           logic_files=set(definition.logic)))
+def insample_set(demo: Demo, run_id: str, selection: disc.Selection) -> learned.LearnedSet:
+    """The positive control's learned set: the selection of an insample run with an empty
+    consumed set, so the analysis judges the units discovery used (the leak NC-03 must detect).
+    A learned set refuses the scheme insample, so its record names the control."""
+    run, found, _ = disc.read_run(run_id, demo.root)
+    keys, _ = disc.select(found["candidates"], found["dropped"], selection)
+    names = disc.feature_names(keys, "disc_")
+    rows = {r["key"]: r for r in found["candidates"]}
+    empty = UnitSet(np.zeros(0, dtype=np.uint64))
+    return learned.create(learned.document(
+        adapter=run["adapter"]["name"], unit_contract=run["adapter"]["unit_contract"],
+        source={"dataset_id": run["data"]["dataset_id"]},
+        discovery={"run_id": run_id, "module": run["module"], "params": run["params"],
+                   "scheme": {**run["scheme"], "type": "insample_control"},
+                   "outcome_blind": False, "selection": {"keys": keys, "include_weak": True}},
+        scorer={"kind": "sequence", "field": run["sequence_field"], "alphabet": "ACGT"},
+        exclusion="MASK", key="unit", n=0,
+        consumed_sha256=hashlib.sha256(empty.to_bytes()).hexdigest(),
+        features=[{"name": names[k], "canonical_key": k, "label": rows[k]["label"],
+                   "status": rows[k]["status"], "strength": rows[k]["strength"],
+                   "artifact": rows[k]["artifact"]} for k in keys]), empty, demo.learned_root)
 
 
-def build(adapter: SpecAdapter, manifest_path: str) -> assemble.BuildResult:
-    with base.override(adapter):
-        return assemble.build(manifest.load(manifest_path))
+def build(demo: Demo, learned_sets: Sequence[str] = (),
+          manifest_path: str | None = None) -> assemble.BuildResult:
+    """The dataset (or `manifest_path`) built through the demo's adapter with the learned
+    sets."""
+    learned.use_home(demo.learned_root)
+    try:
+        with demo.serve():
+            return assemble.build(manifest.load(manifest_path or demo.manifest_path),
+                                  FeatureSelection(learned_sets=tuple(learned_sets)))
+    finally:
+        learned.use_home(None)
 
 
-def verdicts(adapter: SpecAdapter, built: assemble.BuildResult, names: Sequence[str],
+def verdicts(demo: Demo, built: assemble.BuildResult, names: Sequence[str],
              analysis: Mapping[str, Any]) -> dict[str, str]:
-    """The T10 label of each catalog entry in `names`: the full analysis of `built` (built
-    through `adapter`)."""
-    with base.override(adapter):
-        found = specs.build(built.dataset, built.catalog, adapter.analysis_defaults,
+    """The T10 label of each catalog entry in `names`: the full analysis of `built`."""
+    with demo.serve():
+        found = specs.build(built.dataset, built.catalog, materialize.build_defaults(built),
                             {**analysis, "hypotheses": list(names)})
         labels = {}
         for spec in found:
@@ -204,42 +215,40 @@ def verdicts(adapter: SpecAdapter, built: assemble.BuildResult, names: Sequence[
 
 
 def calibration_run(home: str, discovery_module: DiscoveryModule, scheme: str, seed: int, *,
-                    draft: DraftOf = NULLS["synthetic"],
+                    draft: DataOf = NULLS["synthetic"],
                     schedule: Sequence[float] | None = None,
                     min_subsample_units: int = disc.MIN_SUBSAMPLE_UNITS,
                     analysis: Mapping[str, Any] | None = None) -> Outcome:
     """Discovery with `scheme` (seed `seed`; `schedule` [cap] for a fixed split) on the data of
-    `draft(home, seed)`, TopN(10, include_weak) applied, then the analysis (n_perm 199, alpha
-    0.05, or `analysis`) of the applied features."""
-    drafts, draft_id = draft(home, seed)
+    `draft(home, seed)`, a learned set of TopN(10, include_weak), then the analysis (n_perm 199,
+    alpha 0.05, or `analysis`) of its features."""
+    demo = draft(home, seed)
     try:
-        root = drafts.path(draft_id)
         fixed = {} if schedule is None else {"schedule": tuple(schedule), "cap": schedule[-1]}
         request = disc.DiscoveryRequest(
             module=discovery_module.info.name, params={},
             scheme=disc.SchemeRequest(type=scheme, seed=seed, **fixed))
-        info = disc.run_discovery(root, discovery_module, request,
-                                  min_subsample_units=min_subsample_units)
-        rows = [r for r in disc.run_detail(drafts, draft_id, info.run_id)["candidates"]
+        info = demo.run(discovery_module, request, min_subsample_units=min_subsample_units)
+        rows = [r for r in disc.run_detail(info.run_id, root=demo.root)["candidates"]
                 if r["status"] != "DROPPED"][:TOP]
         status = {r["key"]: r["status"] for r in rows}
-        found = disc.read_json(os.path.join(disc.run_folder(root, info.run_id),
-                                            disc.CANDIDATES_FILE))["candidates"]
+        found = disc.read_run(info.run_id, demo.root)[1]["candidates"]
         artifacts = {c["key"]: c["artifact"] for c in found if c["key"] in status}
         labels: dict[str, str] = {}
         if rows:
-            disc.apply_run(drafts, draft_id, info.run_id, disc.TopN(TOP, include_weak=True))
+            selection = disc.TopN(TOP, include_weak=True)
+            ls = (insample_set(demo, info.run_id, selection) if scheme == "insample"
+                  else demo.learned_set(info.run_id, selection))
             catalog = {r["feature_name_preview"].upper(): r["key"] for r in rows}
-            adapter = evaluation_adapter(root, info.run_id, scheme == "insample")
-            judged = verdicts(adapter, build(adapter, os.path.join(data_dir(root),
-                                                                   FIXTURE_MANIFEST)),
-                              list(catalog), {"n_perm": N_PERM, "alpha": ALPHA, "seed": seed,
-                                              **(analysis or {})})
+            judged = verdicts(demo, build(demo, [ls.id]), list(catalog),
+                              {"n_perm": N_PERM, "alpha": ALPHA, "seed": seed,
+                               **(analysis or {})})
             labels = {catalog[name]: label for name, label in judged.items()}
         return Outcome(stop=info.stop, fraction=float(info.consumption["fraction"]),
                        status=status, labels=labels, artifacts=artifacts)
     finally:
-        drafts.delete(draft_id)
+        shutil.rmtree(home, ignore_errors=True)
+        os.makedirs(home, exist_ok=True)
 
 
 def false_rate(outcomes: Sequence[Outcome]) -> Rate:
@@ -387,7 +396,7 @@ def is_kmer(kmer: str) -> Callable[[Artifact], bool]:
     return lambda artifact: artifact["kind"] == "kmer_set" and list(artifact["kmers"]) == [kmer]
 
 
-def power(home: str, name: str, draft: DraftOf, seeds: Sequence[int],
+def power(home: str, name: str, draft: DataOf, seeds: Sequence[int],
           planted: Callable[[Artifact], bool],
           schedule: Sequence[float] | None = None) -> tuple[float, float]:
     """(share of runs where a candidate whose artifact is `planted` is STRONG and RECOVERABLE,
@@ -462,10 +471,9 @@ def adaptive_request(name: str, **kw: Any) -> disc.DiscoveryRequest:
 def test_cost_of_an_adaptive_run_on_mcherry(tmp_path, name, minutes):
     """One adaptive run with the defaults on every mCherry leader; a call may use the whole
     time limit."""
-    drafts, draft_id = mcherry_draft(permute=False, max_units=0)(str(tmp_path), 0)
+    demo = mcherry_draft(permute=False, max_units=0)(str(tmp_path), 0)
     started = time.perf_counter()
-    info = disc.run_discovery(drafts.path(draft_id), module(name),
-                              adaptive_request(name, max_seconds_per_call=minutes * 60.0))
+    info = demo.run(module(name), adaptive_request(name, max_seconds_per_call=minutes * 60.0))
     seconds = time.perf_counter() - started
     print(f"cost {name}: {seconds / 60:.1f} min, stop {info.stop}, consumed fraction "
           f"{info.consumption['fraction']}")
@@ -476,32 +484,24 @@ def test_cost_of_an_adaptive_run_on_mcherry(tmp_path, name, minutes):
 @pytest.mark.calibration
 @pytest.mark.slow
 def test_e2e10_kmer_assoc_on_mcherry(tmp_path):
-    """mCherry as discovery data, kmer_assoc with the defaults, every STRONG candidate applied,
-    validated, published; the published adapter analyses the mCherry library (the only second
-    dataset at hand): its overlap with the training units is reported and every applied feature
-    gets a verdict."""
-    drafts, draft_id = mcherry_draft(permute=False)(str(tmp_path / "drafts"), 0)
-    root = drafts.path(draft_id)
-    info = disc.run_discovery(root, module(kmer_assoc.NAME), adaptive_request(kmer_assoc.NAME))
-    rows = disc.run_detail(drafts, draft_id, info.run_id)["candidates"]
+    """mCherry as the dataset, kmer_assoc with the defaults, every STRONG candidate a learned
+    set; the mCherry library (the only second dataset at hand) built with it masks the units
+    discovery consumed, and every learned feature gets a verdict."""
+    demo = mcherry_draft(permute=False)(str(tmp_path / "first"), 0)
+    info = demo.run(module(kmer_assoc.NAME), adaptive_request(kmer_assoc.NAME))
+    rows = disc.run_detail(info.run_id, root=demo.root)["candidates"]
     names = [r["feature_name_preview"].upper() for r in rows if r["status"] == "STRONG"]
     assert names, "no STRONG candidate to apply"
-    disc.apply_run(drafts, draft_id, info.run_id, disc.AllStrong())
-    result = validate.validate(root)
-    assert result.ok, result
-    home = str(tmp_path / "store")
-    publish.publish(root, home, MPRA, MPRA_VERSION)
-    adapter = SpecAdapter.from_definition(read_definition(os.path.join(home, MPRA,
-                                                                       MPRA_VERSION)))
+    ls = demo.learned_set(info.run_id, disc.AllStrong())
     second = tmp_path / "second"
     second.mkdir()
     for rel, payload in mcherry_files(None):
         (second / rel).write_bytes(payload)
-    built = build(adapter, str(second / FIXTURE_MANIFEST))
-    overlap = validate.summary_of(built, adapter).discovery_overlap
-    print(f"E2E-10: {len(names)} features applied from {info.run_id}; overlap {overlap}")
-    assert overlap is not None and overlap["run"] == info.run_id
-    labels = verdicts(adapter, built, names, {"n_perm": N_PERM, "alpha": ALPHA, "seed": 0})
+    built = build(demo, [ls.id], str(second / FIXTURE_MANIFEST))
+    masked = built.exclusions[ls.id]
+    print(f"E2E-10: {len(names)} features from {info.run_id}; exclusions {masked}")
+    assert sum(masked.values()) == info.consumption["n_units"]
+    labels = verdicts(demo, built, names, {"n_perm": N_PERM, "alpha": ALPHA, "seed": 0})
     print(f"E2E-10 verdicts: {labels}")
     assert set(labels) == set(names)
 

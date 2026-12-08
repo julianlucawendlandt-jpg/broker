@@ -4,23 +4,28 @@ the fixture build (V-08), conformance (V-09) and the warnings (section 9.2).
 `validate` works on a copy of the draft and reports the hash of exactly what it checked, so a
 publish can require that the draft still has that content. The draft is loaded through `load`
 as a published definition is later and served to the registry by `base.override`, so the
-fixture build and the conformance checks run it exactly as a dataset would. Every stage runs
-in the calling process; the service calls `validate` in a worker (`service.jobs`).
+fixture build and the conformance checks run it exactly as a dataset would. A spec_version 2
+adapter declares no features: it is built with `features.base.LoaderOnlySpec` (the position as
+its one covariate), so the checks judge loading alone. Every stage runs in the calling
+process; the service calls `validate` in a worker (`service.jobs`).
 """
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import tempfile
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
 
-from ... import assemble, conformance, featurekit, manifest, specs
+from ... import assemble, conformance, featurekit, manifest, materialize, specs
 from ...contracts import BuildResult, QCReport
+from ...features import base as fbase
+from ...features.load import EmbeddedFeatureSpec
 from .. import base
 from ..load.adapter import SpecAdapter, load_module
 from ..utils import spec as s
@@ -200,6 +205,29 @@ def summary_of(build: BuildResult, adapter: SpecAdapter | None = None) -> Datase
 
 # --- Validation --------------------------------------------------------------------------------
 
+def validation_spec(adapter: SpecAdapter) -> Any:
+    """The feature spec a draft is built with: its embedded one (spec_version 1), else the
+    LoaderOnlySpec."""
+    if adapter.spec.spec_version == 1:
+        return EmbeddedFeatureSpec(adapter)
+    return fbase.LoaderOnlySpec(adapter)
+
+
+@contextlib.contextmanager
+def serve(adapter: SpecAdapter) -> Iterator[SpecAdapter]:
+    """Within the block the registry serves the draft's adapter, built with
+    `validation_spec`."""
+    with base.override(adapter), fbase.default_override(adapter.name,
+                                                        validation_spec(adapter)):
+        yield adapter
+
+
+def analysis_defaults(adapter: SpecAdapter) -> dict[str, Any]:
+    """The merged analysis defaults of a stored adapter draft: its own and its validation
+    spec's (separation spec 7.2)."""
+    return materialize.defaults(adapter, validation_spec(adapter))
+
+
 def load_draft(root: str, *, name: str | None = None, version: str | None = None,
                reserved: Sequence[str] = ()) -> SpecAdapter:
     """The SpecAdapter of a draft directory: layout and fast checks (V-01 .. V-05), and the
@@ -214,12 +242,12 @@ def load_draft(root: str, *, name: str | None = None, version: str | None = None
 
 def build_fixture(adapter: SpecAdapter) -> tuple[Any, BuildResult]:
     """(manifest, BuildResult) of the adapter's fixture, the adapter served by the registry;
-    also turns every catalog entry into AnalysisSpecs with the adapter's analysis_defaults
+    also turns every catalog entry into AnalysisSpecs with the merged analysis_defaults
     (InvalidSpec for a bad default)."""
-    with base.override(adapter):
+    with serve(adapter):
         m = manifest.load(adapter.definition.fixture_manifest)
         result = assemble.build(m)
-        specs.build(result.dataset, result.catalog, adapter.analysis_defaults, m.analysis)
+        specs.build(result.dataset, result.catalog, analysis_defaults(adapter), m.analysis)
     return m, result
 
 
@@ -251,7 +279,7 @@ def validate(draft_dir: str, *, name: str | None = None, version: str | None = N
 
         def conformance_stage() -> bool:
             adapter = state["adapter"]
-            with base.override(adapter):
+            with serve(adapter):
                 for cid, check in conformance.CHECKS.items():
                     try:
                         failures = check(adapter.conformance_fixture,
@@ -279,7 +307,7 @@ def validate(draft_dir: str, *, name: str | None = None, version: str | None = N
                                     "duration_ms": stages[-1].duration_ms})
         build = state.get("build")
         adapter = state.get("adapter")
-        warnings = (warnings_of(adapter.spec, build, adapter.analysis_defaults)
+        warnings = (warnings_of(adapter.spec, build, analysis_defaults(adapter))
                     if build is not None else [])
         ok = not errors and all(c.passed for c in checks)
         return ValidationResult(content_hash=content_hash, ok=ok, errors=tuple(errors),

@@ -68,6 +68,17 @@ class AdapterExists(DataError):
         return type(self), (self.name, self.version)
 
 
+class FeatureSpecExists(DataError):
+    """A stored feature spec (name, version) is already published."""
+
+    def __init__(self, name: str, version: str):
+        self.name, self.version = name, version
+        super().__init__(f"feature spec {name} {version} already exists")
+
+    def __reduce__(self) -> tuple:
+        return type(self), (self.name, self.version)
+
+
 class DefinitionModified(ContractViolation):
     """A published definition no longer matches its DEFINITION_HASH."""
 

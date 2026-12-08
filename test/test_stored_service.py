@@ -20,6 +20,7 @@ from data.adapters.load.adapter import SpecAdapter, local_hooks
 from data.adapters.utils.definition import read_definition
 from data.adapters.utils.errors import StarlarkError
 from data.contracts import ReaderError
+from data.features.presets import mpra as mpra_fs
 from service import convert
 from service.errors import LimitExceeded, WorkerFailed
 from service.jobs import WorkerLimits, run_isolated
@@ -147,7 +148,7 @@ def test_sr08_same_outputs_in_and_across_workers(hooks_def):
              for _ in range(2)]
     workers = [run_isolated("hooks", payload, SMALL) for _ in range(2)]
     assert local[0] == local[1] == workers[0] == workers[1]
-    assert [x[2] for x in local[0]] == [mpra.orf_classes(s) for s in mpra.FIXTURE_LEADERS]
+    assert [x[2] for x in local[0]] == [mpra_fs.orf_classes(s) for s in mpra.FIXTURE_LEADERS]
 
 
 # --- Service API (AP) --------------------------------------------------------------------------
@@ -293,7 +294,7 @@ def test_ap06_preview(svc, session):
     assert (preview["feature"], preview["role"]) == ("uaug_oof", "hypothesis")
     assert len(preview["units"]) == 8                  # the fixture's kept leaders
     for u in preview["units"]:
-        assert u["value"] is mpra.orf_classes(u["fields"]["seq"])["uaug_oof"]
+        assert u["value"] is mpra_fs.orf_classes(u["fields"]["seq"])["uaug_oof"]
     problem(svc.c.post(f"{API}/adapter-drafts/{session.id}/preview",
                        json={"feature": "nope", "n_units": 5}), 422, "SPEC_INVALID")
 

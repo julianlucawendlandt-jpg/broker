@@ -17,7 +17,7 @@ import { Skeleton } from '../../ui/feedback';
 import { ProblemPanel } from '../../ui/ProblemPanel';
 import { fmtTime } from '../common';
 import { QcBlock } from '../QcBlock';
-import { StageList, type OnLocation } from './problems';
+import { StageList, type OnLocation } from '../problems';
 
 export const NOT_VALIDATED = 'Not validated yet.';
 export const STALE_TEXT = 'The draft changed since this validation.';

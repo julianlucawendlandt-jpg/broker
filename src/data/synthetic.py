@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 
-from data.features import featurize
+from data.legacy_features import featurize
 from src.core import dispersion
 from src.model.chain import run_chain
 

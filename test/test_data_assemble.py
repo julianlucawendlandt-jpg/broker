@@ -10,6 +10,8 @@ import data_inputs as di
 from core.types import InvalidDataset
 from data import assemble, conformance, manifest
 from data.adapters import base, mpra, ribo, workflow
+from data.features import base as fbase
+from data.features.presets import ribo as ribo_fs
 from data.contracts import (ContractViolation, FeatureSet, HypothesisDef, ManifestError,
                             ReadAccount, UnitRecord)
 
@@ -65,28 +67,38 @@ def test_as03_resolve_params():
     text = str(err.value)
     assert "min_leadr" in text and "pos_max" in text
     out = assemble.resolve_params(ribo.PARAM_DEFAULTS, {"exclude_groups": ["chrM"]})
-    assert out["exclude_groups"] == ("chrM",) and out["sw_half"] == 10
+    assert out["exclude_groups"] == ("chrM",) and out["pos_max"] == 300
 
 
-class _Stub(ribo.RiboAdapter):
-    def __init__(self, name, catalog=None, features=None):
-        self.name, self._catalog, self._features = name, catalog, features
+class _StubSpec(ribo_fs.RiboDefault):
+    """The ribo preset with its catalog or features replaced, the default of a stub adapter."""
+    unit_contract = None
 
-    def catalog(self, params, available):
-        return self._catalog if self._catalog is not None else super().catalog(params, available)
+    def __init__(self, adapter, catalog=None, features=None):
+        self.adapter, self.name = adapter, f"{adapter}.default"
+        self._catalog, self._features = catalog, features
 
-    def features(self, raw, records, params):
-        fs = super().features(raw, records, params)
+    def catalog(self, loader_params, params, available):
+        return (self._catalog if self._catalog is not None
+                else super().catalog(loader_params, params, available))
+
+    def features(self, raw, records, loader_params, params):
+        fs = super().features(raw, records, loader_params, params)
         return self._features(fs) if self._features else fs
 
 
-def _with_adapter(monkeypatch, m, adapter):
+def _with_adapter(monkeypatch, m, spec):
+    """The manifest m read by a copy of the ribo adapter named spec.adapter, whose default
+    feature spec is `spec`."""
+    adapter = ribo.RiboAdapter()
+    adapter.name = spec.adapter
     monkeypatch.setitem(base._REGISTRY, adapter.name, adapter)
+    monkeypatch.setitem(fbase._DEFAULTS, adapter.name, spec)
     return dataclasses.replace(m, adapter=adapter.name)
 
 
 def test_as04_catalog_with_a_missing_stratum(monkeypatch, tiny_manifest):
-    stub = _Stub("stub_codon", catalog=[HypothesisDef("C", ("nt1",), stratum="codon")])
+    stub = _StubSpec("stub_codon", catalog=[HypothesisDef("C", ("nt1",), stratum="codon")])
     with pytest.raises(ContractViolation, match="codon"):
         assemble.build(_with_adapter(monkeypatch, tiny_manifest, stub))
 
@@ -96,7 +108,8 @@ def test_as05_provenance(tiny_manifest):
     p = ds.provenance
     assert set(p) == assemble.PROVENANCE_KEYS
     assert len(p["files"]) == 6
-    assert p["params"]["pos_max"] == 5 and p["params"]["sw_half"] == 10
+    assert p["params"]["pos_max"] == 5 and "sw_half" not in p["params"]     # loader params
+    assert p["features"]["name"] == "ribo.default" and p["features"]["params"]["sw_half"] == 10
     assert p["source"] == "data.ribo" and p["dataset_id"] == "tiny_ribo"
     assert p["manifest_fingerprint"] == tiny_manifest.fingerprint
 
@@ -109,7 +122,7 @@ def test_as06_invalid_dataset_passes_through(monkeypatch, tiny_manifest):
         return FeatureSet(covariates=fs.covariates, hypotheses={**fs.hypotheses, "nt1": bad},
                           strata=fs.strata)
 
-    stub = _Stub("stub_short", features=shorten)
+    stub = _StubSpec("stub_short", features=shorten)
     with pytest.raises(InvalidDataset):
         assemble.build(_with_adapter(monkeypatch, tiny_manifest, stub))
 

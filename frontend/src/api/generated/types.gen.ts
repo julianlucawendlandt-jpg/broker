@@ -132,26 +132,6 @@ export type AppliedDiscovery = {
 };
 
 /**
- * ApplyDiscovery
- */
-export type ApplyDiscovery = {
-    /**
-     * Name Prefix
-     */
-    name_prefix?: string;
-    /**
-     * Selection
-     */
-    selection: ({
-        kind: 'keys';
-    } & SelectKeys) | ({
-        kind: 'top_n';
-    } & SelectTopN) | ({
-        kind: 'all_strong';
-    } & SelectAllStrong);
-};
-
-/**
  * Body_import_adapter
  */
 export type BodyImportAdapter = {
@@ -162,13 +142,13 @@ export type BodyImportAdapter = {
 };
 
 /**
- * Body_put_discovery_data
+ * Body_import_feature_spec
  */
-export type BodyPutDiscoveryData = {
+export type BodyImportFeatureSpec = {
     /**
-     * Files
+     * File
      */
-    files: Array<Blob | File>;
+    file: Blob | File;
 };
 
 /**
@@ -272,6 +252,44 @@ export type CheckInfo = {
 };
 
 /**
+ * ColumnProfile
+ */
+export type ColumnProfile = {
+    /**
+     * N Distinct
+     */
+    n_distinct: number;
+    /**
+     * N Missing
+     */
+    n_missing: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Numeric
+     */
+    numeric: {
+        [key: string]: number | 'Infinity' | '-Infinity' | 'NaN';
+    } | null;
+    /**
+     * Text Length
+     */
+    text_length: {
+        [key: string]: number | 'Infinity' | '-Infinity' | 'NaN';
+    } | null;
+    /**
+     * Type
+     */
+    type: 'bool' | 'int' | 'float' | 'text' | 'json';
+    /**
+     * Values
+     */
+    values: Array<ValueCount> | null;
+};
+
+/**
  * Consumption
  */
 export type Consumption = {
@@ -309,6 +327,42 @@ export type CreateDraft = {
 };
 
 /**
+ * CreateFeatureSpecDraft
+ */
+export type CreateFeatureSpecDraft = {
+    adapter?: AdapterRef | null;
+    base?: AdapterRef | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Version
+     */
+    version: string;
+};
+
+/**
+ * CreateLearnedSet
+ */
+export type CreateLearnedSet = {
+    /**
+     * Name Prefix
+     */
+    name_prefix?: string;
+    /**
+     * Selection
+     */
+    selection: ({
+        kind: 'keys';
+    } & SelectKeys) | ({
+        kind: 'top_n';
+    } & SelectTopN) | ({
+        kind: 'all_strong';
+    } & SelectAllStrong);
+};
+
+/**
  * CreateRun
  */
 export type CreateRun = {
@@ -316,6 +370,7 @@ export type CreateRun = {
      * Dataset
      */
     dataset: string;
+    features?: FeatureSelection | null;
     settings?: AnalysisSettings;
 };
 
@@ -404,6 +459,10 @@ export type Dataset = {
     fingerprint: string;
     /**
      * Hypotheses
+     *
+     * Deprecated: the catalog of the default feature spec; use GET /feature-specs and POST /datasets/{id}/features/preview.
+     *
+     * @deprecated
      */
     hypotheses: Array<HypothesisInfo>;
     /**
@@ -440,9 +499,48 @@ export type Dataset = {
     replicates: Array<ReplicateInfo>;
     snapshot: SnapshotRef;
     /**
+     * Unit Fields
+     */
+    unit_fields?: Array<UnitField>;
+    /**
      * Warnings
      */
     warnings: Array<Warning>;
+};
+
+/**
+ * DatasetProfile
+ *
+ * Outcome-blind (invariant I-2): no per-position counts, no outcome, no feature.
+ */
+export type DatasetProfile = {
+    /**
+     * Channels
+     */
+    channels: Array<string>;
+    /**
+     * Columns
+     */
+    columns: Array<ColumnProfile>;
+    /**
+     * N Groups
+     */
+    n_groups: number;
+    /**
+     * N Units
+     */
+    n_units: number;
+    qc: QcInfo;
+    /**
+     * Replicates
+     */
+    replicates: Array<ReplicateInfo>;
+    /**
+     * Units Per Group
+     */
+    units_per_group: {
+        [key: string]: number | 'Infinity' | '-Infinity' | 'NaN';
+    };
 };
 
 /**
@@ -492,24 +590,6 @@ export type DesignSpace = {
      * Replicates
      */
     replicates: Array<number>;
-};
-
-/**
- * DiscoveryDataInfo
- */
-export type DiscoveryDataInfo = {
-    /**
-     * Bytes
-     */
-    bytes: number;
-    /**
-     * N Files
-     */
-    n_files: number;
-    /**
-     * Sha256
-     */
-    sha256: string;
 };
 
 /**
@@ -589,23 +669,14 @@ export type DiscoveryOverlap = {
 /**
  * DiscoveryRequest
  *
- * Ranges are checked by the data module (PARAMS_INVALID, every problem at once).
+ * A discovery run on a registered dataset (separation spec 6.4, 9.1). Ranges are checked
+ * by the data module (PARAMS_INVALID, every problem at once).
  */
 export type DiscoveryRequest = {
     /**
-     * Apply
+     * Dataset
      */
-    apply?: 'review' | 'auto';
-    /**
-     * Auto Selection
-     */
-    auto_selection?: ({
-        kind: 'keys';
-    } & SelectKeys) | ({
-        kind: 'top_n';
-    } & SelectTopN) | ({
-        kind: 'all_strong';
-    } & SelectAllStrong) | null;
+    dataset: string;
     /**
      * Max Candidates
      */
@@ -633,18 +704,6 @@ export type DiscoveryRequest = {
      * Sequence Field
      */
     sequence_field?: string | null;
-};
-
-/**
- * DiscoveryState
- */
-export type DiscoveryState = {
-    applied: AppliedDiscovery | null;
-    data: DiscoveryDataInfo | null;
-    /**
-     * Runs
-     */
-    runs: Array<RunSummary>;
 };
 
 /**
@@ -688,7 +747,6 @@ export type DraftInfo = {
      */
     created_at: string;
     discovery: AppliedDiscovery | null;
-    discovery_data: DiscoveryDataInfo | null;
     /**
      * Files
      */
@@ -755,7 +813,7 @@ export type EventJobError = {
     /**
      * Code
      */
-    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID' | 'SNAPSHOT_NOT_COMMITTED' | 'SNAPSHOT_IN_USE' | 'PULL_ACTIVE' | 'LINEAGE_CHANGED' | 'SECRETS_UNAVAILABLE' | 'BLOB_CORRUPTED' | 'BLOB_MISSING' | 'EGRESS_REFUSED' | 'PULL_TIMEOUT' | 'PULL_LIMIT' | 'PULL_TOO_LARGE' | 'PULL_FORMAT' | 'UPSTREAM_ERROR' | 'INTERRUPTED' | 'COMMIT_INTERRUPTED' | 'EXPIRED';
+    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID' | 'UNKNOWN_FEATURE_SPEC' | 'INCOMPATIBLE_FEATURES' | 'LEARNED_SET_NOT_FOUND' | 'LEARNED_SET_INVALID' | 'SNAPSHOT_NOT_COMMITTED' | 'SNAPSHOT_IN_USE' | 'PULL_ACTIVE' | 'LINEAGE_CHANGED' | 'SECRETS_UNAVAILABLE' | 'BLOB_CORRUPTED' | 'BLOB_MISSING' | 'EGRESS_REFUSED' | 'PULL_TIMEOUT' | 'PULL_LIMIT' | 'PULL_TOO_LARGE' | 'PULL_FORMAT' | 'UPSTREAM_ERROR' | 'INTERRUPTED' | 'COMMIT_INTERRUPTED' | 'EXPIRED';
     /**
      * Detail
      */
@@ -800,7 +858,7 @@ export type EventPullError = {
     /**
      * Code
      */
-    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID' | 'SNAPSHOT_NOT_COMMITTED' | 'SNAPSHOT_IN_USE' | 'PULL_ACTIVE' | 'LINEAGE_CHANGED' | 'SECRETS_UNAVAILABLE' | 'BLOB_CORRUPTED' | 'BLOB_MISSING' | 'EGRESS_REFUSED' | 'PULL_TIMEOUT' | 'PULL_LIMIT' | 'PULL_TOO_LARGE' | 'PULL_FORMAT' | 'UPSTREAM_ERROR' | 'INTERRUPTED' | 'COMMIT_INTERRUPTED' | 'EXPIRED';
+    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID' | 'UNKNOWN_FEATURE_SPEC' | 'INCOMPATIBLE_FEATURES' | 'LEARNED_SET_NOT_FOUND' | 'LEARNED_SET_INVALID' | 'SNAPSHOT_NOT_COMMITTED' | 'SNAPSHOT_IN_USE' | 'PULL_ACTIVE' | 'LINEAGE_CHANGED' | 'SECRETS_UNAVAILABLE' | 'BLOB_CORRUPTED' | 'BLOB_MISSING' | 'EGRESS_REFUSED' | 'PULL_TIMEOUT' | 'PULL_LIMIT' | 'PULL_TOO_LARGE' | 'PULL_FORMAT' | 'UPSTREAM_ERROR' | 'INTERRUPTED' | 'COMMIT_INTERRUPTED' | 'EXPIRED';
     /**
      * Detail
      */
@@ -863,7 +921,7 @@ export type EventRunError = {
     /**
      * Code
      */
-    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID' | 'SNAPSHOT_NOT_COMMITTED' | 'SNAPSHOT_IN_USE' | 'PULL_ACTIVE' | 'LINEAGE_CHANGED' | 'SECRETS_UNAVAILABLE' | 'BLOB_CORRUPTED' | 'BLOB_MISSING' | 'EGRESS_REFUSED' | 'PULL_TIMEOUT' | 'PULL_LIMIT' | 'PULL_TOO_LARGE' | 'PULL_FORMAT' | 'UPSTREAM_ERROR' | 'INTERRUPTED' | 'COMMIT_INTERRUPTED' | 'EXPIRED';
+    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID' | 'UNKNOWN_FEATURE_SPEC' | 'INCOMPATIBLE_FEATURES' | 'LEARNED_SET_NOT_FOUND' | 'LEARNED_SET_INVALID' | 'SNAPSHOT_NOT_COMMITTED' | 'SNAPSHOT_IN_USE' | 'PULL_ACTIVE' | 'LINEAGE_CHANGED' | 'SECRETS_UNAVAILABLE' | 'BLOB_CORRUPTED' | 'BLOB_MISSING' | 'EGRESS_REFUSED' | 'PULL_TIMEOUT' | 'PULL_LIMIT' | 'PULL_TOO_LARGE' | 'PULL_FORMAT' | 'UPSTREAM_ERROR' | 'INTERRUPTED' | 'COMMIT_INTERRUPTED' | 'EXPIRED';
     /**
      * Detail
      */
@@ -1015,6 +1073,40 @@ export type Evidence = {
 };
 
 /**
+ * FeatureInfo
+ */
+export type FeatureInfo = {
+    /**
+     * Allowed Roles
+     */
+    allowed_roles: Array<'covariate' | 'hypothesis'>;
+    /**
+     * Constant
+     */
+    constant: boolean;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * N Columns
+     */
+    n_columns: number;
+    /**
+     * N Missing
+     */
+    n_missing: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Source
+     */
+    source: string;
+};
+
+/**
  * FeaturePreview
  */
 export type FeaturePreview = {
@@ -1046,6 +1138,152 @@ export type FeaturePreview = {
 };
 
 /**
+ * FeatureSelection
+ *
+ * Which features a build uses, over the manifest's [features] table field by field:
+ * `spec` and `version` when set, `params` key by key, `learned_sets` when not empty. Omitted:
+ * the manifest's [features], else the adapter's default feature spec.
+ */
+export type FeatureSelection = {
+    /**
+     * Learned Sets
+     */
+    learned_sets?: Array<string>;
+    /**
+     * Params
+     */
+    params?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Spec
+     */
+    spec?: string | null;
+    /**
+     * Version
+     */
+    version?: string | null;
+};
+
+/**
+ * FeatureSpecDraftInfo
+ *
+ * A feature spec draft (separation spec 8.2).
+ */
+export type FeatureSpecDraftInfo = {
+    active_job: JobRef | null;
+    adapter: AdapterRef | null;
+    base: AdapterRef | null;
+    /**
+     * Content Hash
+     */
+    content_hash: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Files
+     */
+    files: Array<FileInfo>;
+    /**
+     * Id
+     */
+    id: string;
+    last_validation: ValidationSummary | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Problems
+     */
+    problems: Array<Problem>;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Version
+     */
+    version: string;
+};
+
+/**
+ * FeatureSpecInfo
+ *
+ * A feature spec: built-in preset, an embedded spec of a v1 stored adapter, or stored.
+ */
+export type FeatureSpecInfo = {
+    /**
+     * Adapter
+     */
+    adapter: string;
+    /**
+     * Analysis Defaults
+     */
+    analysis_defaults: {
+        [key: string]: unknown;
+    };
+    /**
+     * Catalog
+     */
+    catalog: Array<HypothesisInfo>;
+    /**
+     * Default
+     */
+    default: boolean;
+    /**
+     * Definition Hash
+     */
+    definition_hash: string | null;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Param Defaults
+     */
+    param_defaults: {
+        [key: string]: unknown;
+    };
+    /**
+     * Published At
+     */
+    published_at?: string | null;
+    /**
+     * Unit Contract
+     */
+    unit_contract: string | null;
+    /**
+     * Version
+     */
+    version: string;
+};
+
+/**
+ * FeatureSpecRef
+ */
+export type FeatureSpecRef = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Version
+     */
+    version: string | null;
+};
+
+/**
  * FeatureSummary
  */
 export type FeatureSummary = {
@@ -1071,6 +1309,74 @@ export type FeatureSummary = {
      * Role
      */
     role: 'covariate' | 'hypothesis' | 'stratum';
+};
+
+/**
+ * FeaturesPreview
+ *
+ * The features a selection builds; nothing in it depends on outcomes.
+ */
+export type FeaturesPreview = {
+    /**
+     * Catalog
+     */
+    catalog: Array<HypothesisInfo>;
+    /**
+     * Features
+     */
+    features: Array<FeatureInfo>;
+    features_used: FeaturesUsed | null;
+    /**
+     * Strata
+     */
+    strata: Array<string>;
+    /**
+     * Warnings
+     */
+    warnings: Array<Warning>;
+};
+
+/**
+ * FeaturesUsed
+ *
+ * The features of a build: the feature spec, its resolved params, the learned sets and
+ * per learned set the units it masked or dropped.
+ */
+export type FeaturesUsed = {
+    /**
+     * Definition Hash
+     */
+    definition_hash: string | null;
+    /**
+     * Exclusions
+     */
+    exclusions: {
+        [key: string]: {
+            [key: string]: number;
+        };
+    };
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Learned Sets
+     */
+    learned_sets: Array<string>;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Params
+     */
+    params: {
+        [key: string]: unknown;
+    };
+    /**
+     * Version
+     */
+    version: string;
 };
 
 /**
@@ -1150,6 +1456,37 @@ export type HypothesisInfo = {
 };
 
 /**
+ * Job
+ *
+ * A job of `POST .../validate`, `POST /discovery/runs` or `POST .../step-discovery`.
+ */
+export type Job = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: 'validate' | 'discover' | 'step_discovery';
+    problem: Problem | null;
+    /**
+     * Result
+     */
+    result: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Status
+     */
+    status: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
+    /**
+     * Subject
+     */
+    subject: string;
+};
+
+/**
  * JobRef
  */
 export type JobRef = {
@@ -1160,7 +1497,91 @@ export type JobRef = {
     /**
      * Kind
      */
-    kind: 'validate' | 'discover';
+    kind: 'validate' | 'discover' | 'step_discovery';
+};
+
+/**
+ * LearnedFeatureInfo
+ */
+export type LearnedFeatureInfo = {
+    /**
+     * Label
+     */
+    label?: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Score
+     */
+    score?: number | null;
+    /**
+     * Status
+     */
+    status?: string | null;
+    /**
+     * Strand
+     */
+    strand?: string | null;
+    /**
+     * Support
+     */
+    support?: number | null;
+};
+
+/**
+ * LearnedSetInfo
+ */
+export type LearnedSetInfo = {
+    /**
+     * Adapter
+     */
+    adapter: string;
+    /**
+     * Consumption Key
+     */
+    consumption_key: string;
+    /**
+     * Discovery
+     */
+    discovery: {
+        [key: string]: unknown;
+    };
+    /**
+     * Exclusion
+     */
+    exclusion: 'MASK' | 'DROP';
+    /**
+     * Features
+     */
+    features: Array<LearnedFeatureInfo>;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * N Consumed
+     */
+    n_consumed: number;
+    /**
+     * Outcome Blind
+     */
+    outcome_blind: boolean;
+    /**
+     * Scorer
+     */
+    scorer: string;
+    /**
+     * Source
+     */
+    source: {
+        [key: string]: unknown;
+    };
+    /**
+     * Unit Contract
+     */
+    unit_contract: string;
 };
 
 export type Modifier = 'TRANSFER_INCONSISTENT' | 'TRANSFER_IMPRECISE' | 'MULTINOMIAL_COMPATIBLE' | 'RESOLUTION_LIMITED' | 'WEAKLY_IDENTIFIED' | 'POWER_FROM_FORECAST' | 'POWER_UNKNOWN';
@@ -1511,6 +1932,13 @@ export type PresetInfo = {
 };
 
 /**
+ * PreviewFeatures
+ */
+export type PreviewFeatures = {
+    features?: FeatureSelection | null;
+};
+
+/**
  * PreviewRequest
  */
 export type PreviewRequest = {
@@ -1522,6 +1950,101 @@ export type PreviewRequest = {
      * N Units
      */
     n_units?: number;
+};
+
+/**
+ * PreviewSpecs
+ *
+ * AnalysisSettings and, optionally, the features to build the dataset with.
+ */
+export type PreviewSpecs = {
+    /**
+     * Agreement Threshold
+     */
+    agreement_threshold?: number;
+    /**
+     * Alpha
+     */
+    alpha?: number;
+    /**
+     * Baseline Covariates
+     */
+    baseline_covariates?: Array<string>;
+    /**
+     * Bin Widths
+     */
+    bin_widths?: Array<number>;
+    /**
+     * Delta Star
+     */
+    delta_star?: number;
+    /**
+     * Depth Fractions
+     */
+    depth_fractions?: Array<number>;
+    design_space?: DesignSpace;
+    /**
+     * Evidence
+     */
+    evidence?: string;
+    features?: FeatureSelection | null;
+    /**
+     * Hypotheses
+     */
+    hypotheses?: Array<string>;
+    /**
+     * Metric
+     */
+    metric?: string;
+    /**
+     * Min Total
+     */
+    min_total?: number;
+    /**
+     * Multiplicity
+     */
+    multiplicity?: string;
+    /**
+     * N Boot
+     */
+    n_boot?: number;
+    /**
+     * N Folds
+     */
+    n_folds?: number | null;
+    /**
+     * N Perm
+     */
+    n_perm?: number;
+    /**
+     * N Sim
+     */
+    n_sim?: number;
+    /**
+     * Null
+     */
+    null?: string;
+    /**
+     * Power Target
+     */
+    power_target?: number;
+    prices?: Prices;
+    /**
+     * Prior Sd
+     */
+    prior_sd?: number;
+    /**
+     * Se Max
+     */
+    se_max?: number;
+    /**
+     * Seed
+     */
+    seed?: number;
+    /**
+     * Strata
+     */
+    strata?: string | null;
 };
 
 /**
@@ -1574,7 +2097,7 @@ export type Problem = {
     /**
      * Code
      */
-    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID' | 'SNAPSHOT_NOT_COMMITTED' | 'SNAPSHOT_IN_USE' | 'PULL_ACTIVE' | 'LINEAGE_CHANGED' | 'SECRETS_UNAVAILABLE' | 'BLOB_CORRUPTED' | 'BLOB_MISSING' | 'EGRESS_REFUSED' | 'PULL_TIMEOUT' | 'PULL_LIMIT' | 'PULL_TOO_LARGE' | 'PULL_FORMAT' | 'UPSTREAM_ERROR' | 'INTERRUPTED' | 'COMMIT_INTERRUPTED' | 'EXPIRED';
+    code: 'MANIFEST_INVALID' | 'READER_ERROR' | 'CONTRACT_VIOLATION' | 'UNKNOWN_ADAPTER' | 'INVALID_DATASET' | 'INVALID_SPEC' | 'REQUEST_INVALID' | 'UPLOAD_INVALID' | 'UPLOAD_TOO_LARGE' | 'NOT_FOUND' | 'RUN_NOT_FINISHED' | 'CONFLICT' | 'INTERNAL' | 'SPEC_INVALID' | 'STARLARK_SYNTAX' | 'STARLARK_LOAD_FORBIDDEN' | 'STARLARK_RUNTIME' | 'STARLARK_TYPE' | 'STARLARK_CONTRACT' | 'LIMIT_EXCEEDED' | 'WORKER_FAILED' | 'ADAPTER_EXISTS' | 'DRAFT_NOT_VALIDATED' | 'DEFINITION_MODIFIED' | 'DISCOVERY_MODULE_UNKNOWN' | 'PARAMS_INVALID' | 'SCHEME_NOT_ALLOWED' | 'SCHEME_NOT_CERTIFIED' | 'DISCOVERY_DATA_MISSING' | 'DATA_STAGES_INVALID' | 'JOB_ACTIVE' | 'RUN_NOT_FOUND' | 'RUN_STALE' | 'CANDIDATE_UNKNOWN' | 'FEATURE_NAME_CLASH' | 'YAML_NOT_EDITABLE' | 'FILE_OWNED_BY_DISCOVERY' | 'PAYLOAD_TOO_LARGE' | 'DISCOVERY_MODULE_CONTRACT_VIOLATION' | 'DISCOVERY_MODULE_FAILED' | 'DISCOVERY_BUDGET_EXCEEDED' | 'PLAN_INVALID' | 'UNKNOWN_FEATURE_SPEC' | 'INCOMPATIBLE_FEATURES' | 'LEARNED_SET_NOT_FOUND' | 'LEARNED_SET_INVALID' | 'SNAPSHOT_NOT_COMMITTED' | 'SNAPSHOT_IN_USE' | 'PULL_ACTIVE' | 'LINEAGE_CHANGED' | 'SECRETS_UNAVAILABLE' | 'BLOB_CORRUPTED' | 'BLOB_MISSING' | 'EGRESS_REFUSED' | 'PULL_TIMEOUT' | 'PULL_LIMIT' | 'PULL_TOO_LARGE' | 'PULL_FORMAT' | 'UPSTREAM_ERROR' | 'INTERRUPTED' | 'COMMIT_INTERRUPTED' | 'EXPIRED';
     /**
      * Detail
      */
@@ -1823,6 +2346,7 @@ export type Run = {
      */
     dataset: string;
     error?: Problem | null;
+    features?: FeaturesUsed | null;
     /**
      * Finished At
      */
@@ -1857,9 +2381,9 @@ export type Run = {
  */
 export type RunDetail = {
     /**
-     * Applied
+     * Adapter
      */
-    applied: boolean;
+    adapter: string;
     /**
      * Candidates
      */
@@ -1871,6 +2395,10 @@ export type RunDetail = {
     data: {
         [key: string]: unknown;
     };
+    /**
+     * Dataset Id
+     */
+    dataset_id: string | null;
     /**
      * Diagnostics
      */
@@ -1902,10 +2430,6 @@ export type RunDetail = {
      * Sequence Field
      */
     sequence_field: string;
-    /**
-     * Stale
-     */
-    stale: boolean;
     /**
      * Steps
      */
@@ -1957,10 +2481,18 @@ export type RunStep = {
  */
 export type RunSummary = {
     /**
-     * Applied
+     * Adapter
      */
-    applied: boolean;
+    adapter: string;
     consumption: Consumption;
+    /**
+     * Created At
+     */
+    created_at: string | null;
+    /**
+     * Dataset Id
+     */
+    dataset_id: string | null;
     module: ModuleRef;
     /**
      * N Candidates
@@ -1974,10 +2506,6 @@ export type RunSummary = {
      * Run Id
      */
     run_id: string;
-    /**
-     * Stale
-     */
-    stale: boolean;
     /**
      * Stop
      */
@@ -2217,16 +2745,6 @@ export type SnapshotFile = {
 };
 
 /**
- * SnapshotId
- */
-export type SnapshotId = {
-    /**
-     * Snapshot Id
-     */
-    snapshot_id: string;
-};
-
-/**
  * SnapshotRef
  */
 export type SnapshotRef = {
@@ -2408,16 +2926,36 @@ export type StartPull = {
 };
 
 /**
+ * StepDiscoveryRequest
+ */
+export type StepDiscoveryRequest = {
+    /**
+     * Max Patterns
+     */
+    max_patterns?: number;
+    /**
+     * Min Support
+     */
+    min_support?: number;
+    /**
+     * Seed
+     */
+    seed?: number;
+    /**
+     * Share
+     */
+    share?: number;
+};
+
+/**
  * StoredAdapterInfo
  *
  * An adapter of `GET /adapters`: AdapterInfo plus what the builder shows. A built-in
- * adapter has no definition_hash, description, unit, positions or published_at.
+ * adapter has no definition_hash, description, unit, positions, published_at or
+ * spec_version.
  */
 export type StoredAdapterInfo = {
-    /**
-     * Catalog
-     */
-    catalog: Array<HypothesisInfo>;
+    default_features?: FeatureSpecRef | null;
     /**
      * Definition Hash
      */
@@ -2450,6 +2988,10 @@ export type StoredAdapterInfo = {
      * Settings
      */
     settings: Array<SettingInfo>;
+    /**
+     * Spec Version
+     */
+    spec_version?: number | null;
     /**
      * Unit
      */
@@ -2531,6 +3073,46 @@ export type TablePage = {
 };
 
 /**
+ * UnitField
+ */
+export type UnitField = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Type
+     */
+    type: 'bool' | 'int' | 'float' | 'text' | 'json';
+};
+
+/**
+ * UnitPage
+ */
+export type UnitPage = {
+    /**
+     * Columns
+     */
+    columns: Array<UnitField>;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+    /**
+     * Rows
+     */
+    rows: Array<Array<unknown>>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
  * ValidationReport
  */
 export type ValidationReport = {
@@ -2585,6 +3167,20 @@ export type ValidationSummary = {
 };
 
 /**
+ * ValueCount
+ */
+export type ValueCount = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Value
+     */
+    value: unknown;
+};
+
+/**
  * Verdict
  */
 export type Verdict = {
@@ -2616,7 +3212,7 @@ export type Warning = {
     /**
      * Code
      */
-    code: 'FEATURE_CONSTANT_WITHIN_UNITS' | 'FEATURE_EQUALS_BASELINE' | 'LOW_SUPPORT' | 'SINGLETON_GROUPS' | 'LARGE_DESIGN' | 'FIXTURE_TOO_SMALL' | 'ADAPTER_VERSION_NOT_PINNED' | 'LEARNED_FEATURE_SPARSE' | 'FIXTURE_ALL_DROPPED' | 'UNDECLARED_FILES';
+    code: 'FEATURE_CONSTANT_WITHIN_UNITS' | 'FEATURE_EQUALS_BASELINE' | 'LOW_SUPPORT' | 'SINGLETON_GROUPS' | 'LARGE_DESIGN' | 'FIXTURE_TOO_SMALL' | 'ADAPTER_VERSION_NOT_PINNED' | 'LEARNED_FEATURE_SPARSE' | 'FIXTURE_ALL_DROPPED' | 'UNDECLARED_FILES' | 'FEATURE_PARAM_IN_PARAMS';
     /**
      * Feature
      */
@@ -2818,350 +3414,6 @@ export type RenameDraftResponses = {
 };
 
 export type RenameDraftResponse = RenameDraftResponses[keyof RenameDraftResponses];
-
-export type DiscoverDraftData = {
-    body: DiscoveryRequest;
-    path: {
-        /**
-         * Draft Id
-         */
-        draft_id: string;
-    };
-    query?: never;
-    url: '/api/v1/adapter-drafts/{draft_id}/discover';
-};
-
-export type DiscoverDraftErrors = {
-    /**
-     * Not Found
-     */
-    404: Problem;
-    /**
-     * Conflict
-     */
-    409: Problem;
-    /**
-     * Unprocessable Content
-     */
-    422: Problem;
-    /**
-     * Internal Server Error
-     */
-    500: Problem;
-};
-
-export type DiscoverDraftError = DiscoverDraftErrors[keyof DiscoverDraftErrors];
-
-export type DiscoverDraftResponses = {
-    /**
-     * Successful Response
-     */
-    202: JobRef;
-};
-
-export type DiscoverDraftResponse = DiscoverDraftResponses[keyof DiscoverDraftResponses];
-
-export type ClearDiscoveryData = {
-    body?: never;
-    path: {
-        /**
-         * Draft Id
-         */
-        draft_id: string;
-    };
-    query?: never;
-    url: '/api/v1/adapter-drafts/{draft_id}/discovery';
-};
-
-export type ClearDiscoveryErrors = {
-    /**
-     * Not Found
-     */
-    404: Problem;
-    /**
-     * Conflict
-     */
-    409: Problem;
-    /**
-     * Unprocessable Content
-     */
-    422: Problem;
-    /**
-     * Internal Server Error
-     */
-    500: Problem;
-};
-
-export type ClearDiscoveryError = ClearDiscoveryErrors[keyof ClearDiscoveryErrors];
-
-export type ClearDiscoveryResponses = {
-    /**
-     * Successful Response
-     */
-    200: DraftInfo;
-};
-
-export type ClearDiscoveryResponse = ClearDiscoveryResponses[keyof ClearDiscoveryResponses];
-
-export type GetDiscoveryData = {
-    body?: never;
-    path: {
-        /**
-         * Draft Id
-         */
-        draft_id: string;
-    };
-    query?: never;
-    url: '/api/v1/adapter-drafts/{draft_id}/discovery';
-};
-
-export type GetDiscoveryErrors = {
-    /**
-     * Not Found
-     */
-    404: Problem;
-    /**
-     * Unprocessable Content
-     */
-    422: Problem;
-    /**
-     * Internal Server Error
-     */
-    500: Problem;
-};
-
-export type GetDiscoveryError = GetDiscoveryErrors[keyof GetDiscoveryErrors];
-
-export type GetDiscoveryResponses = {
-    /**
-     * Successful Response
-     */
-    200: DiscoveryState;
-};
-
-export type GetDiscoveryResponse = GetDiscoveryResponses[keyof GetDiscoveryResponses];
-
-export type DeleteDiscoveryDataData = {
-    body?: never;
-    path: {
-        /**
-         * Draft Id
-         */
-        draft_id: string;
-    };
-    query?: never;
-    url: '/api/v1/adapter-drafts/{draft_id}/discovery-data';
-};
-
-export type DeleteDiscoveryDataErrors = {
-    /**
-     * Not Found
-     */
-    404: Problem;
-    /**
-     * Conflict
-     */
-    409: Problem;
-    /**
-     * Unprocessable Content
-     */
-    422: Problem;
-    /**
-     * Internal Server Error
-     */
-    500: Problem;
-};
-
-export type DeleteDiscoveryDataError = DeleteDiscoveryDataErrors[keyof DeleteDiscoveryDataErrors];
-
-export type DeleteDiscoveryDataResponses = {
-    /**
-     * Successful Response
-     */
-    200: DraftInfo;
-};
-
-export type DeleteDiscoveryDataResponse = DeleteDiscoveryDataResponses[keyof DeleteDiscoveryDataResponses];
-
-export type PutDiscoveryDataData = {
-    body: BodyPutDiscoveryData;
-    path: {
-        /**
-         * Draft Id
-         */
-        draft_id: string;
-    };
-    query?: never;
-    url: '/api/v1/adapter-drafts/{draft_id}/discovery-data';
-};
-
-export type PutDiscoveryDataErrors = {
-    /**
-     * Not Found
-     */
-    404: Problem;
-    /**
-     * Conflict
-     */
-    409: Problem;
-    /**
-     * Content Too Large
-     */
-    413: Problem;
-    /**
-     * Unprocessable Content
-     */
-    422: Problem;
-    /**
-     * Internal Server Error
-     */
-    500: Problem;
-};
-
-export type PutDiscoveryDataError = PutDiscoveryDataErrors[keyof PutDiscoveryDataErrors];
-
-export type PutDiscoveryDataResponses = {
-    /**
-     * Successful Response
-     */
-    200: DraftInfo;
-};
-
-export type PutDiscoveryDataResponse = PutDiscoveryDataResponses[keyof PutDiscoveryDataResponses];
-
-export type PutDiscoveryDataFromSnapshotData = {
-    body: SnapshotId;
-    path: {
-        /**
-         * Draft Id
-         */
-        draft_id: string;
-    };
-    query?: never;
-    url: '/api/v1/adapter-drafts/{draft_id}/discovery-data/from-snapshot';
-};
-
-export type PutDiscoveryDataFromSnapshotErrors = {
-    /**
-     * Not Found
-     */
-    404: Problem;
-    /**
-     * Conflict
-     */
-    409: Problem;
-    /**
-     * Content Too Large
-     */
-    413: Problem;
-    /**
-     * Unprocessable Content
-     */
-    422: Problem;
-    /**
-     * Internal Server Error
-     */
-    500: Problem;
-};
-
-export type PutDiscoveryDataFromSnapshotError = PutDiscoveryDataFromSnapshotErrors[keyof PutDiscoveryDataFromSnapshotErrors];
-
-export type PutDiscoveryDataFromSnapshotResponses = {
-    /**
-     * Successful Response
-     */
-    200: DraftInfo;
-};
-
-export type PutDiscoveryDataFromSnapshotResponse = PutDiscoveryDataFromSnapshotResponses[keyof PutDiscoveryDataFromSnapshotResponses];
-
-export type GetDiscoveryRunData = {
-    body?: never;
-    path: {
-        /**
-         * Draft Id
-         */
-        draft_id: string;
-        /**
-         * Run Id
-         */
-        run_id: string;
-    };
-    query?: never;
-    url: '/api/v1/adapter-drafts/{draft_id}/discovery/runs/{run_id}';
-};
-
-export type GetDiscoveryRunErrors = {
-    /**
-     * Not Found
-     */
-    404: Problem;
-    /**
-     * Unprocessable Content
-     */
-    422: Problem;
-    /**
-     * Internal Server Error
-     */
-    500: Problem;
-};
-
-export type GetDiscoveryRunError = GetDiscoveryRunErrors[keyof GetDiscoveryRunErrors];
-
-export type GetDiscoveryRunResponses = {
-    /**
-     * Successful Response
-     */
-    200: RunDetail;
-};
-
-export type GetDiscoveryRunResponse = GetDiscoveryRunResponses[keyof GetDiscoveryRunResponses];
-
-export type ApplyDiscoveryRunData = {
-    body: ApplyDiscovery;
-    path: {
-        /**
-         * Draft Id
-         */
-        draft_id: string;
-        /**
-         * Run Id
-         */
-        run_id: string;
-    };
-    query?: never;
-    url: '/api/v1/adapter-drafts/{draft_id}/discovery/runs/{run_id}/apply';
-};
-
-export type ApplyDiscoveryRunErrors = {
-    /**
-     * Not Found
-     */
-    404: Problem;
-    /**
-     * Conflict
-     */
-    409: Problem;
-    /**
-     * Unprocessable Content
-     */
-    422: Problem;
-    /**
-     * Internal Server Error
-     */
-    500: Problem;
-};
-
-export type ApplyDiscoveryRunError = ApplyDiscoveryRunErrors[keyof ApplyDiscoveryRunErrors];
-
-export type ApplyDiscoveryRunResponses = {
-    /**
-     * Successful Response
-     */
-    200: DraftInfo;
-};
-
-export type ApplyDiscoveryRunResponse = ApplyDiscoveryRunResponses[keyof ApplyDiscoveryRunResponses];
 
 export type DeleteDraftFileData = {
     body?: never;
@@ -3914,8 +4166,46 @@ export type GetDatasetResponses = {
 
 export type GetDatasetResponse = GetDatasetResponses[keyof GetDatasetResponses];
 
+export type PreviewFeaturesData = {
+    body: PreviewFeatures;
+    path: {
+        /**
+         * Dataset Id
+         */
+        dataset_id: string;
+    };
+    query?: never;
+    url: '/api/v1/datasets/{dataset_id}/features/preview';
+};
+
+export type PreviewFeaturesErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type PreviewFeaturesError = PreviewFeaturesErrors[keyof PreviewFeaturesErrors];
+
+export type PreviewFeaturesResponses = {
+    /**
+     * Successful Response
+     */
+    200: FeaturesPreview;
+};
+
+export type PreviewFeaturesResponse = PreviewFeaturesResponses[keyof PreviewFeaturesResponses];
+
 export type PreviewSpecsData = {
-    body: AnalysisSettings;
+    body: PreviewSpecs;
     path: {
         /**
          * Dataset Id
@@ -3952,6 +4242,137 @@ export type PreviewSpecsResponses = {
 
 export type PreviewSpecsResponse = PreviewSpecsResponses[keyof PreviewSpecsResponses];
 
+export type GetProfileData = {
+    body?: never;
+    path: {
+        /**
+         * Dataset Id
+         */
+        dataset_id: string;
+    };
+    query?: never;
+    url: '/api/v1/datasets/{dataset_id}/profile';
+};
+
+export type GetProfileErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetProfileError = GetProfileErrors[keyof GetProfileErrors];
+
+export type GetProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: DatasetProfile;
+};
+
+export type GetProfileResponse = GetProfileResponses[keyof GetProfileResponses];
+
+export type StepDiscoveryData = {
+    body: StepDiscoveryRequest;
+    path: {
+        /**
+         * Dataset Id
+         */
+        dataset_id: string;
+    };
+    query?: never;
+    url: '/api/v1/datasets/{dataset_id}/step-discovery';
+};
+
+export type StepDiscoveryErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type StepDiscoveryError = StepDiscoveryErrors[keyof StepDiscoveryErrors];
+
+export type StepDiscoveryResponses = {
+    /**
+     * Successful Response
+     */
+    202: JobRef;
+};
+
+export type StepDiscoveryResponse = StepDiscoveryResponses[keyof StepDiscoveryResponses];
+
+export type GetUnitsData = {
+    body?: never;
+    path: {
+        /**
+         * Dataset Id
+         */
+        dataset_id: string;
+    };
+    query?: {
+        /**
+         * Offset
+         */
+        offset?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Columns
+         */
+        columns?: Array<string> | null;
+    };
+    url: '/api/v1/datasets/{dataset_id}/units';
+};
+
+export type GetUnitsErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetUnitsError = GetUnitsErrors[keyof GetUnitsErrors];
+
+export type GetUnitsResponses = {
+    /**
+     * Successful Response
+     */
+    200: UnitPage;
+};
+
+export type GetUnitsResponse = GetUnitsResponses[keyof GetUnitsResponses];
+
 export type ListDiscoveryModulesData = {
     body?: never;
     path?: never;
@@ -3979,6 +4400,892 @@ export type ListDiscoveryModulesResponses = {
 
 export type ListDiscoveryModulesResponse = ListDiscoveryModulesResponses[keyof ListDiscoveryModulesResponses];
 
+export type ListDiscoveryRunsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Dataset
+         */
+        dataset?: string | null;
+    };
+    url: '/api/v1/discovery/runs';
+};
+
+export type ListDiscoveryRunsErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ListDiscoveryRunsError = ListDiscoveryRunsErrors[keyof ListDiscoveryRunsErrors];
+
+export type ListDiscoveryRunsResponses = {
+    /**
+     * Response List Discovery Runs
+     *
+     * Successful Response
+     */
+    200: Array<RunSummary>;
+};
+
+export type ListDiscoveryRunsResponse = ListDiscoveryRunsResponses[keyof ListDiscoveryRunsResponses];
+
+export type StartDiscoveryData = {
+    body: DiscoveryRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/discovery/runs';
+};
+
+export type StartDiscoveryErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type StartDiscoveryError = StartDiscoveryErrors[keyof StartDiscoveryErrors];
+
+export type StartDiscoveryResponses = {
+    /**
+     * Successful Response
+     */
+    202: JobRef;
+};
+
+export type StartDiscoveryResponse = StartDiscoveryResponses[keyof StartDiscoveryResponses];
+
+export type GetDiscoveryRunData = {
+    body?: never;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: {
+        /**
+         * Name Prefix
+         */
+        name_prefix?: string;
+    };
+    url: '/api/v1/discovery/runs/{run_id}';
+};
+
+export type GetDiscoveryRunErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetDiscoveryRunError = GetDiscoveryRunErrors[keyof GetDiscoveryRunErrors];
+
+export type GetDiscoveryRunResponses = {
+    /**
+     * Successful Response
+     */
+    200: RunDetail;
+};
+
+export type GetDiscoveryRunResponse = GetDiscoveryRunResponses[keyof GetDiscoveryRunResponses];
+
+export type CreateLearnedSetData = {
+    body: CreateLearnedSet;
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/discovery/runs/{run_id}/learned-sets';
+};
+
+export type CreateLearnedSetErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type CreateLearnedSetError = CreateLearnedSetErrors[keyof CreateLearnedSetErrors];
+
+export type CreateLearnedSetResponses = {
+    /**
+     * Successful Response
+     */
+    201: LearnedSetInfo;
+};
+
+export type CreateLearnedSetResponse = CreateLearnedSetResponses[keyof CreateLearnedSetResponses];
+
+export type ListFeatureSpecDraftsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/feature-spec-drafts';
+};
+
+export type ListFeatureSpecDraftsErrors = {
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ListFeatureSpecDraftsError = ListFeatureSpecDraftsErrors[keyof ListFeatureSpecDraftsErrors];
+
+export type ListFeatureSpecDraftsResponses = {
+    /**
+     * Response List Feature Spec Drafts
+     *
+     * Successful Response
+     */
+    200: Array<FeatureSpecDraftInfo>;
+};
+
+export type ListFeatureSpecDraftsResponse = ListFeatureSpecDraftsResponses[keyof ListFeatureSpecDraftsResponses];
+
+export type CreateFeatureSpecDraftData = {
+    body: CreateFeatureSpecDraft;
+    path?: never;
+    query?: never;
+    url: '/api/v1/feature-spec-drafts';
+};
+
+export type CreateFeatureSpecDraftErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type CreateFeatureSpecDraftError = CreateFeatureSpecDraftErrors[keyof CreateFeatureSpecDraftErrors];
+
+export type CreateFeatureSpecDraftResponses = {
+    /**
+     * Successful Response
+     */
+    201: FeatureSpecDraftInfo;
+};
+
+export type CreateFeatureSpecDraftResponse = CreateFeatureSpecDraftResponses[keyof CreateFeatureSpecDraftResponses];
+
+export type DeleteFeatureSpecDraftData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/feature-spec-drafts/{draft_id}';
+};
+
+export type DeleteFeatureSpecDraftErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type DeleteFeatureSpecDraftError = DeleteFeatureSpecDraftErrors[keyof DeleteFeatureSpecDraftErrors];
+
+export type DeleteFeatureSpecDraftResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteFeatureSpecDraftResponse = DeleteFeatureSpecDraftResponses[keyof DeleteFeatureSpecDraftResponses];
+
+export type GetFeatureSpecDraftData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/feature-spec-drafts/{draft_id}';
+};
+
+export type GetFeatureSpecDraftErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetFeatureSpecDraftError = GetFeatureSpecDraftErrors[keyof GetFeatureSpecDraftErrors];
+
+export type GetFeatureSpecDraftResponses = {
+    /**
+     * Successful Response
+     */
+    200: FeatureSpecDraftInfo;
+};
+
+export type GetFeatureSpecDraftResponse = GetFeatureSpecDraftResponses[keyof GetFeatureSpecDraftResponses];
+
+export type RenameFeatureSpecDraftData = {
+    body: RenameDraft;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/feature-spec-drafts/{draft_id}';
+};
+
+export type RenameFeatureSpecDraftErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type RenameFeatureSpecDraftError = RenameFeatureSpecDraftErrors[keyof RenameFeatureSpecDraftErrors];
+
+export type RenameFeatureSpecDraftResponses = {
+    /**
+     * Successful Response
+     */
+    200: FeatureSpecDraftInfo;
+};
+
+export type RenameFeatureSpecDraftResponse = RenameFeatureSpecDraftResponses[keyof RenameFeatureSpecDraftResponses];
+
+export type DeleteFeatureSpecDraftFileData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+        /**
+         * Path
+         */
+        path: string;
+    };
+    query?: never;
+    url: '/api/v1/feature-spec-drafts/{draft_id}/files/{path}';
+};
+
+export type DeleteFeatureSpecDraftFileErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type DeleteFeatureSpecDraftFileError = DeleteFeatureSpecDraftFileErrors[keyof DeleteFeatureSpecDraftFileErrors];
+
+export type DeleteFeatureSpecDraftFileResponses = {
+    /**
+     * Successful Response
+     */
+    200: FeatureSpecDraftInfo;
+};
+
+export type DeleteFeatureSpecDraftFileResponse = DeleteFeatureSpecDraftFileResponses[keyof DeleteFeatureSpecDraftFileResponses];
+
+export type GetFeatureSpecDraftFileData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+        /**
+         * Path
+         */
+        path: string;
+    };
+    query?: never;
+    url: '/api/v1/feature-spec-drafts/{draft_id}/files/{path}';
+};
+
+export type GetFeatureSpecDraftFileErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetFeatureSpecDraftFileError = GetFeatureSpecDraftFileErrors[keyof GetFeatureSpecDraftFileErrors];
+
+export type GetFeatureSpecDraftFileResponses = {
+    /**
+     * Successful Response
+     */
+    200: FileContent;
+};
+
+export type GetFeatureSpecDraftFileResponse = GetFeatureSpecDraftFileResponses[keyof GetFeatureSpecDraftFileResponses];
+
+export type PutFeatureSpecDraftFileData = {
+    body: WriteFile;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+        /**
+         * Path
+         */
+        path: string;
+    };
+    query?: never;
+    url: '/api/v1/feature-spec-drafts/{draft_id}/files/{path}';
+};
+
+export type PutFeatureSpecDraftFileErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Content Too Large
+     */
+    413: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type PutFeatureSpecDraftFileError = PutFeatureSpecDraftFileErrors[keyof PutFeatureSpecDraftFileErrors];
+
+export type PutFeatureSpecDraftFileResponses = {
+    /**
+     * Successful Response
+     */
+    200: FeatureSpecDraftInfo;
+};
+
+export type PutFeatureSpecDraftFileResponse = PutFeatureSpecDraftFileResponses[keyof PutFeatureSpecDraftFileResponses];
+
+export type PreviewFeatureSpecFeatureData = {
+    body: PreviewRequest;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/feature-spec-drafts/{draft_id}/preview';
+};
+
+export type PreviewFeatureSpecFeatureErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type PreviewFeatureSpecFeatureError = PreviewFeatureSpecFeatureErrors[keyof PreviewFeatureSpecFeatureErrors];
+
+export type PreviewFeatureSpecFeatureResponses = {
+    /**
+     * Successful Response
+     */
+    200: FeaturePreview;
+};
+
+export type PreviewFeatureSpecFeatureResponse = PreviewFeatureSpecFeatureResponses[keyof PreviewFeatureSpecFeatureResponses];
+
+export type PublishFeatureSpecDraftData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/feature-spec-drafts/{draft_id}/publish';
+};
+
+export type PublishFeatureSpecDraftErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type PublishFeatureSpecDraftError = PublishFeatureSpecDraftErrors[keyof PublishFeatureSpecDraftErrors];
+
+export type PublishFeatureSpecDraftResponses = {
+    /**
+     * Successful Response
+     */
+    201: FeatureSpecInfo;
+};
+
+export type PublishFeatureSpecDraftResponse = PublishFeatureSpecDraftResponses[keyof PublishFeatureSpecDraftResponses];
+
+export type ValidateFeatureSpecDraftData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/feature-spec-drafts/{draft_id}/validate';
+};
+
+export type ValidateFeatureSpecDraftErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ValidateFeatureSpecDraftError = ValidateFeatureSpecDraftErrors[keyof ValidateFeatureSpecDraftErrors];
+
+export type ValidateFeatureSpecDraftResponses = {
+    /**
+     * Successful Response
+     */
+    202: JobRef;
+};
+
+export type ValidateFeatureSpecDraftResponse = ValidateFeatureSpecDraftResponses[keyof ValidateFeatureSpecDraftResponses];
+
+export type GetFeatureSpecValidationData = {
+    body?: never;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/feature-spec-drafts/{draft_id}/validation';
+};
+
+export type GetFeatureSpecValidationErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetFeatureSpecValidationError = GetFeatureSpecValidationErrors[keyof GetFeatureSpecValidationErrors];
+
+export type GetFeatureSpecValidationResponses = {
+    /**
+     * Successful Response
+     */
+    200: ValidationReport;
+};
+
+export type GetFeatureSpecValidationResponse = GetFeatureSpecValidationResponses[keyof GetFeatureSpecValidationResponses];
+
+export type ListFeatureSpecsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Adapter
+         */
+        adapter?: string | null;
+    };
+    url: '/api/v1/feature-specs';
+};
+
+export type ListFeatureSpecsErrors = {
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ListFeatureSpecsError = ListFeatureSpecsErrors[keyof ListFeatureSpecsErrors];
+
+export type ListFeatureSpecsResponses = {
+    /**
+     * Response List Feature Specs
+     *
+     * Successful Response
+     */
+    200: Array<FeatureSpecInfo>;
+};
+
+export type ListFeatureSpecsResponse = ListFeatureSpecsResponses[keyof ListFeatureSpecsResponses];
+
+export type ImportFeatureSpecData = {
+    body: BodyImportFeatureSpec;
+    path?: never;
+    query?: never;
+    url: '/api/v1/feature-specs/import';
+};
+
+export type ImportFeatureSpecErrors = {
+    /**
+     * Content Too Large
+     */
+    413: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ImportFeatureSpecError = ImportFeatureSpecErrors[keyof ImportFeatureSpecErrors];
+
+export type ImportFeatureSpecResponses = {
+    /**
+     * Successful Response
+     */
+    201: FeatureSpecDraftInfo;
+};
+
+export type ImportFeatureSpecResponse = ImportFeatureSpecResponses[keyof ImportFeatureSpecResponses];
+
+export type GetFeatureSpecData = {
+    body?: never;
+    path: {
+        /**
+         * Name
+         */
+        name: string;
+    };
+    query?: {
+        /**
+         * Version
+         */
+        version?: string | null;
+    };
+    url: '/api/v1/feature-specs/{name}';
+};
+
+export type GetFeatureSpecErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetFeatureSpecError = GetFeatureSpecErrors[keyof GetFeatureSpecErrors];
+
+export type GetFeatureSpecResponses = {
+    /**
+     * Successful Response
+     */
+    200: FeatureSpecInfo;
+};
+
+export type GetFeatureSpecResponse = GetFeatureSpecResponses[keyof GetFeatureSpecResponses];
+
+export type ListFeatureSpecVersionsData = {
+    body?: never;
+    path: {
+        /**
+         * Name
+         */
+        name: string;
+    };
+    query?: never;
+    url: '/api/v1/feature-specs/{name}/versions';
+};
+
+export type ListFeatureSpecVersionsErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ListFeatureSpecVersionsError = ListFeatureSpecVersionsErrors[keyof ListFeatureSpecVersionsErrors];
+
+export type ListFeatureSpecVersionsResponses = {
+    /**
+     * Response List Feature Spec Versions
+     *
+     * Successful Response
+     */
+    200: Array<FeatureSpecInfo>;
+};
+
+export type ListFeatureSpecVersionsResponse = ListFeatureSpecVersionsResponses[keyof ListFeatureSpecVersionsResponses];
+
+export type DeleteFeatureSpecData = {
+    body?: never;
+    path: {
+        /**
+         * Name
+         */
+        name: string;
+        /**
+         * Version
+         */
+        version: string;
+    };
+    query?: never;
+    url: '/api/v1/feature-specs/{name}/{version}';
+};
+
+export type DeleteFeatureSpecErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type DeleteFeatureSpecError = DeleteFeatureSpecErrors[keyof DeleteFeatureSpecErrors];
+
+export type DeleteFeatureSpecResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteFeatureSpecResponse = DeleteFeatureSpecResponses[keyof DeleteFeatureSpecResponses];
+
+export type ExportFeatureSpecData = {
+    body?: never;
+    path: {
+        /**
+         * Name
+         */
+        name: string;
+        /**
+         * Version
+         */
+        version: string;
+    };
+    query?: never;
+    url: '/api/v1/feature-specs/{name}/{version}/export';
+};
+
+export type ExportFeatureSpecErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ExportFeatureSpecError = ExportFeatureSpecErrors[keyof ExportFeatureSpecErrors];
+
+export type ExportFeatureSpecResponses = {
+    /**
+     * The published directory as a zip
+     */
+    200: Blob | File;
+};
+
+export type ExportFeatureSpecResponse = ExportFeatureSpecResponses[keyof ExportFeatureSpecResponses];
+
 export type HealthData = {
     body?: never;
     path?: never;
@@ -4003,6 +5310,44 @@ export type HealthResponses = {
 };
 
 export type HealthResponse = HealthResponses[keyof HealthResponses];
+
+export type GetJobData = {
+    body?: never;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/jobs/{job_id}';
+};
+
+export type GetJobErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetJobError = GetJobErrors[keyof GetJobErrors];
+
+export type GetJobResponses = {
+    /**
+     * Successful Response
+     */
+    200: Job;
+};
+
+export type GetJobResponse = GetJobResponses[keyof GetJobResponses];
 
 export type JobEventsData = {
     body?: never;
@@ -4052,6 +5397,80 @@ export type JobEventsResponses = {
 };
 
 export type JobEventsResponse = JobEventsResponses[keyof JobEventsResponses];
+
+export type ListLearnedSetsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Adapter
+         */
+        adapter?: string | null;
+    };
+    url: '/api/v1/learned-sets';
+};
+
+export type ListLearnedSetsErrors = {
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ListLearnedSetsError = ListLearnedSetsErrors[keyof ListLearnedSetsErrors];
+
+export type ListLearnedSetsResponses = {
+    /**
+     * Response List Learned Sets
+     *
+     * Successful Response
+     */
+    200: Array<LearnedSetInfo>;
+};
+
+export type ListLearnedSetsResponse = ListLearnedSetsResponses[keyof ListLearnedSetsResponses];
+
+export type GetLearnedSetData = {
+    body?: never;
+    path: {
+        /**
+         * Set Id
+         */
+        set_id: string;
+    };
+    query?: never;
+    url: '/api/v1/learned-sets/{set_id}';
+};
+
+export type GetLearnedSetErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetLearnedSetError = GetLearnedSetErrors[keyof GetLearnedSetErrors];
+
+export type GetLearnedSetResponses = {
+    /**
+     * Successful Response
+     */
+    200: LearnedSetInfo;
+};
+
+export type GetLearnedSetResponse = GetLearnedSetResponses[keyof GetLearnedSetResponses];
 
 export type ListPlanPresetsData = {
     body?: never;

@@ -10,6 +10,7 @@ import data_inputs as di
 from data import assemble, export, manifest, pipeline, store
 from data.adapters import ribo
 from data.contracts import DataError
+from data.features import base as fbase
 
 TABLES = {"tasks", "verdicts", "transfer", "nulls", "dispersion", "resolution", "forecast",
           "power", "identifiability", "design", "qc_units", "qc_reads"}
@@ -38,7 +39,7 @@ def test_st01_save_and_load(tiny_path, tmp_path):
 def test_st02_second_build_is_a_hit(tiny_path, tmp_path, monkeypatch):
     calls = []
     real = assemble.build
-    monkeypatch.setattr(assemble, "build", lambda m: calls.append(1) or real(m))
+    monkeypatch.setattr(assemble, "build", lambda m, sel=None: calls.append(1) or real(m, sel))
     m = manifest.load(tiny_path)
     first, hit1 = store.cached_build(m, str(tmp_path / "cache"))
     second, hit2 = store.cached_build(m, str(tmp_path / "cache"))
@@ -59,6 +60,8 @@ def test_st03_changes_miss(tiny_path, tmp_path, monkeypatch):
     assert store.cached_build(m, cache)[1] is False
     assert store.cached_build(m, cache)[1] is True
     monkeypatch.setattr(ribo.ADAPTER, "version", "9.9.9")
+    # the default feature spec follows its loader (unit contract builtin:ribo:<version>)
+    monkeypatch.setattr(fbase.get("ribo.default"), "unit_contract", "builtin:ribo:9.9.9")
     assert store.cached_build(m, cache)[1] is False
 
 

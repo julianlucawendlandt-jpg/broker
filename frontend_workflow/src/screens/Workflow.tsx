@@ -1,11 +1,20 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, type AnalysisSettings } from '../api/client';
+import {
+  heldBack,
+  jobOutcome,
+  lastUsed,
+  selection,
+  setsFor,
+  type OfferedSet,
+} from '../domain/discovery';
 import { oddsRatio, permutationsNeeded } from '../domain/findings';
 import { KIND_BLURB, KIND_ORDER, KIND_TITLE, parseMarker, type Marker } from '../domain/markers';
 import { useAtLeast } from '../ui/level';
 import { ErrorBox, MarkerView, Term, duration, when } from '../ui/parts';
+import { ADAPTER } from './Home';
 
 const RUN_STATUS: Record<string, string> = {
   QUEUED: 'Waiting',
@@ -35,12 +44,32 @@ export function Workflow() {
       q.state.data?.some((r) => r.status === 'RUNNING' || r.status === 'QUEUED') ? 4000 : false,
   });
 
-  const markers = useMemo(
-    () => (ds.data?.hypotheses ?? []).map((h) => parseMarker(h.name)),
-    [ds.data],
+  const client = useQueryClient();
+  const learned = useQuery({
+    queryKey: ['learned-sets'],
+    queryFn: () => api.learnedSets(ADAPTER),
+  });
+  const offered = useMemo(
+    () => (ds.data && learned.data ? setsFor(learned.data, ds.data) : []),
+    [ds.data, learned.data],
   );
-  const [chosen, setChosen] = useState<Set<string> | null>(null);
-  const selected = chosen ?? new Set(markers.map((m) => m.name));
+  // The step-pattern sets the analysis uses: as chosen, else those of the latest analysis.
+  const [pickedSets, setPickedSets] = useState<string[] | null>(null);
+  const sets = pickedSets ?? lastUsed(runs.data ?? [], offered);
+  const features = selection(sets);
+  // The markers of that selection: the case inputs, the version and the sets' step patterns.
+  const built = useQuery({
+    queryKey: ['features', id, sets],
+    queryFn: () => api.featuresPreview(id, features),
+    enabled: ds.isSuccess,
+  });
+  const markers = useMemo(
+    () => (built.data?.catalog ?? []).map((h) => parseMarker(h.name)),
+    [built.data],
+  );
+  // Markers switched off; any other (a new set's patterns too) is tested.
+  const [off, setOff] = useState<ReadonlySet<string>>(new Set());
+  const selected = new Set(markers.map((m) => m.name).filter((n) => !off.has(n)));
   const [over, setOver] = useState<Overrides>({});
 
   const settings: AnalysisSettings = {
@@ -52,21 +81,28 @@ export function Workflow() {
     ...(over.seed !== undefined ? { seed: over.seed } : {}),
   };
   const preview = useQuery({
-    queryKey: ['preview', id, settings],
-    queryFn: () => api.preview(id, settings),
-    enabled: ds.isSuccess && selected.size > 0,
+    queryKey: ['preview', id, settings, sets],
+    queryFn: () => api.preview(id, settings, features),
+    enabled: ds.isSuccess && built.isSuccess && selected.size > 0,
   });
   const spec = preview.data?.specs[0]?.spec as Record<string, unknown> | undefined;
   const start = useMutation({
-    mutationFn: () => api.createRun(id, settings),
+    mutationFn: () => api.createRun(id, settings, features),
     onSuccess: (r) => navigate(`/analyses/${r.id}`),
   });
+
+  const toggleSet = (setId: string, on: boolean) =>
+    setPickedSets([...sets.filter((s) => s !== setId), ...(on ? [setId] : [])]);
+  const found = (setId: string) => {
+    void client.invalidateQueries({ queryKey: ['learned-sets'] });
+    setPickedSets([...sets.filter((s) => s !== setId), setId]);
+  };
 
   if (ds.error) return <ErrorBox error={ds.error} />;
   if (!ds.data) return <p className="muted">Loading…</p>;
   const d = ds.data;
-  const discovery = d.qc.drops.filter((x) => x.reason === 'USED_FOR_DISCOVERY').length;
-  const otherDrops = d.qc.drops.length - discovery;
+  const discovery = heldBack(built.data?.features_used);
+  const otherDrops = d.qc.drops.length;
 
   const groups = KIND_ORDER.map((k) => ({ kind: k, items: markers.filter((m) => m.kind === k) }))
     .filter((g) => g.items.length);
@@ -76,7 +112,7 @@ export function Workflow() {
       if (on) next.add(n);
       else next.delete(n);
     }
-    setChosen(next);
+    setOff(new Set(markers.map((m) => m.name).filter((n) => !next.has(n))));
   };
 
   const alpha = Number(spec?.alpha ?? 0.05);
@@ -96,7 +132,7 @@ export function Workflow() {
         <h2>The data</h2>
         <div className="stats">
           <div className="stat">
-            <div className="value">{d.n_units.toLocaleString()}</div>
+            <div className="value">{(d.n_units - discovery).toLocaleString()}</div>
             <div className="label">runs to test on</div>
           </div>
           <div className="stat">
@@ -118,8 +154,8 @@ export function Workflow() {
         </div>
         <p className="small muted" style={{ marginTop: 10 }}>
           {discovery > 0
-            ? `${discovery.toLocaleString()} of ${d.qc.units_annotated.toLocaleString()} runs were used to find the step patterns and are left out, so no pattern is tested on the runs it was found on.`
-            : 'No runs were set aside for finding step patterns.'}{' '}
+            ? `${discovery.toLocaleString()} of ${d.n_units.toLocaleString()} runs were used to find the chosen step patterns and are left out, so no pattern is tested on the runs it was found on.`
+            : 'No step patterns are chosen, so no runs are set aside.'}{' '}
           {otherDrops > 0 ? `${otherDrops} further runs are left out (other versions).` : ''}
         </p>
         {expert ? (
@@ -140,8 +176,20 @@ export function Workflow() {
         ) : null}
       </div>
 
+      <StepPatterns
+        datasetId={d.id}
+        offered={offered}
+        chosen={sets}
+        loading={learned.isPending}
+        error={learned.error}
+        onToggle={toggleSet}
+        onFound={found}
+      />
+
       <div className="panel">
         <h2>Analyse</h2>
+        <ErrorBox error={built.error} />
+        {built.isPending ? <p className="muted small">Loading the markers…</p> : null}
         <p className="small muted">
           Choose what to test. Each marker you add makes the test for the others a little stricter
           (the <Term id="correction">correction for many markers</Term>) and the analysis longer.
@@ -309,7 +357,7 @@ export function Workflow() {
         <button
           className="btn primary"
           style={{ marginTop: 10 }}
-          disabled={selected.size === 0 || start.isPending || preview.isError}
+          disabled={selected.size === 0 || start.isPending || preview.isError || !built.isSuccess}
           onClick={() => start.mutate()}
         >
           {start.isPending ? 'Starting…' : 'Start analysis'}
@@ -322,6 +370,7 @@ export function Workflow() {
           <ul className="list">
             {[...runs.data].reverse().map((r) => {
               const n = Array.isArray(r.settings.hypotheses) ? r.settings.hypotheses.length : null;
+              const nSets = r.features?.learned_sets.length ?? 0;
               return (
                 <li key={r.id}>
                   <div style={{ flex: 1 }}>
@@ -330,6 +379,7 @@ export function Workflow() {
                     </Link>
                     <div className="muted small">
                       {n !== null ? `${n} markers · ` : ''}
+                      {nSets > 0 ? `step patterns of ${nSets} search${nSets === 1 ? '' : 'es'} · ` : ''}
                       {r.status === 'RUNNING'
                         ? `${r.progress.tasks_done} of ${r.progress.tasks_total} steps`
                         : `took ${duration(r.started_at, r.finished_at)}`}
@@ -345,5 +395,166 @@ export function Workflow() {
         )}
       </div>
     </>
+  );
+}
+
+const DEFAULTS = { share: 0.5, seed: 0, minSupport: 10, maxPatterns: 30 };
+
+/**
+ * The step patterns: the searches already made on this workflow (each a learned set) to test,
+ * and a new search. A search runs on the service as a job; the set it writes is chosen at once.
+ */
+function StepPatterns({
+  datasetId,
+  offered,
+  chosen,
+  loading,
+  error,
+  onToggle,
+  onFound,
+}: {
+  datasetId: string;
+  offered: OfferedSet[];
+  chosen: string[];
+  loading: boolean;
+  error: unknown;
+  onToggle: (setId: string, on: boolean) => void;
+  onFound: (setId: string) => void;
+}) {
+  const expert = useAtLeast('expert');
+  const [form, setForm] = useState(DEFAULTS);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const start = useMutation({
+    mutationFn: () =>
+      api.stepDiscovery(datasetId, {
+        share: form.share,
+        seed: form.seed,
+        min_support: form.minSupport,
+        max_patterns: form.maxPatterns,
+      }),
+    onSuccess: (ref) => setJobId(ref.job_id),
+  });
+  const job = useQuery({
+    queryKey: ['job', jobId],
+    queryFn: () => api.job(jobId ?? ''),
+    enabled: jobId !== null,
+    refetchInterval: (q) =>
+      q.state.data && jobOutcome(q.state.data).state !== 'running' ? false : 1500,
+  });
+  const outcome = job.data && job.data.id === jobId ? jobOutcome(job.data) : null;
+  const running = start.isPending || (jobId !== null && (outcome === null || outcome.state === 'running'));
+
+  // A finished search's set is chosen once.
+  const handled = useRef<string | null>(null);
+  useEffect(() => {
+    if (outcome?.state === 'found' && handled.current !== jobId) {
+      handled.current = jobId;
+      onFound(outcome.setId);
+    }
+  }, [outcome, jobId, onFound]);
+
+  const field = (key: keyof typeof DEFAULTS, label: string, hint: string, step: string, min: string, max?: string) => (
+    <label className="field">
+      {label}
+      <input
+        type="number"
+        step={step}
+        min={min}
+        max={max}
+        value={form[key]}
+        onChange={(e) => setForm({ ...form, [key]: e.target.value === '' ? DEFAULTS[key] : Number(e.target.value) })}
+      />
+      <span className="hint muted small">{hint}</span>
+    </label>
+  );
+
+  return (
+    <div className="panel">
+      <h2>Step patterns</h2>
+      <p className="small muted">
+        Sequences of nodes and recorded values are <Term id="discovery">found automatically</Term>{' '}
+        on a share of the cases; the runs of those cases are then left out of the analysis. Choose
+        which searches to test.
+      </p>
+      <ErrorBox error={error} />
+      {loading ? <p className="muted small">Loading…</p> : null}
+      {!loading && offered.length === 0 ? (
+        <p className="muted small">No search yet: only case inputs and the version can be tested.</p>
+      ) : null}
+      <ul className="list">
+        {offered.map((o) => (
+          <li key={o.set.id}>
+            <label style={{ display: 'flex', gap: 8, flex: 1, alignItems: 'flex-start' }}>
+              <input
+                type="checkbox"
+                checked={chosen.includes(o.set.id)}
+                onChange={(e) => onToggle(o.set.id, e.target.checked)}
+              />
+              <span style={{ flex: 1 }}>
+                <strong>
+                  {o.nPatterns} step pattern{o.nPatterns === 1 ? '' : 's'}
+                </strong>{' '}
+                <span className="muted small">
+                  found on {o.cases?.toLocaleString() ?? '?'} cases ({o.runs?.toLocaleString() ?? '?'}{' '}
+                  runs){o.share !== null ? `, ${Math.round(o.share * 100)} % of the cases` : ''}
+                </span>
+                {o.sameData ? null : (
+                  <span className="chip neutral" style={{ marginLeft: 6 }}>
+                    earlier data
+                  </span>
+                )}
+                <details>
+                  <summary className="small">The patterns</summary>
+                  <ul className="small">
+                    {o.set.features.map((f) => (
+                      <li key={f.name}>
+                        <MarkerView marker={parseMarker(f.name)} />
+                        {expert && f.support !== null && f.support !== undefined ? (
+                          <span className="muted"> · support {f.support}</span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+                {expert ? (
+                  <div className="mono muted small">
+                    {o.set.id} · seed {o.seed ?? '?'} · min support {o.minSupport ?? '?'}
+                  </div>
+                ) : null}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {chosen.length > 1 ? (
+        <p className="note small">
+          The runs used by any of the chosen searches are left out of the analysis.
+        </p>
+      ) : null}
+
+      <h3>Find step patterns</h3>
+      <div className="grid-2">
+        {field('share', 'Share of cases to search', 'These cases are used up: their runs are not tested. Default 0.5.', '0.05', '0.05', '0.95')}
+        {field('seed', 'Random seed', 'Which cases are drawn; same seed and data, same patterns.', '1', '0')}
+      </div>
+      <details className="advanced">
+        <summary>Advanced settings</summary>
+        <div className="grid-2" style={{ marginTop: 8 }}>
+          {field('minSupport', 'Minimum support', 'Runs a pattern must occur in to be kept (at least 2 % of the runs searched).', '1', '1')}
+          {field('maxPatterns', 'Most patterns kept', 'Each pattern kept is one more marker to test.', '1', '1')}
+        </div>
+      </details>
+      <ErrorBox error={start.error} />
+      {outcome?.state === 'failed' ? <div className="error">{outcome.message}</div> : null}
+      {job.error ? <ErrorBox error={job.error} /> : null}
+      <button className="btn" style={{ marginTop: 10 }} disabled={running} onClick={() => start.mutate()}>
+        {running ? 'Searching…' : 'Find step patterns'}
+      </button>
+      {outcome?.state === 'found' ? (
+        <span className="muted small" style={{ marginLeft: 10 }}>
+          Found; the new patterns are chosen below.
+        </span>
+      ) : null}
+    </div>
   );
 }

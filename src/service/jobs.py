@@ -1,6 +1,6 @@
 """Layer 2: the run queue, the executors and cancellation; isolated workers for stored adapters
-and the builder's validation and discovery jobs (docs/ADAPTER_BUILDER_SPEC_CHANGES.md,
-docs/DISCOVERY_SPEC_CHANGES.md).
+and feature specs; the builder's validation jobs and the discovery jobs on datasets
+(docs/ADAPTER_BUILDER_SPEC_CHANGES.md, docs/DATA_SPEC_CHANGES.md DS-24).
 
 One FIFO queue; at most `max_concurrent` runs are RUNNING. Status changes happen under the
 registry lock together with their `run.status` event: QUEUED -> RUNNING -> SUCCEEDED, FAILED or
@@ -38,8 +38,7 @@ from typing import Any
 import psutil
 
 from core.types import AnalysisSpec, ReplicatedCounts
-from data import export
-from data.adapters.build import discover as disc
+from data import discovery_runs, export
 
 from . import convert, runner
 from . import models as m
@@ -173,7 +172,7 @@ class JobManager:
         run_id = entry.dto.id
         try:
             handle = self.executor.start(
-                self.target, entry.dataset.build.dataset, entry.specs,
+                self.target, (entry.build or entry.dataset.build).dataset, entry.specs,
                 on_event=lambda name, data: self._event(run_id, name, data),
                 on_done=lambda results, problem: self._done(run_id, results, problem))
         except Exception as exc:            # noqa: BLE001 - e.g. the worker cannot be spawned
@@ -209,11 +208,11 @@ class JobManager:
         if problem is None:
             try:
                 dataset = entry.dataset
-                tables = export.run_tables(results, dataset.manifest.dataset_id,
-                                           dataset.build.qc)
-                record = export.run_record(dataset.manifest, dataset.build, entry.specs,
-                                           [rs for _, rs in results],
-                                           build_hit=dataset.build_hit)
+                build = entry.build or dataset.build
+                hit = dataset.build_hit if entry.build is None else entry.build_hit
+                tables = export.run_tables(results, dataset.manifest.dataset_id, build.qc)
+                record = export.run_record(dataset.manifest, build, entry.specs,
+                                           [rs for _, rs in results], build_hit=hit)
                 snapshot = dataset.dto.snapshot
                 record["snapshot"] = {"id": snapshot.id, "origin": snapshot.origin}
             except Exception as exc:        # noqa: BLE001 - becomes the run's error
@@ -377,6 +376,15 @@ def run_isolated(task: str, payload: Mapping[str, Any], limits: WorkerLimits = W
     raise out[1]
 
 
+def homes() -> dict[str, str]:
+    """The stores this process serves, as a worker payload's homes (`runner.use_stores`)."""
+    from data import learned
+    from data.adapters import base
+    from data.features import load as features
+    return {"home": base.repository().home, "learned_home": learned.home(),
+            "featurespec_home": features.home(), "discovery_home": discovery_runs.home()}
+
+
 def isolated_hooks(limits: WorkerLimits) -> Callable[..., list]:
     """A load.adapter.HookCaller that calls Starlark hooks in a worker (the service never
     loads Starlark itself)."""
@@ -390,18 +398,16 @@ def isolated_hooks(limits: WorkerLimits) -> Callable[..., list]:
     return call
 
 
-# --- Builder jobs ------------------------------------------------------------------------------
+# --- Builder and discovery jobs ----------------------------------------------------------------
 
-class BuilderJobs:
-    """Validation jobs (kind "validate") and discovery jobs (kind "discover"): at most one job
-    per draft, each run by a thread of this process that waits for its worker. Events:
-    job.status, stage.finished, check.finished (validate), job.error. A validation report is
-    stored with the draft (`save_validation`); a discovery run in the draft's runs folder."""
+class SubjectJobs:
+    """Jobs of a subject (a draft or a dataset): at most one active job per subject, each run
+    by a thread of this process that waits for its worker. Events: job.status,
+    stage.finished, check.finished (validate), job.error."""
 
-    def __init__(self, registry: Registry, drafts: Any, home: str, limits: WorkerLimits,
+    def __init__(self, registry: Registry, limits: WorkerLimits,
                  run: Callable[..., Any] = run_isolated):
-        self.registry, self.drafts, self.home = registry, drafts, home
-        self.limits, self._run = limits, run
+        self.registry, self.limits, self._run = registry, limits, run
 
     def _status(self, entry: JobEntry, status: str) -> None:
         entry.status = status
@@ -409,20 +415,18 @@ class BuilderJobs:
         if status in m.TERMINAL:
             entry.events.close()
 
-    def _start(self, draft_id: str, kind: str, busy_error: type[Conflict],
+    def _start(self, subject: str, kind: str, busy_error: type[Conflict],
                work: Callable[..., None], *args: Any) -> str:
-        """Register a RUNNING job of the draft and run `work(entry, draft, *args)` in a thread;
-        the job id. DraftNotFound for an unknown draft, `busy_error` while another job of the
-        draft runs."""
-        draft = self.drafts.get(draft_id)
+        """Register a RUNNING job of the subject and run `work(entry, *args)` in a thread; the
+        job id. `busy_error` while another job of the subject runs."""
         with self.registry.lock:
-            busy = self.registry.active_job(draft_id)
+            busy = self.registry.active_job(subject)
             if busy is not None:
-                raise busy_error(f"draft {draft_id!r} has a running job {busy.id!r}")
-            entry = JobEntry(id=self.registry.new_id("job_"), kind=kind, draft=draft_id)
+                raise busy_error(f"{subject!r} has a running job {busy.id!r}")
+            entry = JobEntry(id=self.registry.new_id("job_"), kind=kind, subject=subject)
             self.registry.add_job(entry)
             self._status(entry, "RUNNING")
-        threading.Thread(target=work, args=(entry, draft, *args), name="service-builder-job",
+        threading.Thread(target=work, args=(entry, *args), name=f"service-{kind}-job",
                          daemon=True).start()
         return entry.id
 
@@ -432,24 +436,41 @@ class BuilderJobs:
                 entry.events.append(name, data)
         return event
 
-    def _finish(self, entry: JobEntry, problem: m.Problem | None) -> None:
+    def _finish(self, entry: JobEntry, problem: m.Problem | None, result: Any = None) -> None:
         with self.registry.lock:
             if problem is not None:
+                entry.problem = problem
                 entry.events.append("job.error", problem.model_dump())
+            else:
+                entry.result = result
             self._status(entry, "FAILED" if problem is not None else "SUCCEEDED")
+
+
+class BuilderJobs(SubjectJobs):
+    """Validation jobs (kind "validate") of the drafts of one repository: adapter drafts (task
+    "validate") or feature spec drafts (task "validate_features"). The report is stored with
+    the draft (`save_validation`)."""
+
+    def __init__(self, registry: Registry, drafts: Any, home: str, limits: WorkerLimits,
+                 run: Callable[..., Any] = run_isolated, *, task: str = "validate",
+                 payload: Mapping[str, Any] | None = None):
+        super().__init__(registry, limits, run)
+        self.drafts, self.home, self.task = drafts, home, task
+        self.payload = dict(payload or {})
 
     def validate(self, draft_id: str) -> str:
         """Start validating a draft; the job id. DraftNotFound for an unknown draft, Conflict
         while another job of the draft runs."""
-        return self._start(draft_id, "validate", Conflict, self._work)
+        draft = self.drafts.get(draft_id)
+        return self._start(draft_id, "validate", Conflict, self._work, draft)
 
     def _work(self, entry: JobEntry, draft: Any) -> None:
-        payload = {"draft_dir": self.drafts.path(draft.id), "name": draft.name,
+        payload = {**self.payload, "draft_dir": self.drafts.path(draft.id), "name": draft.name,
                    "version": draft.version, "home": self.home}
         problem = None
         try:
             report = convert.validation_report(
-                self._run("validate", payload, self.limits, on_event=self._event(entry)))
+                self._run(self.task, payload, self.limits, on_event=self._event(entry)))
         except Exception as exc:            # noqa: BLE001 - the worker failed: a failed report
             problem = convert.problem(exc)
             report = m.ValidationReport(content_hash=draft.content_hash, ok=False,
@@ -463,43 +484,44 @@ class BuilderJobs:
             problem = problem or convert.problem(exc)
         self._finish(entry, problem)
 
-    def discover(self, draft_id: str, module: str, request: disc.DiscoveryRequest,
-                 testing: bool) -> str:
-        """Start a discovery run of a draft with the discovery module named `module` (the test
-        doubles too if `testing`); the job id. The request is checked (`check_request`) by the
-        caller. DraftNotFound for an unknown draft, JobActive while another job of the draft
-        runs."""
-        return self._start(draft_id, "discover", JobActive, self._discover, module, request,
-                           testing)
 
-    def _discover(self, entry: JobEntry, draft: Any, module: str,
-                  request: disc.DiscoveryRequest, testing: bool) -> None:
+class DatasetJobs(SubjectJobs):
+    """Jobs on a registered dataset (separation spec 6.4, 9.1): a discovery run (kind
+    "discover", result {run_id, reused}) and step discovery (kind "step_discovery", result
+    {learned_set}). Each holds the dataset's snapshot materialized (`materialized(dataset)`,
+    a context manager of its loaded Manifest) while its worker runs; `homes` are the stores
+    the worker uses."""
+
+    def __init__(self, registry: Registry, limits: WorkerLimits, homes: Mapping[str, Any],
+                 materialized: Callable[[Any], Any], run: Callable[..., Any] = run_isolated):
+        super().__init__(registry, limits, run)
+        self.homes, self.materialized = dict(homes), materialized
+
+    def discover(self, dataset: Any, module: str, request: discovery_runs.DiscoveryRequest,
+                 testing: bool) -> str:
+        """Start a discovery run on a registered dataset with the discovery module `module`
+        (the test doubles too if `testing`); the job id. The request is checked by the caller.
+        JobActive while another job of the dataset runs."""
+        return self._start(dataset.dto.id, "discover", JobActive, self._discover, dataset,
+                           module, request, testing)
+
+    def _discover(self, entry: JobEntry, dataset: Any, module: str,
+                  request: discovery_runs.DiscoveryRequest, testing: bool) -> None:
         """Run discovery in a worker whose wall limit is steps x (b + 1) x
-        max_seconds_per_call + 600 s (its CPU limit at least as much); with apply "auto",
-        apply the run's auto_selection then (stage "apply"). Over the wall limit:
+        max_seconds_per_call + 600 s (its CPU limit at least as much). Over the wall limit:
         DISCOVERY_BUDGET_EXCEEDED."""
-        event = self._event(entry)
-        calls = len(disc.steps_of(request.scheme)) * (request.scheme.strength.b + 1)
+        calls = len(discovery_runs.steps_of(request.scheme)) * (request.scheme.strength.b + 1)
         wall = calls * request.max_seconds_per_call + 600.0
         limits = dataclasses.replace(self.limits, wall_seconds=wall,
                                      cpu_seconds=max(self.limits.cpu_seconds, wall))
-        payload = {"draft_dir": self.drafts.path(draft.id), "home": self.home, "module": module,
-                   "testing": testing, "request": request}
-        problem = None
+        problem, result = None, None
         try:
-            info = self._run("discover", payload, limits, on_event=event)
-            if request.apply == "auto":
-                start = time.perf_counter()
-                stage = {"stage": "apply", "run_id": info.run_id}
-                try:
-                    disc.apply_run(self.drafts, draft.id, info.run_id, request.auto_selection,
-                                   request.name_prefix)
-                except Exception:
-                    event("stage.finished", {**stage, "status": "FAILED", "duration_ms": int(
-                        (time.perf_counter() - start) * 1000)})
-                    raise
-                event("stage.finished", {**stage, "status": "OK", "duration_ms": int(
-                    (time.perf_counter() - start) * 1000)})
+            with self.materialized(dataset) as loaded:
+                info = self._run("discover", {**self.homes, "manifest": loaded,
+                                              "module": module, "testing": testing,
+                                              "request": request},
+                                 limits, on_event=self._event(entry))
+            result = {"run_id": info.run_id, "reused": info.reused}
         except LimitExceeded as exc:
             problem = convert.problem(exc)
             if exc.kind == "WALL":
@@ -507,4 +529,22 @@ class BuilderJobs:
                     "code": "DISCOVERY_BUDGET_EXCEEDED", "title": "Discovery budget exceeded"})
         except Exception as exc:            # noqa: BLE001 - every failure becomes a job.error
             problem = convert.problem(exc)
-        self._finish(entry, problem)
+        self._finish(entry, problem, result)
+
+    def step_discovery(self, dataset: Any, spec: Any) -> str:
+        """Start step discovery (`data.stepdiscovery`) on a workflow_runs dataset; the job id
+        (result {learned_set}). JobActive while another job of the dataset runs."""
+        return self._start(dataset.dto.id, "step_discovery", JobActive, self._steps, dataset,
+                           spec)
+
+    def _steps(self, entry: JobEntry, dataset: Any, spec: Any) -> None:
+        problem, result = None, None
+        try:
+            with self.materialized(dataset) as loaded:
+                found = self._run("step_discovery", {**self.homes, "manifest": loaded,
+                                                     "spec": spec}, self.limits,
+                                  on_event=self._event(entry))
+            result = {"learned_set": found}
+        except Exception as exc:            # noqa: BLE001 - every failure becomes a job.error
+            problem = convert.problem(exc)
+        self._finish(entry, problem, result)

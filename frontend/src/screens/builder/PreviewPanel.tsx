@@ -11,7 +11,7 @@ import { DataTable } from '../../ui/DataTable';
 import { Facts } from '../../ui/Facts';
 import { Skeleton } from '../../ui/feedback';
 import { ProblemPanel } from '../../ui/ProblemPanel';
-import type { OnLocation } from './problems';
+import type { OnLocation } from '../problems';
 import { Warnings } from './ValidationPanel';
 
 export const PREVIEW_STALE = 'The draft changed since this preview.';

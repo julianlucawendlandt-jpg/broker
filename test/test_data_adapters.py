@@ -11,6 +11,7 @@ from core import nulls
 from data import assemble, featurekit, manifest
 from data.adapters import base, ribo
 from data.contracts import ReaderError, UnknownAdapter
+from data.features.presets import ribo as ribo_fs
 
 # --- Layer 2: adapters.base --------------------------------------------------------------------
 
@@ -39,7 +40,7 @@ def test_ab03_unknown_adapter_lists_the_known():
 def tiny(tmp_path):
     """(manifest, params, raw) of TinyRibo."""
     m = manifest.load(di.tiny_ribo(str(tmp_path)))
-    params = assemble.resolve_params(ribo.PARAM_DEFAULTS, m.params)
+    params = assemble.loader_params(ribo.ADAPTER, m)
     return m, params, ribo.read(m, params)
 
 
@@ -107,7 +108,7 @@ def test_rb05_cds_extension(tiny):
     assert [(r.id, r.length) for r in records] == [("t1", 15)]
     assert ("t2", "SEQ_TOO_SHORT") in [(d.unit_id, d.reason) for d in drops]
     assert ("t6", "SEQ_TOO_SHORT") in [(d.unit_id, d.reason) for d in drops]
-    fs = ribo.features(raw, records, params)
+    fs = ribo_fs.features(raw, records, {**params, **ribo_fs.PARAM_DEFAULTS})
     dist_aug = fs.covariates["dist_aug"]
     assert dist_aug.levels == 11
     assert (dist_aug.values[0][14], dist_aug.values[0][11]) == (0, 3)
@@ -123,13 +124,13 @@ def test_rb06_positional_and_nt1(built):
 
 
 def test_rb07_kmers():
-    k3, k5 = ribo.kmer(T1, 12, 3), ribo.kmer(T1, 12, 5)
+    k3, k5 = ribo_fs.kmer(T1, 12, 3), ribo_fs.kmer(T1, 12, 5)
     assert (k3[0], k3[1], k3[11]) == (-1, 37, 58)
     assert (k5[1], k5[2]) == (-1, 595)
 
 
 def test_rb08_sliding_window():
-    sw = ribo.sliding_window(T1, 12, 10)
+    sw = ribo_fs.sliding_window(T1, 12, 10)
     row = sw[0]
     assert sorted(row[row >= 0].tolist()) == [42, 45, 49, 52, 59, 62, 67, 68, 72, 76, 83]
     assert int((row == -1).sum()) == 10
@@ -152,11 +153,11 @@ def test_rb10_uorfs(built):
     for k, t in enumerate(("t1", "t2")):
         for name in ("nuaug", "in_uorf"):
             np.testing.assert_array_equal(_unit(ds, name, k), di.EXPECTED[t][name], err_msg=name)
-    _, _, geom = ribo.uorf(T1, 9, 12)
+    _, _, geom = ribo_fs.uorf(T1, 9, 12)
     expected = np.zeros((12, 2))
     expected[1:6, 0] = math.log(2)
     np.testing.assert_array_equal(geom, expected)
-    np.testing.assert_array_equal(ribo.uorf(di.TINY_SEQUENCES["t2"].upper().replace("U", "T"),
+    np.testing.assert_array_equal(ribo_fs.uorf(di.TINY_SEQUENCES["t2"].upper().replace("U", "T"),
                                             6, 9)[2], np.zeros((9, 2)))
     np.testing.assert_array_equal(_unit(ds, "uorf_geom", 0), expected)
     np.testing.assert_array_equal(_unit(ds, "uorf_geom", 1), np.zeros((9, 2)))
@@ -164,7 +165,7 @@ def test_rb10_uorfs(built):
 
 def test_rb11_structure_columns(tiny, built):
     _, _, raw = tiny
-    paired, dg = ribo.structure_columns(*raw.structure["t1"], 12)
+    paired, dg = ribo_fs.structure_columns(*raw.structure["t1"], 12)
     assert paired[0, 1] == pytest.approx(0.3, abs=1e-15)
     assert math.isnan(paired[10, 1])
     assert (dg[0, 1], dg[11, 1]) == (-12.0, -14.0)
@@ -190,7 +191,7 @@ def test_rb13_catalog(built):
     assert names == ["S1", "S3", "S5", "SW", "AUG", "UORF", "ST", "ST_paired", "ST_dG"]
     available = set(built.dataset.covariates) | set(built.dataset.hypotheses) | set(
         built.dataset.strata)
-    without = ribo.catalog({}, available - {"paired", "dG"})
+    without = ribo_fs.catalog({}, available - {"paired", "dG"})
     assert [h.name for h in without] == ["S1", "S3", "S5", "SW", "AUG", "UORF"]
 
 

@@ -1,0 +1,21 @@
+[
+  {
+    "run_id": "r_5ce7f9f4c620",
+    "dataset_id": "discovery_1",
+    "adapter": "disc_demo",
+    "module": {
+      "name": "test_fixed",
+      "version": "0.1.0"
+    },
+    "stop": "CAP",
+    "consumption": {
+      "fraction": 0.8,
+      "n_units": 1360,
+      "steps": 1,
+      "stop": "CAP"
+    },
+    "n_candidates": 3,
+    "n_strong": 3,
+    "created_at": "2026-01-01T00:00:12.000000Z"
+  }
+]

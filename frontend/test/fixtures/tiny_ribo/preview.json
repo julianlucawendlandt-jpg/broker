@@ -202,7 +202,10 @@
               -0.14569430909211453
             ]
           }
-        }
+        },
+        "evidence": "REPLICATES",
+        "null": "POSITIONS",
+        "multiplicity": "NONE"
       }
     }
   ],

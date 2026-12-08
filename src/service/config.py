@@ -25,7 +25,7 @@ def _default_database_url() -> str | None:
 POSITIVE = ("max_snapshot_mb", "max_file_mb", "staging_ttl_hours", "gc_interval_minutes",
             "pull_wall_seconds", "pull_max_mb", "http_timeout_seconds", "http_max_response_mb",
             "worker_cpu_seconds", "worker_memory_mb", "worker_wall_seconds",
-            "worker_max_result_mb", "discovery_max_mb")
+            "worker_max_result_mb")
 
 
 @dataclass(frozen=True)
@@ -52,11 +52,16 @@ class ServiceConfig:
     allow_insecure_http: bool = False     # pulls over http (development only)
     adapter_home: str | None = None       # stored adapters; None: $ADAPTER_HOME, else
                                           # DATA_ROOT/adapters
+    learned_home: str | None = None       # learned sets; None: $LEARNED_HOME, else
+                                          # DATA_ROOT/learned
+    discovery_home: str | None = None     # discovery runs; None: $DISCOVERY_HOME, else
+                                          # DATA_ROOT/discovery
+    featurespec_home: str | None = None   # stored feature specs; None: $FEATURESPEC_HOME,
+                                          # else DATA_ROOT/featurespecs
     worker_cpu_seconds: float = 600.0     # limits of a worker running stored-adapter work
     worker_memory_mb: float = 4096.0
     worker_wall_seconds: float = 900.0
     worker_max_result_mb: float = 2048.0
-    discovery_max_mb: float = 4096.0      # a draft's discovery data
     discovery_test_modules: bool = False  # offer the discovery test doubles (tests, demos)
 
     def __post_init__(self) -> None:
@@ -78,6 +83,21 @@ class ServiceConfig:
         return (self.adapter_home or os.environ.get("ADAPTER_HOME")
                 or os.path.join(os.path.abspath(self.data_root), "adapters"))
 
+    def resolved_learned_home(self) -> str:
+        """learned_home, else $LEARNED_HOME, else DATA_ROOT/learned."""
+        return (self.learned_home or os.environ.get("LEARNED_HOME")
+                or os.path.join(os.path.abspath(self.data_root), "learned"))
+
+    def resolved_discovery_home(self) -> str:
+        """discovery_home, else $DISCOVERY_HOME, else DATA_ROOT/discovery."""
+        return (self.discovery_home or os.environ.get("DISCOVERY_HOME")
+                or os.path.join(os.path.abspath(self.data_root), "discovery"))
+
+    def resolved_featurespec_home(self) -> str:
+        """featurespec_home, else $FEATURESPEC_HOME, else DATA_ROOT/featurespecs."""
+        return (self.featurespec_home or os.environ.get("FEATURESPEC_HOME")
+                or os.path.join(os.path.abspath(self.data_root), "featurespecs"))
+
     @property
     def max_snapshot_bytes(self) -> int:
         return int(self.max_snapshot_mb * MB)
@@ -93,7 +113,3 @@ class ServiceConfig:
     @property
     def http_max_response_bytes(self) -> int:
         return int(self.http_max_response_mb * MB)
-
-    @property
-    def discovery_max_bytes(self) -> int:
-        return int(self.discovery_max_mb * MB)

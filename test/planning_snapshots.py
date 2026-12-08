@@ -109,13 +109,12 @@ def run_tables_text() -> dict[str, str]:
     with every spec the adapter builds, run at small sample sizes."""
     import data_inputs
     from core import planner
-    from data import assemble, export, manifest, specs
-    from data.adapters import base
+    from data import assemble, export, manifest, materialize, specs
     with tempfile.TemporaryDirectory() as folder:
         m = manifest.load(data_inputs.tiny_ribo(folder))
         b = assemble.build(m)
     analysis = {**m.analysis, "n_perm": 9, "n_boot": 20, "n_sim": 5}
-    built = specs.build(b.dataset, b.catalog, base.for_manifest(m).analysis_defaults, analysis)
+    built = specs.build(b.dataset, b.catalog, materialize.build_defaults(b), analysis)
     rs = [(specs.spec_id(s), planner.run(b.dataset, s)) for s in built]
     tables = export.run_tables(rs, m.dataset_id, b.qc)
     return {name: export.tsv_text(name, rows) for name, rows in tables.items()}

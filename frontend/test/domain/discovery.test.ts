@@ -1,19 +1,18 @@
-// Feature discovery's domain units (discovery spec 10.4): DD-01 to DD-08, the owned entries of
-// the outline (YA-04) and the progress of a discovery job (JP-04), on the captured demo.
+// Feature discovery's domain units (discovery spec 10.4): DD-01 to DD-06 and DD-08, the owned
+// entries of a v1 outline (YA-04) and the progress of a discovery job (JP-04), on the captured
+// demo. DD-07 (the draft panel's status) went with discovery on drafts (DS-24).
 import { describe, expect, it } from 'vitest';
 
-import type { CandidateRow, DiscoveryState, DraftInfo, Selection } from '../../src/api/service';
+import type { CandidateRow, Selection } from '../../src/api/service';
 import { outline } from '../../src/domain/adapterYaml';
 import {
   allowedSchemes,
   candidateRecords,
   consumptionText,
-  discoveryStatus,
   initialValues,
   isOwned,
   paramsFormModel,
   paramsOf,
-  rerunRequest,
   scoreText,
   selectionValid,
   shownIn,
@@ -23,10 +22,11 @@ import {
 } from '../../src/domain/discovery';
 import { applyJobEvent, beforeDiscoveryEvents } from '../../src/domain/jobProgress';
 import { featureRecords, summaryFacts } from '../../src/domain/validation';
+import { builder } from '../tiny-builder';
 import { discovery } from '../tiny-discovery';
 import { copy } from '../tiny-ribo';
 
-const APPLIED = discovery.filesApplied['adapter.yaml'] ?? '';
+const APPLIED = discovery.legacyApplied;
 
 function row(key: string, status: CandidateRow['status']): CandidateRow {
   return {
@@ -204,10 +204,13 @@ describe('discovery', () => {
       reason: 'the selection holds no candidate',
     });
     const strong = discovery.runDetail.candidates;
-    expect(selectionValid(strong, { kind: 'all_strong' })).toEqual({
+    const made = selectionValid(strong, { kind: 'all_strong' });
+    expect(made).toEqual({
       ok: true,
-      keys: discovery.draftApplied.discovery?.applied_keys,
+      keys: strong.filter((c) => c.status === 'STRONG').map((c) => c.key),
     });
+    // The learned set made of all STRONG holds one feature per key.
+    expect(discovery.learnedSet.features).toHaveLength(made.ok ? made.keys.length : -1);
   });
 
   it('DD-06 weakSelected and the multiple-testing cost it states', () => {
@@ -218,30 +221,7 @@ describe('discovery', () => {
     expect(weakCostText(2)).toMatch(/^Adds 2 WEAK candidates:/);
   });
 
-  it('DD-07 discoveryStatus: each of the seven, in order', () => {
-    const status = (draft: Partial<DraftInfo>, state: DiscoveryState) =>
-      discoveryStatus({ ...discovery.draftData, ...draft }, state);
-    const empty: DiscoveryState = { data: null, applied: null, runs: [] };
-    const job = { job_id: 'job_1', kind: 'discover' as const };
-    expect(status({ discovery_data: null }, empty)).toBe('NONE');
-    expect(status({}, { ...empty, data: discovery.draftData.discovery_data })).toBe('READY');
-    expect(status({ active_job: job }, discovery.stateProposed)).toBe('RUNNING');
-    expect(status({ active_job: { ...job, kind: 'validate' } }, discovery.stateProposed)).toBe(
-      'PROPOSED',
-    );
-    expect(status({ discovery_data: null }, discovery.stateProposed)).toBe('NO_DATA');
-    expect(status({ discovery: discovery.draftApplied.discovery }, discovery.stateApplied)).toBe(
-      'APPLIED',
-    );
-    expect(status({ discovery: discovery.draftStale.discovery }, discovery.stateStale)).toBe(
-      'STALE',
-    );
-    const newestStale = copy(discovery.stateProposed);
-    newestStale.runs[0]!.stale = true;
-    expect(status({}, newestStale)).toBe('STALE');
-  });
-
-  it('DD-08 a run review: candidate rows, consumption, and the request that re-runs it', () => {
+  it('DD-08 a run review: candidate rows and consumption', () => {
     const detail = discovery.runDetail;
     expect(candidateRecords(detail.candidates)[0]).toEqual({
       key: 'kmer:ATGAT',
@@ -257,28 +237,6 @@ describe('discovery', () => {
     expect(consumptionText(detail.consumption)).toBe(
       'Used 80% of the discovery units (1360) in 1 step; it stopped because it reached the cap.',
     );
-    const request = rerunRequest(detail);
-    expect(request).toEqual({
-      module: 'test_fixed',
-      params: {},
-      scheme: {
-        type: 'adaptive',
-        seed: 7,
-        cap: 0.8,
-        schedule: [0.8],
-        strength: { b: 5, method: 'stability', subsample: 0.8, threshold: 0.8 },
-        saturation_tol: 0.05,
-        redundancy_rho: 0.9,
-      },
-      sequence_field: 'seq',
-    });
-    // A run recorded before EC-08 has no redundancy_rho: its request leaves it to the default.
-    const { redundancy_rho: _, ...older } = detail.scheme;
-    expect(rerunRequest({ ...detail, scheme: older }).scheme).not.toHaveProperty('redundancy_rho');
-    // A blind run records one step of every unit (cap 1): its request leaves both out.
-    const blind = { ...detail, scheme: { ...detail.scheme, type: 'blind', cap: 1, schedule: [1] } };
-    expect(rerunRequest(blind).scheme).not.toHaveProperty('cap');
-    expect(rerunRequest(blind).scheme).not.toHaveProperty('schedule');
   });
 
   it("a run's score is described by its module, while the service offers it", () => {
@@ -295,35 +253,26 @@ describe('discovery', () => {
   });
 });
 
-describe('discovered entries in adapter.yaml', () => {
+describe('discovered entries in a v1 adapter.yaml', () => {
   it('YA-04 outline lists the owned features and catalog entries with the lines they span', () => {
     const lines = APPLIED.split('\n');
     const first = (s: string) => lines.indexOf(s) + 1;
     const o = outline(APPLIED);
-    expect(o.owned.map((s) => s.name)).toEqual([
-      'disc_kmer_atgat',
-      'disc_kmer_ctgac',
-      'disc_kmer_gcgcg',
-      'DISC_KMER_ATGAT',
-      'DISC_KMER_CTGAC',
-      'DISC_KMER_GCGCG',
-    ]);
+    expect(o.owned.map((s) => s.name)).toEqual(['disc_kmer_atgat', 'DISC_KMER_ATGAT']);
     const atgat = o.owned[0]!;
     expect(atgat.line).toBe(first('  - name: disc_kmer_atgat'));
-    expect(atgat.end).toBe(first('  - name: disc_kmer_ctgac') - 1); // through `status: STRONG`
     expect(lines[atgat.end - 1]).toBe('      status: STRONG');
     // The hand-written entries are not owned; an outline without discovery has none.
-    expect(o.features.map((f) => f.name).slice(0, 2)).toEqual(['fraction', 'last3']);
-    expect(outline(discovery.filesApplied['adapter.yaml']!.split('\nfeatures:')[0]!).owned).toEqual(
-      [],
-    );
+    expect(o.features.map((f) => f.name)).toEqual(['fraction', 'disc_kmer_atgat']);
+    expect(outline(APPLIED.split('\nfeatures:')[0]!).owned).toEqual([]);
   });
 });
 
-describe('a validation report with applied discovery', () => {
+describe('a validation report of a v1 draft with applied discovery', () => {
   it('names the overlap of the fixture with the run and the units each learned feature drops', () => {
-    const summary = copy(discovery.reportApplied.dataset!);
+    const summary = copy(builder.reportPassed.dataset!);
     const run = discovery.runDetail.run_id;
+    summary.discovery_overlap = { run, n_overlap: 0, fraction: 0, independent: true };
     expect(summaryFacts(summary).at(-1)).toEqual({
       label: 'Discovery overlap',
       value: `no fixture unit was used by discovery run ${run}`,
@@ -332,10 +281,11 @@ describe('a validation report with applied discovery', () => {
     expect(summaryFacts(summary).at(-1)?.value).toBe(
       `4 fixture units were used by discovery run ${run}`,
     );
-    const learned = summary.features.find((f) => f.name === 'disc_kmer_atgat')!;
-    expect(featureRecords(summary).find((r) => r.name === 'disc_kmer_atgat')?.dropped).toBe('');
+    const learned = summary.features[0]!;
+    learned.dropped = {};
+    expect(featureRecords(summary).find((r) => r.name === learned.name)?.dropped).toBe('');
     learned.dropped = { SEQ_TOO_SHORT: 0, USED_FOR_DISCOVERY: 4 };
-    expect(featureRecords(summary).find((r) => r.name === 'disc_kmer_atgat')?.dropped).toBe(
+    expect(featureRecords(summary).find((r) => r.name === learned.name)?.dropped).toBe(
       'USED_FOR_DISCOVERY 4',
     );
   });

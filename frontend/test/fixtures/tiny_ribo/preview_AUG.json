@@ -106,7 +106,10 @@
               -0.5
             ]
           }
-        }
+        },
+        "evidence": "REPLICATES",
+        "null": "POSITIONS",
+        "multiplicity": "NONE"
       }
     }
   ],

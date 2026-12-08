@@ -16,8 +16,7 @@ from collections.abc import Sequence
 from core import planner
 from core.types import InvalidDataset, InvalidSpec
 
-from . import export, manifest, specs, store
-from .adapters import base
+from . import export, manifest, materialize, specs, store
 from .contracts import DataError, RunReport
 
 
@@ -29,8 +28,8 @@ def run(manifest_path: str, out_dir: str, cache_dir: str | None = None,
         raise DataError(f"output folder {out_dir} is not empty (pass overwrite to replace)")
     m = manifest.load(manifest_path)
     result, hit = store.cached_build(m, cache_dir)
-    adapter = base.for_manifest(m)
-    built = specs.build(result.dataset, result.catalog, adapter.analysis_defaults, m.analysis)
+    built = specs.build(result.dataset, result.catalog, materialize.build_defaults(result),
+                        m.analysis, dict(result.roles) or None)
     results = [planner.run(result.dataset, spec) for spec in built]
     tables = export.run_tables([(specs.spec_id(s), rs) for s, rs in zip(built, results,
                                                                        strict=True)],

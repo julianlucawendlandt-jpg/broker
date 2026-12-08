@@ -8,18 +8,20 @@ import type {
   AdapterInfo,
   AnalysisService,
   AnalysisSettings,
-  ApplyDiscovery,
   CreateDraft,
+  CreateLearnedSet,
   Dataset,
   DiscoveryModuleInfo,
   DiscoveryRequest,
-  DiscoveryState,
   DraftInfo,
   FeaturePreview,
+  FeatureSpecInfo,
   FileContent,
   Health,
+  Job,
   JobEvent,
   JobRef,
+  LearnedSetInfo,
   OnClosed,
   OnProgress,
   PlanRequestBody,
@@ -29,6 +31,7 @@ import type {
   Run,
   RunDetail,
   RunEvent,
+  RunSummary,
   Snapshot,
   SpecPreview,
   Subscription,
@@ -297,48 +300,38 @@ export class HttpAnalysisService implements AnalysisService {
     return unwrap<DiscoveryModuleInfo[]>(sdk.listDiscoveryModules({ client: this.client }));
   }
 
-  /** One multipart `files` part per file, named by its path relative to the data folder. */
-  async putDiscoveryData(id: string, files: UploadFile[], onProgress?: OnProgress) {
-    const url = `${this.base}/adapter-drafts/${enc(id)}/discovery-data`;
-    return (await sendMultipart('PUT', url, filesParts(files), onProgress)) as DraftInfo;
+  startDiscovery(request: DiscoveryRequest) {
+    return unwrap<JobRef>(sdk.startDiscovery({ client: this.client, body: request }));
   }
 
-  deleteDiscoveryData(id: string) {
-    return unwrap<DraftInfo>(
-      sdk.deleteDiscoveryData({ client: this.client, path: { draft_id: id } }),
+  getJob(jobId: string) {
+    return unwrap<Job>(sdk.getJob({ client: this.client, path: { job_id: jobId } }));
+  }
+
+  listDiscoveryRuns(datasetId: string) {
+    return unwrap<RunSummary[]>(
+      sdk.listDiscoveryRuns({ client: this.client, query: { dataset: datasetId } }),
     );
   }
 
-  startDiscovery(id: string, request: DiscoveryRequest) {
-    return unwrap<JobRef>(
-      sdk.discoverDraft({ client: this.client, path: { draft_id: id }, body: request }),
+  getDiscoveryRun(runId: string) {
+    return unwrap<RunDetail>(sdk.getDiscoveryRun({ client: this.client, path: { run_id: runId } }));
+  }
+
+  createLearnedSet(runId: string, body: CreateLearnedSet) {
+    return unwrap<LearnedSetInfo>(
+      sdk.createLearnedSet({ client: this.client, path: { run_id: runId }, body }),
     );
   }
 
-  getDiscovery(id: string) {
-    return unwrap<DiscoveryState>(
-      sdk.getDiscovery({ client: this.client, path: { draft_id: id } }),
-    );
-  }
-
-  getDiscoveryRun(id: string, runId: string) {
-    return unwrap<RunDetail>(
-      sdk.getDiscoveryRun({ client: this.client, path: { draft_id: id, run_id: runId } }),
-    );
-  }
-
-  applyDiscoveryRun(id: string, runId: string, body: ApplyDiscovery) {
-    return unwrap<DraftInfo>(
-      sdk.applyDiscoveryRun({
+  getFeatureSpec(name: string, version?: string | null) {
+    return unwrap<FeatureSpecInfo>(
+      sdk.getFeatureSpec({
         client: this.client,
-        path: { draft_id: id, run_id: runId },
-        body,
+        path: { name },
+        query: version == null ? undefined : { version },
       }),
     );
-  }
-
-  clearDiscovery(id: string) {
-    return unwrap<DraftInfo>(sdk.clearDiscovery({ client: this.client, path: { draft_id: id } }));
   }
 
   subscribeJobEvents(

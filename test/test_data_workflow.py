@@ -1,5 +1,6 @@
 """The workflow-runs adapter (data.adapters.workflow) and step discovery (data.stepdiscovery):
-run records, units and drops, the hypotheses, the patterns file, and a planted step fault found
+run records, units and drops, the hypotheses, step patterns as learned sets, and a planted
+step fault found
 end to end on synthetic n8n executions, made run records by the n8n connector's extraction
 (sources.n8n). No network."""
 from __future__ import annotations
@@ -12,24 +13,25 @@ import numpy as np
 import pytest
 
 from core import planner
-from data import assemble, manifest, specs, stepdiscovery
+from data import assemble, manifest, materialize, specs, stepdiscovery
 from data.adapters import workflow
-from data.contracts import ManifestError, ReaderError
+from data.contracts import IncompatibleFeatures, ManifestError, ReaderError
+from data.features.presets import workflow as workflow_fs
 from sources import n8n
 
 
-def write_runs(folder, records, patterns=None, params=""):
+def write_runs(folder, records, learned_sets=(), params="", annotation=""):
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "runs.jsonl"), "w", encoding="utf-8") as fh:
         fh.write("".join(json.dumps(r) + "\n" for r in records))
-    annotation = ""
-    if patterns is not None:
-        with open(os.path.join(folder, "patterns.json"), "w", encoding="utf-8") as fh:
-            json.dump(patterns, fh)
-        annotation = '[annotation]\npatterns = "patterns.json"\n'
+    features = ""
+    if learned_sets:
+        features = "[features]\nlearned_sets = [" + ", ".join(
+            f'"{i}"' for i in learned_sets) + "]\n"
     path = os.path.join(folder, "manifest.toml")
     with open(path, "w", encoding="utf-8") as fh:
-        fh.write(f'[dataset]\nid = "wf"\nadapter = "workflow_runs"\n{params}\n{annotation}\n'
+        fh.write(f'[dataset]\nid = "wf"\nadapter = "workflow_runs"\n{params}\n{features}\n'
+                 f'{annotation}\n'
                  '[[replicates]]\nid = "runs"\nkind = "INDEPENDENT"\n'
                  'files = [{ path = "runs.jsonl" }]\n')
     return path
@@ -113,14 +115,14 @@ def test_versions_select_runs(tmp_path):
 ])
 def test_attribute_kinds(values, expect):
     ids = [f"u{k}" for k in range(len(values))]
-    found, why = workflow.attribute_features("a", values, ids, 12)
+    found, why = workflow_fs.attribute_features("a", values, ids, 12)
     assert why is None and [(n, f.kind) for n, f in found.items()] == [expect]
 
 
 @pytest.mark.parametrize("values, why", [
     ([1, None], "missing"), (["x", "x"], "constant"), ([str(k) for k in range(20)], "values")])
 def test_attributes_left_out(values, why):
-    found, reason = workflow.attribute_features("a", values, [str(k) for k in values], 12)
+    found, reason = workflow_fs.attribute_features("a", values, [str(k) for k in values], 12)
     assert found == {} and why in reason
 
 
@@ -128,29 +130,42 @@ def test_catalog_needs_the_names():
     class Everything:
         def __contains__(self, name):
             return True
-    assert workflow.catalog({}, Everything()) == []
-    assert [h.name for h in workflow.catalog({}, {"outcome", "version", "case.a"})] == [
+    assert workflow_fs.catalog({}, Everything()) == []
+    assert [h.name for h in workflow_fs.catalog({}, {"outcome", "version", "case.a"})] == [
         "case.a", "version"]
 
 
 def test_patterns_of_other_runs_are_refused(tmp_path):
     records = workflow.fixture_runs()
-    doc = workflow.fixture_patterns({r["run"]: workflow.parse_run(json.dumps(r), "f", 1)
-                                     for r in records})
+    found = workflow.fixture_learned_set({r["run"]: workflow.parse_run(json.dumps(r), "f", 1)
+                                          for r in records})
     renamed = [{**r, "steps": [{**s, "step": "Calc" if s["step"] == "Tool" else s["step"]}
                                for s in r["steps"]]} for r in records]
-    path = write_runs(str(tmp_path), renamed, patterns=doc)
-    with pytest.raises(ManifestError, match="encoded differently"):
+    path = write_runs(str(tmp_path), renamed, learned_sets=[found.id])
+    with pytest.raises(IncompatibleFeatures, match="encoded differently"):
         build(path)
-    path = write_runs(str(tmp_path / "v"), records, patterns=doc,
+    path = write_runs(str(tmp_path / "v"), records, learned_sets=[found.id],
                       params='[params]\nversions = ["v1"]\n')
-    with pytest.raises(ManifestError, match="versions"):
+    with pytest.raises(IncompatibleFeatures, match="versions"):
         build(path)
+
+
+def test_the_patterns_annotation_is_refused(tmp_path):
+    path = write_runs(str(tmp_path), workflow.fixture_runs(n_cases=4),
+                      annotation='[annotation]\npatterns = "runs.jsonl"\n')
+    with pytest.raises(ManifestError, match="import-patterns"):
+        build(path)
+
+
+def test_step_discovery_consumes_cases_and_the_build_drops_them(fixture_build):
+    (only,) = fixture_build.exclusions.values()
+    dropped = [d for d in fixture_build.qc.drops if d.reason == "USED_FOR_DISCOVERY"]
+    assert only["dropped"] == len(dropped) > 0 and only["masked"] == 0
 
 
 def test_the_defaults_make_valid_specs(fixture_build):
     built = specs.build(fixture_build.dataset, fixture_build.catalog,
-                        workflow.ANALYSIS_DEFAULTS, {})
+                        materialize.build_defaults(fixture_build), {})
     s = built[0]
     assert (s.evidence, s.null, s.multiplicity) == ("GROUPS", "UNITS", "HOLM")
 
@@ -222,16 +237,17 @@ def agent_folder(tmp_path_factory):
     folder = str(tmp_path_factory.mktemp("agent"))
     with open(os.path.join(folder, "runs.jsonl"), "wb") as fh:
         fh.write(n8n.runs_bytes(records, cfg))
-    loaded = workflow.load_runs([(os.path.join(folder, "runs.jsonl"), "runs.jsonl")])
-    doc = stepdiscovery.discover(loaded, stepdiscovery.StepDiscoverySpec(max_patterns=8))
-    stepdiscovery.write(os.path.join(folder, "patterns.json"), doc)
     path = os.path.join(folder, "manifest.toml")
+    head = '[dataset]\nid = "agent"\nadapter = "workflow_runs"\n\n'
+    tail = ('[[replicates]]\nid = "runs"\nkind = "INDEPENDENT"\n'
+            'files = [{ path = "runs.jsonl" }]\n')
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write('[dataset]\nid = "agent"\nadapter = "workflow_runs"\n\n'
-                 '[annotation]\npatterns = "patterns.json"\n\n'
-                 '[[replicates]]\nid = "runs"\nkind = "INDEPENDENT"\n'
-                 'files = [{ path = "runs.jsonl" }]\n')
-    return path, [n8n.run_record(r, cfg) for r in records], doc
+        fh.write(head + tail)
+    found = stepdiscovery.discover(assemble.load(manifest.load(path)),
+                                   stepdiscovery.StepDiscoverySpec(max_patterns=8))
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(head + f'[features]\nlearned_sets = ["{found.id}"]\n\n' + tail)
+    return path, [n8n.run_record(r, cfg) for r in records], found.data
 
 
 def test_n8n_records_become_runs(agent_folder):
@@ -246,20 +262,21 @@ def test_n8n_records_become_runs(agent_folder):
 
 def test_discovery_finds_the_truncated_amount(agent_folder):
     _, _, doc = agent_folder
-    names = [p["name"] for p in doc["patterns"]]
+    names = [p["name"] for p in doc["features"]]
     assert any(TRUNCATED.search(n) for n in names), names
-    assert doc["discovery_cases"] and doc["versions"] == []
+    assert doc["consumption"]["n"] > 0 and doc["scorer"]["versions"] == []
+    assert (doc["exclusion"], doc["consumption"]["key"]) == ("DROP", "meta:case")
 
 
 @pytest.mark.slow
 def test_the_fault_is_recoverable_and_the_control_is_not(agent_folder):
     path, _, doc = agent_folder
     b = build(path)
-    fault = next(p["name"] for p in doc["patterns"] if TRUNCATED.search(p["name"]))
+    fault = next(p["name"] for p in doc["features"] if TRUNCATED.search(p["name"]))
     hard = "case.doc_type"                      # scan = the hard cases: a property of the case
     control = "step.step: [lookup]"             # follows the hard cases, no effect of its own
-    assert control in {p["name"] for p in doc["patterns"]}
-    built = specs.build(b.dataset, b.catalog, workflow.ANALYSIS_DEFAULTS,
+    assert control in {p["name"] for p in doc["features"]}
+    built = specs.build(b.dataset, b.catalog, materialize.build_defaults(b),
                         {"hypotheses": [fault, hard, control], "n_perm": 99, "n_boot": 100,
                          "n_sim": 20})
     verdicts = {}

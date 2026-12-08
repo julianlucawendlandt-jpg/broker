@@ -133,7 +133,7 @@ def test_ma03_fingerprint(tmp_path):
 
 def _tiny_units(tmp_path):
     m = manifest.load(di.tiny_ribo(str(tmp_path)))
-    params = assemble.resolve_params(ribo.PARAM_DEFAULTS, m.params)
+    params = assemble.loader_params(ribo.ADAPTER, m)
     records, drops = ribo.units(ribo.read(m, params), params)
     longs = {}
     for rep, _, lc in ribo.count_tables(m):

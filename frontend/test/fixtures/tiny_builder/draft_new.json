@@ -8,10 +8,10 @@
   "files": [
     {
       "path": "adapter.yaml",
-      "size": 789
+      "size": 694
     }
   ],
-  "content_hash": "7d71e2aed8692ef5518a66616316d8b2214ca446b33928c9b9effd262397403f",
+  "content_hash": "4cb0dc9e941d74f05cd92d0a561d4df883a1025558c7040d9ea77dabb46eadb6",
   "last_validation": null,
   "problems": [
     {
@@ -27,6 +27,5 @@
     }
   ],
   "active_job": null,
-  "discovery_data": null,
   "discovery": null
 }

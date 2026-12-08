@@ -1,5 +1,7 @@
 {
-  "run_id": "r_0b4efcbf1ba5",
+  "run_id": "r_5ce7f9f4c620",
+  "dataset_id": "discovery_1",
+  "adapter": "disc_demo",
   "module": {
     "name": "test_fixed",
     "version": "0.1.0"
@@ -23,9 +25,10 @@
   },
   "sequence_field": "seq",
   "data": {
+    "dataset_id": "discovery_1",
+    "manifest_fingerprint": "8e17ef5f55abcdc801f2c4fb4531d0e5",
     "n_replicates": 2,
-    "n_units": 1700,
-    "sha256": "aced8fcc3abc95d64150f3c6e830a47e483691b67893a4e3997346bfc6233483"
+    "n_units": 1700
   },
   "consumption": {
     "fraction": 0.8,
@@ -87,7 +90,5 @@
     }
   ],
   "diagnostics": {},
-  "outcome_blind": false,
-  "applied": false,
-  "stale": false
+  "outcome_blind": false
 }

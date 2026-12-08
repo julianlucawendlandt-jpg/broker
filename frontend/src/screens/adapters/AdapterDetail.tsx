@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
-import type { AdapterInfo } from '../../api/service';
+import type { AdapterInfo, HypothesisInfo } from '../../api/service';
 import { compareVersions } from '../../domain/semver';
 import { formatValue } from '../../domain/settings';
 import {
@@ -11,6 +11,7 @@ import {
   useAdapterVersions,
   useDeleteAdapter,
 } from '../../state/builder-hooks';
+import { useFeatureSpec } from '../../state/discovery-hooks';
 import { KindChip } from '../../ui/chips';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { Skeleton } from '../../ui/feedback';
@@ -120,31 +121,60 @@ function Typed({
   );
 }
 
+/**
+ * The catalog of the adapter's default features (DS-24: a feature spec holds the features and
+ * catalog; the adapter only names its default).
+ */
 function Catalog({ adapter }: { adapter: AdapterInfo }) {
+  const ref = adapter.default_features ?? null;
+  const spec = useFeatureSpec(ref?.name ?? null, ref?.version ?? null);
+  let body;
+  if (ref === null) body = <p className="muted">{NO_DEFAULT_FEATURES}</p>;
+  else if (spec.isPending) body = <Skeleton height="1.5rem" lines={2} />;
+  else if (spec.isError) body = <ProblemPanel error={spec.error} />;
+  else body = <CatalogTable catalog={spec.data.catalog} />;
   return (
     <section className="section">
       <h2 style={{ marginTop: 0 }}>Catalog</h2>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Components</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            {adapter.catalog.map((h) => (
-              <tr key={h.name}>
-                <td>{h.name}</td>
-                <td>{h.components.join(', ')}</td>
-                <td style={{ whiteSpace: 'normal' }}>{h.description}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {ref === null ? null : (
+        <p className="muted">
+          From the default features{' '}
+          <code>
+            {ref.name} {spec.data?.version ?? ref.version ?? ''}
+          </code>
+          .
+        </p>
+      )}
+      {body}
     </section>
+  );
+}
+
+export const NO_DEFAULT_FEATURES =
+  'This adapter names no default features: a dataset of it names its feature spec.';
+
+function CatalogTable({ catalog }: { catalog: readonly HypothesisInfo[] }) {
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Components</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {catalog.map((h) => (
+            <tr key={h.name}>
+              <td>{h.name}</td>
+              <td>{h.components.join(', ')}</td>
+              <td style={{ whiteSpace: 'normal' }}>{h.description}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

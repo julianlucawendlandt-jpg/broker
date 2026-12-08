@@ -72,6 +72,21 @@ class UnknownAdapter(DataError):
         return type(self), (self.name, self.known)
 
 
+class UnknownFeatureSpec(DataError):
+    def __init__(self, name: str, known: Sequence[str]):
+        self.name, self.known = name, tuple(known)
+        super().__init__(f"unknown feature spec {name!r}; known feature specs: "
+                         f"{', '.join(self.known) or 'none'}")
+
+    def __reduce__(self) -> tuple:
+        return type(self), (self.name, self.known)
+
+
+class IncompatibleFeatures(_Problems):
+    """A feature spec or learned set does not fit the loaded dataset's adapter (separation
+    spec I-8); `.problems` says why."""
+
+
 # --- Types -------------------------------------------------------------------------------------
 
 def _set(obj: Any, name: str, value: Any) -> None:
@@ -112,9 +127,10 @@ class Manifest(Record):
     fingerprint: str
     adapter_version: str | None = None    # the version the build uses (stored: pinned or latest)
     adapter_pinned: bool = False          # [dataset] adapter_version was written
+    features: Mapping = field(default_factory=dict)     # the [features] table
 
     def __post_init__(self) -> None:
-        for name in ("params", "annotation", "analysis", "digests"):
+        for name in ("params", "annotation", "analysis", "digests", "features"):
             _set(self, name, FrozenMap(dict(getattr(self, name))))
         _set(self, "replicates", tuple(self.replicates))
 
@@ -182,10 +198,14 @@ class FeatureSet(Record):
     covariates: Mapping           # name -> core Feature
     hypotheses: Mapping           # name -> core Feature
     strata: Mapping               # name -> one integer array per unit
+    # feature -> allowed roles, a subset of {"covariate", "hypothesis"}; a feature left out
+    # gets the default of separation spec 7.3 (covariate; both for a hypothesis feature)
+    roles: Mapping = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         _set(self, "covariates", FrozenMap(dict(self.covariates)))
         _set(self, "hypotheses", FrozenMap(dict(self.hypotheses)))
+        _set(self, "roles", FrozenMap({k: frozenset(v) for k, v in dict(self.roles).items()}))
         _set(self, "strata", FrozenMap({k: tuple(readonly(np.asarray(a)) for a in v)
                                         for k, v in dict(self.strata).items()}))
 
@@ -230,10 +250,51 @@ class BuildResult(Record):
     qc: QCReport
     catalog: tuple                # HypothesisDef
     adapter: tuple                # (name, version)
+    features: tuple = ()          # (feature spec name, version)
+    roles: Mapping = field(default_factory=dict)    # feature -> frozenset of allowed roles
+    exclusions: Mapping = field(default_factory=dict)   # learned set id -> {masked, dropped}
 
     def __post_init__(self) -> None:
         _set(self, "catalog", tuple(self.catalog))
         _set(self, "adapter", tuple(self.adapter))
+        _set(self, "features", tuple(self.features))
+        _set(self, "roles", FrozenMap({k: frozenset(v) for k, v in dict(self.roles).items()}))
+        _set(self, "exclusions", FrozenMap({k: FrozenMap(dict(v))
+                                            for k, v in dict(self.exclusions).items()}))
+
+
+@dataclass(frozen=True)
+class LoadedDataset:
+    """What an adapter gives on one manifest, before any feature exists (separation spec 2.1):
+    the read, units and count_tables stages, units without reads dropped."""
+    manifest: Manifest
+    adapter: Any                    # the Adapter instance
+    params: Mapping[str, Any]       # resolved loader params
+    raw: Any                        # adapter.read(...)
+    records: tuple                  # UnitRecord, kept units, sorted by id
+    drops: tuple                    # Drop
+    n_annotated: int
+    channels: tuple
+    arrays: Mapping                 # (replicate, channel) -> {unit id: counts}
+    accounts: Mapping               # (replicate, channel) -> ReadAccount
+
+
+@dataclass(frozen=True, eq=False)
+class FeatureSelection(Record):
+    """Which feature spec (and version), its params and which learned sets a build uses."""
+    spec: str | None = None         # feature spec name; None: the adapter's default
+    version: str | None = None      # None: built-in, or the latest published
+    params: Mapping = field(default_factory=dict)
+    learned_sets: tuple = ()        # learned set ids, in order
+
+    def __post_init__(self) -> None:
+        _set(self, "params", FrozenMap(dict(self.params)))
+        _set(self, "learned_sets", tuple(self.learned_sets))
+
+    @property
+    def is_default(self) -> bool:
+        return (self.spec is None and self.version is None and not self.params
+                and not self.learned_sets)
 
 
 @dataclass(frozen=True, eq=False)

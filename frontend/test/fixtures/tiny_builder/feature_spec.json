@@ -1,0 +1,102 @@
+{
+  "name": "mpra_polysome_stored.embedded",
+  "version": "1.0.0",
+  "kind": "embedded",
+  "description": null,
+  "published_at": null,
+  "adapter": "mpra_polysome_stored",
+  "unit_contract": "stored:5d37abf62d1377f1242a580805d13198fdb8c204280d1baa8710cd505685ee7c",
+  "definition_hash": "59445d6191e64ac828ebba726a6e03a7dbc928723df24bff5378335d16512f29",
+  "default": true,
+  "param_defaults": {},
+  "analysis_defaults": {
+    "baseline_covariates": [
+      "fraction"
+    ],
+    "strata": null,
+    "prior_sd": 1
+  },
+  "catalog": [
+    {
+      "name": "UAUG",
+      "components": [
+        "uaug"
+      ],
+      "stratum": null,
+      "extra_baseline": [],
+      "description": "an upstream ATG anywhere in the leader"
+    },
+    {
+      "name": "UORF",
+      "components": [
+        "uorf"
+      ],
+      "stratum": null,
+      "extra_baseline": [],
+      "description": "an upstream ORF: an ATG with an in-frame stop inside the leader"
+    },
+    {
+      "name": "UAUG_OOF",
+      "components": [
+        "uaug_oof"
+      ],
+      "stratum": null,
+      "extra_baseline": [],
+      "description": "an ATG without a stop in the leader, out of frame with the CDS"
+    },
+    {
+      "name": "UAUG_IF",
+      "components": [
+        "uaug_if"
+      ],
+      "stratum": null,
+      "extra_baseline": [],
+      "description": "an ATG without a stop in the leader, in frame with the CDS"
+    },
+    {
+      "name": "KOZAK",
+      "components": [
+        "kozak"
+      ],
+      "stratum": null,
+      "extra_baseline": [],
+      "description": "the bases at -5 .. -1 before the CDS start"
+    },
+    {
+      "name": "NT",
+      "components": [
+        "nt"
+      ],
+      "stratum": null,
+      "extra_baseline": [],
+      "description": "the bases of the last nt_window positions of the leader"
+    },
+    {
+      "name": "GC",
+      "components": [
+        "gc"
+      ],
+      "stratum": null,
+      "extra_baseline": [],
+      "description": "the GC content of the leader"
+    },
+    {
+      "name": "STRUCTURE",
+      "components": [
+        "mfe"
+      ],
+      "stratum": null,
+      "extra_baseline": [],
+      "description": "the minimum free energy of the folded leader"
+    },
+    {
+      "name": "SHUFFLED",
+      "components": [
+        "shuffled"
+      ],
+      "stratum": null,
+      "extra_baseline": [],
+      "description": "negative control: the UAUG labels permuted among the leaders"
+    }
+  ]
+}

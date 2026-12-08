@@ -1,0 +1,73 @@
+{
+  "id": "ls_1f217b27d69f5ab8",
+  "adapter": "disc_demo",
+  "unit_contract": "stored:abfb7db548e906eb023c6ab1868d574332941dfee57783347faba4ec31c2849a",
+  "scorer": "sequence",
+  "exclusion": "MASK",
+  "consumption_key": "unit",
+  "n_consumed": 1360,
+  "outcome_blind": false,
+  "source": {
+    "dataset_id": "discovery_1",
+    "manifest_fingerprint": "8e17ef5f55abcdc801f2c4fb4531d0e5"
+  },
+  "discovery": {
+    "module": {
+      "name": "test_fixed",
+      "version": "0.1.0"
+    },
+    "outcome_blind": false,
+    "params": {},
+    "run_id": "r_5ce7f9f4c620",
+    "scheme": {
+      "cap": 0.8,
+      "redundancy_rho": 0.9,
+      "saturation_tol": 0.05,
+      "schedule": [
+        0.8
+      ],
+      "seed": 7,
+      "strength": {
+        "b": 5,
+        "method": "stability",
+        "subsample": 0.8,
+        "threshold": 0.8
+      },
+      "type": "adaptive"
+    },
+    "selection": {
+      "include_weak": false,
+      "keys": [
+        "kmer:ATGAT",
+        "kmer:CTGAC",
+        "kmer:GCGCG"
+      ]
+    }
+  },
+  "features": [
+    {
+      "name": "disc_kmer_atgat",
+      "label": "k-mer ATGAT",
+      "status": "STRONG",
+      "score": null,
+      "support": null,
+      "strand": null
+    },
+    {
+      "name": "disc_kmer_ctgac",
+      "label": "k-mer CTGAC",
+      "status": "STRONG",
+      "score": null,
+      "support": null,
+      "strand": null
+    },
+    {
+      "name": "disc_kmer_gcgcg",
+      "label": "k-mer GCGCG",
+      "status": "STRONG",
+      "score": null,
+      "support": null,
+      "strand": null
+    }
+  ]
+}

@@ -11,9 +11,8 @@ import data
 import data_inputs as di
 import service
 from core.types import AnalysisSpec
-from data import assemble, manifest, specs
+from data import assemble, manifest, materialize, specs
 from data.adapters import base as adapters
-from data.adapters import ribo
 from service import app as service_app
 from service import models as m
 from service.__main__ import parse_args
@@ -236,7 +235,7 @@ def test_pv01_default_preview(api, tiny):
     assert preview["n_tasks"] == 18
     m_ = manifest.load(tiny)
     b = assemble.build(m_)
-    (spec,) = specs.build(b.dataset, b.catalog, ribo.ANALYSIS_DEFAULTS, m_.analysis)
+    (spec,) = specs.build(b.dataset, b.catalog, materialize.build_defaults(b), m_.analysis)
     assert s["spec_id"] == specs.spec_id(spec)
     assert s["spec"]["n_perm"] == 3 and s["spec"]["bundles"] == s["bundles"]
 

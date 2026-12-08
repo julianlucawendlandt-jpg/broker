@@ -29,14 +29,17 @@ import core
 import data
 from core import planner, prospective
 from core.types import AnalysisSpec, InvalidDataset, InvalidPlan, InvalidSpec
-from data import export, plans, specs
+from data import discovery_runs, export, learned, materialize, plans, specs, stepdiscovery
 from data.adapters import base
-from data.adapters.build import discover, publish
+from data.adapters.build import publish
 from data.adapters.build.drafts import Draft
 from data.adapters.utils.discovery import DiscoveryError
 from data.adapters.utils.spec import MAX_SPEC_BYTES
 from data.contracts import DataError
 from data.discovery import registry as discovery_modules
+from data.features import base as feature_specs
+from data.features import build as feature_build
+from data.features import load as feature_load
 from sources.errors import SourceError
 from storage.errors import RelpathError, StorageError, TooLarge
 from storage.paths import MANIFEST, check_relpaths
@@ -44,9 +47,18 @@ from storage.paths import MANIFEST, check_relpaths
 from . import __version__, convert, runner
 from . import models as m
 from .config import ServiceConfig
-from .errors import (ApiError, Conflict, JobActive, NotFound, ProblemError, RequestInvalid,
-                     RunNotFinished, UploadInvalid, UploadTooLarge)
-from .jobs import InlineExecutor, JobManager, ProcessExecutor, WorkerLimits, run_isolated
+from .errors import (
+    ApiError,
+    Conflict,
+    JobActive,
+    NotFound,
+    ProblemError,
+    RequestInvalid,
+    RunNotFinished,
+    UploadInvalid,
+    UploadTooLarge,
+)
+from .jobs import InlineExecutor, JobManager, ProcessExecutor, WorkerLimits, homes, run_isolated
 from .registry import DatasetEntry, EventLog, Registry, RunEntry, now
 from .runtime import Runtime
 
@@ -255,16 +267,21 @@ def _router(registry: Registry, jobs: JobManager, runtime: Runtime) -> APIRouter
 
     # --- Helpers -------------------------------------------------------------------------------
 
-    def build_specs(entry: DatasetEntry,
-                    settings: m.AnalysisSettings) -> tuple[dict[str, Any], list[AnalysisSpec]]:
-        """(effective settings, specs), each spec checked against the dataset by the planner."""
+    def build_specs(entry: DatasetEntry, settings: m.AnalysisSettings,
+                    build: Any = None) -> tuple[dict[str, Any], list[AnalysisSpec]]:
+        """(effective settings, specs) on `build` (the dataset's own if None), each spec
+        checked against the dataset by the planner."""
+        build = build or entry.build
         analysis = convert.effective_settings(entry.manifest, settings)
-        adapter = base.for_manifest(entry.manifest)
-        built = specs.build(entry.build.dataset, entry.build.catalog, adapter.analysis_defaults,
-                            analysis)
+        built = specs.build(build.dataset, build.catalog, materialize.build_defaults(build),
+                            analysis, dict(build.roles) or None)
         for spec in built:
-            planner.check_preconditions(entry.build.dataset, spec)
+            planner.check_preconditions(build.dataset, spec)
         return analysis, built
+
+    def build_of(entry: DatasetEntry, features: m.FeatureSelection | None) -> tuple[Any, Any]:
+        """(BuildResult, hit) of the dataset with the requested features."""
+        return runtime.snapshots.build_for(entry, convert.feature_selection(features))
 
     def succeeded(run_id: str) -> RunEntry:
         with registry.lock:
@@ -339,29 +356,142 @@ def _router(registry: Registry, jobs: JobManager, runtime: Runtime) -> APIRouter
                    responses=_errors(404, 409, 422))
     def delete_dataset(dataset_id: str) -> Response:
         """Remove the registration and its runs; the snapshot stays (DELETE /snapshots/{id})."""
-        registry.remove_dataset(dataset_id)
+        with registry.lock:
+            busy = registry.active_job(dataset_id)
+            if busy is not None:
+                raise JobActive(f"dataset {dataset_id!r} has a running job {busy.id!r}")
+            registry.remove_dataset(dataset_id)
         return Response(status_code=204)
 
     @router.post("/datasets/{dataset_id}/preview", response_model=m.SpecPreview,
                  responses=_errors(404, 422))
-    def preview_specs(dataset_id: str, settings: m.AnalysisSettings) -> m.SpecPreview:
-        _, built = build_specs(registry.get_dataset(dataset_id), settings)
+    def preview_specs(dataset_id: str, body: m.PreviewSpecs) -> m.SpecPreview:
+        """The specs a run with these settings (and features) would make."""
+        entry = registry.get_dataset(dataset_id)
+        settings = m.AnalysisSettings(**body.model_dump(exclude_unset=True,
+                                                        exclude={"features"}))
+        build, _ = build_of(entry, body.features)
+        _, built = build_specs(entry, settings, build)
         infos = [convert.spec_info(s) for s in built]
         return m.SpecPreview(specs=infos, n_tasks=sum(i.n_tasks for i in infos))
+
+    # --- Feature specs and learned sets (separation spec 8) --------------------------------------
+
+    def is_default(spec: Any) -> bool:
+        try:
+            return feature_specs.default_for(base.get(spec.adapter)).name == spec.name
+        except DataError:
+            return False
+
+    def spec_infos() -> list[m.FeatureSpecInfo]:
+        found: dict[tuple[str, str], Any] = {}
+        for name in feature_specs.known():
+            spec = feature_specs.get(name)
+            found[(spec.name, str(spec.version))] = spec
+        for adapter_name in base.known():
+            if adapter_name in base.builtins():
+                adapter = base.get(adapter_name)
+            else:
+                adapter = base.get(adapter_name, base.repository().latest(adapter_name).version)
+            embedded = feature_specs.embedded_of(adapter)
+            if embedded is not None:
+                found[(embedded.name, str(embedded.version))] = embedded
+        return [convert.feature_spec_info(s, is_default(s), published_at(s))
+                for _, s in sorted(found.items())]
+
+    def published_at(spec: Any) -> str | None:
+        if feature_specs.kind(spec) != "stored":
+            return None
+        return feature_load.repository().ref(spec.name, str(spec.version)).published_at
+
+    @router.get("/feature-specs", response_model=list[m.FeatureSpecInfo], responses=_errors(422))
+    def list_feature_specs(adapter: str | None = None) -> list[m.FeatureSpecInfo]:
+        """Every feature spec (the built-in presets, the embedded spec of each v1 stored
+        adapter, the stored ones at their latest version), of `adapter` if given."""
+        return [i for i in spec_infos() if adapter is None or i.adapter == adapter]
+
+    @router.get("/feature-specs/{name}", response_model=m.FeatureSpecInfo,
+                responses=_errors(404, 422))
+    def get_feature_spec(name: str, version: str | None = None) -> m.FeatureSpecInfo:
+        spec = feature_specs.get(name, version)
+        return convert.feature_spec_info(spec, is_default(spec), published_at(spec))
+
+    @router.get("/learned-sets", response_model=list[m.LearnedSetInfo], responses=_errors(422))
+    def list_learned_sets(adapter: str | None = None) -> list[m.LearnedSetInfo]:
+        return [convert.learned_set_info(ls) for ls in learned.list_sets(adapter)]
+
+    @router.get("/learned-sets/{set_id}", response_model=m.LearnedSetInfo,
+                responses=_errors(404, 422))
+    def get_learned_set(set_id: str) -> m.LearnedSetInfo:
+        try:
+            return convert.learned_set_info(learned.load(set_id))
+        except learned.LearnedSetNotFound:
+            raise NotFound(f"no learned set {set_id!r}") from None
+
+    # --- Exploration (separation spec 7.1, 7.5; outcome-blind) ------------------------------
+
+    @router.get("/datasets/{dataset_id}/profile", response_model=m.DatasetProfile,
+                responses=_errors(404, 422))
+    def get_profile(dataset_id: str) -> m.DatasetProfile:
+        """Units, groups, replicates, the load QC and every unit field: no per-position counts,
+        no outcome, no feature (I-2)."""
+        entry = registry.get_dataset(dataset_id)
+        return convert.dataset_profile(entry.exploration[1], entry.manifest.dataset_id)
+
+    @router.get("/datasets/{dataset_id}/units", response_model=m.UnitPage,
+                responses=_errors(404, 422))
+    def get_units(dataset_id: str, offset: Annotated[int, Query(ge=0)] = 0,
+                  limit: Annotated[int, Query(ge=1, le=1000)] = 100,
+                  columns: Annotated[list[str] | None, Query()] = None) -> m.UnitPage:
+        """A page of the unit table (id, group, length, anchor, the unit fields)."""
+        entry = registry.get_dataset(dataset_id)
+        try:
+            return convert.unit_page(entry.exploration[0], offset, limit, columns)
+        except KeyError as exc:
+            raise RequestInvalid(str(exc.args[0])) from None
+
+    @router.post("/datasets/{dataset_id}/features/preview", response_model=m.FeaturesPreview,
+                 responses=_errors(404, 422))
+    def preview_features(dataset_id: str, body: m.PreviewFeatures) -> m.FeaturesPreview:
+        """The features a selection builds: per feature its source, kind, columns, allowed
+        roles, missing units and whether it is constant; the catalog, the exclusions and the
+        warnings. Nothing in it depends on outcomes."""
+        entry = registry.get_dataset(dataset_id)
+        build, _ = build_of(entry, body.features)
+        return convert.features_preview(entry.manifest, build)
+
+    @router.post("/datasets/{dataset_id}/step-discovery", status_code=202,
+                 response_model=m.JobRef, responses=_errors(404, 409, 422))
+    def step_discovery(dataset_id: str, body: m.StepDiscoveryRequest) -> m.JobRef:
+        """Start finding step patterns on a workflow_runs dataset; the job's result names the
+        learned set it writes ({learned_set}: scorer workflow_strand, DROP by case). Name the
+        set in a run's features to test them."""
+        entry = registry.get_dataset(dataset_id)
+        if entry.manifest.adapter != stepdiscovery.workflow.ADAPTER.name:
+            raise RequestInvalid(f"step discovery takes a {stepdiscovery.workflow.ADAPTER.name} "
+                                 f"dataset, not {entry.manifest.adapter}")
+        spec = stepdiscovery.StepDiscoverySpec(share=body.share, seed=body.seed,
+                                               max_patterns=body.max_patterns,
+                                               min_support=body.min_support)
+        return m.JobRef(job_id=runtime.dataset_jobs.step_discovery(entry, spec),
+                        kind="step_discovery")
 
     # --- Runs ----------------------------------------------------------------------------------
 
     @router.post("/runs", status_code=202, response_model=m.Run, responses=_errors(404, 422))
     def create_run(body: m.CreateRun) -> m.Run:
         entry = registry.get_dataset(body.dataset)
-        analysis, built = build_specs(entry, body.settings)
+        build, hit = build_of(entry, body.features)
+        analysis, built = build_specs(entry, body.settings, build)
         dto = m.Run(id=registry.new_id("run_"), dataset=body.dataset, status="QUEUED",
                     settings=export.jsonable(analysis),
                     spec_ids=[specs.spec_id(s) for s in built],
                     progress=m.Progress(specs_total=len(built),
                                         tasks_total=sum(convert.n_tasks(s) for s in built)),
-                    created_at=now())
-        registry.add_run(RunEntry(dto=dto, dataset=entry, specs=tuple(built)))
+                    created_at=now(), features=convert.features_used(build))
+        own = build is entry.build
+        registry.add_run(RunEntry(dto=dto, dataset=entry, specs=tuple(built),
+                                  build=None if own else build, build_hit=None if own else hit))
         return jobs.submit(dto.id)
 
     @router.get("/runs", response_model=list[m.Run], responses=_errors(422))
@@ -697,7 +827,7 @@ def _builder_router(config: ServiceConfig, registry: Registry, runtime: Runtime,
         ref = publish.publish_draft(runtime.drafts, draft_id, runtime.drafts.home)
         return stored_info(ref.name, ref.version)
 
-    # --- Feature discovery (docs/DISCOVERY_SPEC_CHANGES.md) -----------------------------------
+    # --- Discovery runs on datasets (separation spec 6.4, 9.1) ---------------------------------
 
     testing = config.discovery_test_modules
 
@@ -706,86 +836,51 @@ def _builder_router(config: ServiceConfig, registry: Registry, runtime: Runtime,
         return [convert.discovery_module_info(module)
                 for module in discovery_modules.modules(testing=testing).values()]
 
-    @router.put("/adapter-drafts/{draft_id}/discovery-data", response_model=m.DraftInfo,
-                responses=_errors(404, 409, 413, 422))
-    def put_discovery_data(draft_id: str,
-                           files: Annotated[list[UploadFile], File()]) -> m.DraftInfo:
-        """Replace the draft's discovery data (manifest.toml at the root, as for a fixture)."""
-        runtime.drafts.path(draft_id)
-        paths = upload_paths([f.filename for f in files])
-        total = sum(_size(f) for f in files)
-        if total > config.discovery_max_bytes:
-            raise DiscoveryError("PAYLOAD_TOO_LARGE", [
-                f"the discovery data have {total} bytes; the limit is "
-                f"{config.discovery_max_bytes}"])
-        with registry.lock:
-            idle(draft_id)
-        return draft_info(discover.replace_data(
-            runtime.drafts, draft_id, [(rel, f.file) for f, rel in zip(files, paths, strict=True)],
-            config.discovery_max_bytes))
-
-    @router.put("/adapter-drafts/{draft_id}/discovery-data/from-snapshot",
-                response_model=m.DraftInfo, responses=_errors(404, 409, 413, 422))
-    def put_discovery_data_from_snapshot(draft_id: str, body: m.SnapshotId) -> m.DraftInfo:
-        """Replace the draft's discovery data by every file of a COMMITTED snapshot, read from
-        the store (no download and upload again)."""
-        runtime.drafts.path(draft_id)
-        with registry.lock:
-            idle(draft_id)
-        with runtime.snapshots.opened(body.snapshot_id) as files:
-            return draft_info(discover.replace_data(runtime.drafts, draft_id, files,
-                                                    config.discovery_max_bytes))
-
-    @router.delete("/adapter-drafts/{draft_id}/discovery-data", response_model=m.DraftInfo,
-                   responses=_errors(404, 409, 422))
-    def delete_discovery_data(draft_id: str) -> m.DraftInfo:
-        """Remove the draft's discovery data; applied features and runs stay."""
-        with registry.lock:
-            idle(draft_id)
-            return draft_info(discover.delete_data(runtime.drafts, draft_id))
-
-    @router.post("/adapter-drafts/{draft_id}/discover", status_code=202, response_model=m.JobRef,
+    @router.post("/discovery/runs", status_code=202, response_model=m.JobRef,
                  responses=_errors(404, 409, 422))
-    def discover_draft(draft_id: str, body: m.DiscoveryRequest) -> m.JobRef:
-        """Start a discovery job; the request is checked first (PARAMS_INVALID, ...)."""
-        runtime.drafts.get(draft_id)
+    def start_discovery(body: m.DiscoveryRequest) -> m.JobRef:
+        """Start a discovery run on a registered dataset; the request is checked first
+        (PARAMS_INVALID, ...). The job's result names the run ({run_id, reused})."""
+        entry = registry.get_dataset(body.dataset)
         if body.scheme.type == "insample":
             raise DiscoveryError("SCHEME_NOT_ALLOWED", [
                 "scheme.type: insample is for the calibration suite only"])
         module = discovery_modules.get_discovery_module(body.module, testing=testing)
         request = convert.discovery_request(body)
-        discover.check_request(runtime.drafts.path(draft_id), module, request)
-        return m.JobRef(job_id=runtime.builder.discover(draft_id, body.module, request,
-                                                        testing), kind="discover")
+        discovery_runs.check_request(module, request, base.for_manifest(entry.manifest))
+        return m.JobRef(job_id=runtime.dataset_jobs.discover(entry, body.module, request,
+                                                             testing), kind="discover")
 
-    @router.get("/adapter-drafts/{draft_id}/discovery", response_model=m.DiscoveryState,
+    @router.get("/discovery/runs", response_model=list[m.RunSummary], responses=_errors(404, 422))
+    def list_discovery_runs(dataset: str | None = None) -> list[m.RunSummary]:
+        """Every discovery run, newest first; of the registered dataset `dataset` (runs on
+        the same manifest) if given."""
+        fingerprint = None
+        if dataset is not None:
+            fingerprint = registry.get_dataset(dataset).manifest.fingerprint
+        return [convert.run_summary(r) for r in discovery_runs.list_runs(
+            fingerprint=fingerprint)]
+
+    @router.get("/discovery/runs/{run_id}", response_model=m.RunDetail,
                 responses=_errors(404, 422))
-    def get_discovery(draft_id: str) -> m.DiscoveryState:
-        return convert.discovery_state(discover.discovery_state(runtime.drafts, draft_id))
+    def get_discovery_run(run_id: str, name_prefix: str = "disc_") -> m.RunDetail:
+        return convert.run_detail(discovery_runs.run_detail(run_id, name_prefix))
 
-    @router.get("/adapter-drafts/{draft_id}/discovery/runs/{run_id}",
-                response_model=m.RunDetail, responses=_errors(404, 422))
-    def get_discovery_run(draft_id: str, run_id: str) -> m.RunDetail:
-        return convert.run_detail(discover.run_detail(runtime.drafts, draft_id, run_id))
+    @router.post("/discovery/runs/{run_id}/learned-sets", status_code=201,
+                 response_model=m.LearnedSetInfo, responses=_errors(404, 422))
+    def create_learned_set(run_id: str, body: m.CreateLearnedSet) -> m.LearnedSetInfo:
+        """A learned set of the selected candidates of a run (scorer sequence, exclusion
+        MASK); name it in a run's features to test them. The same selection gives the same
+        set."""
+        return convert.learned_set_info(discovery_runs.create_learned_set(
+            run_id, convert.selection(body.selection), body.name_prefix))
 
-    @router.post("/adapter-drafts/{draft_id}/discovery/runs/{run_id}/apply",
-                 response_model=m.DraftInfo, responses=_errors(404, 409, 422))
-    def apply_discovery_run(draft_id: str, run_id: str, body: m.ApplyDiscovery) -> m.DraftInfo:
-        """Write the selected candidates of the run into the draft, replacing the applied
-        run's."""
+    @router.get("/jobs/{job_id}", response_model=m.Job, responses=_errors(404, 422))
+    def get_job(job_id: str) -> m.Job:
+        job = registry.get_job(job_id)
         with registry.lock:
-            idle(draft_id)
-            return draft_info(discover.apply_run(runtime.drafts, draft_id, run_id,
-                                                 convert.selection(body.selection),
-                                                 body.name_prefix))
-
-    @router.delete("/adapter-drafts/{draft_id}/discovery", response_model=m.DraftInfo,
-                   responses=_errors(404, 409, 422))
-    def clear_discovery(draft_id: str) -> m.DraftInfo:
-        """Remove the discovered features, catalog entries and discovery block."""
-        with registry.lock:
-            idle(draft_id)
-            return draft_info(discover.clear_discovery(runtime.drafts, draft_id))
+            return m.Job(id=job.id, kind=job.kind, subject=job.subject, status=job.status,
+                         result=job.result, problem=job.problem)
 
     @router.get("/jobs/{job_id}/events", response_class=StreamingResponse,
                 responses={200: SSE_RESPONSE, **_errors(404, 422)})
@@ -793,6 +888,145 @@ def _builder_router(config: ServiceConfig, registry: Registry, runtime: Runtime,
                    last_event_id: Annotated[int | None, Header()] = None,
                    after: Annotated[int | None, Query(ge=0)] = None) -> StreamingResponse:
         return _event_stream(registry.get_job(job_id).events, last_event_id, after)
+
+    # --- Feature spec drafts (separation spec 8.2, 9.1) ----------------------------------------
+
+    def fdraft_info(d: Draft) -> m.FeatureSpecDraftInfo:
+        job = registry.active_job(d.id)
+        return convert.featurespec_draft_info(d, None if job is None else m.JobRef(
+            job_id=job.id, kind=job.kind))
+
+    def stored_spec(name: str, version: str) -> m.FeatureSpecInfo:
+        spec = feature_load.open_spec(name, version)
+        return convert.feature_spec_info(
+            spec, False, feature_load.repository().ref(name, version).published_at)
+
+    @router.post("/feature-spec-drafts", status_code=201, response_model=m.FeatureSpecDraftInfo,
+                 responses=_errors(404, 409, 422))
+    def create_feature_spec_draft(body: m.CreateFeatureSpecDraft) -> m.FeatureSpecDraftInfo:
+        """A new feature spec draft: a copy of a published feature spec (`base`), or the
+        template for an adapter version (`adapter`)."""
+        return fdraft_info(runtime.feature_drafts.create(
+            body.name, body.version,
+            None if body.base is None else (body.base.name, body.base.version),
+            store=feature_load.repository(),
+            adapter=None if body.adapter is None else (body.adapter.name, body.adapter.version)))
+
+    @router.get("/feature-spec-drafts", response_model=list[m.FeatureSpecDraftInfo])
+    def list_feature_spec_drafts() -> list[m.FeatureSpecDraftInfo]:
+        return [fdraft_info(d) for d in runtime.feature_drafts.list()]
+
+    @router.get("/feature-spec-drafts/{draft_id}", response_model=m.FeatureSpecDraftInfo,
+                responses=_errors(404, 422))
+    def get_feature_spec_draft(draft_id: str) -> m.FeatureSpecDraftInfo:
+        return fdraft_info(runtime.feature_drafts.get(draft_id))
+
+    @router.patch("/feature-spec-drafts/{draft_id}", response_model=m.FeatureSpecDraftInfo,
+                  responses=_errors(404, 409, 422))
+    def rename_feature_spec_draft(draft_id: str,
+                                  body: m.RenameDraft) -> m.FeatureSpecDraftInfo:
+        return fdraft_info(runtime.feature_drafts.rename(draft_id, body.name, body.version,
+                                                         store=feature_load.repository()))
+
+    @router.delete("/feature-spec-drafts/{draft_id}", status_code=204, response_class=Response,
+                   responses=_errors(404, 409, 422))
+    def delete_feature_spec_draft(draft_id: str) -> Response:
+        with registry.lock:
+            busy = registry.active_job(draft_id)
+            if busy is not None:
+                raise Conflict(f"draft {draft_id!r} has a running job {busy.id!r}")
+            runtime.feature_drafts.delete(draft_id)
+        return Response(status_code=204)
+
+    @router.get("/feature-spec-drafts/{draft_id}/files/{path:path}",
+                response_model=m.FileContent, responses=_errors(404, 422))
+    def get_feature_spec_draft_file(draft_id: str, path: str) -> m.FileContent:
+        return m.FileContent(path=path, text=runtime.feature_drafts.read_file(draft_id, path))
+
+    @router.put("/feature-spec-drafts/{draft_id}/files/{path:path}",
+                response_model=m.FeatureSpecDraftInfo, responses=_errors(404, 409, 413, 422))
+    def put_feature_spec_draft_file(draft_id: str, path: str,
+                                    body: m.WriteFile) -> m.FeatureSpecDraftInfo:
+        size = len(body.text.encode("utf-8"))
+        if size > MAX_SPEC_BYTES:
+            raise UploadTooLarge(f"the file has {size} bytes; featurespec.yaml, fixture.json "
+                                 f"and logic/ may hold {MAX_SPEC_BYTES}")
+        return fdraft_info(runtime.feature_drafts.write_file(draft_id, path, body.text))
+
+    @router.delete("/feature-spec-drafts/{draft_id}/files/{path:path}",
+                   response_model=m.FeatureSpecDraftInfo, responses=_errors(404, 409, 422))
+    def delete_feature_spec_draft_file(draft_id: str, path: str) -> m.FeatureSpecDraftInfo:
+        return fdraft_info(runtime.feature_drafts.delete_file(draft_id, path))
+
+    @router.post("/feature-spec-drafts/{draft_id}/validate", status_code=202,
+                 response_model=m.JobRef, responses=_errors(404, 409, 422))
+    def validate_feature_spec_draft(draft_id: str) -> m.JobRef:
+        """Validate the draft on its adapter's fixture: spec (V-04 against the adapter), logic,
+        build, conformance (CF-06)."""
+        return m.JobRef(job_id=runtime.feature_builder.validate(draft_id), kind="validate")
+
+    @router.get("/feature-spec-drafts/{draft_id}/validation", response_model=m.ValidationReport,
+                responses=_errors(404, 409, 422))
+    def get_feature_spec_validation(draft_id: str) -> m.ValidationReport:
+        found = runtime.feature_drafts.validation(draft_id)
+        if found is None:
+            raise Conflict(f"draft {draft_id!r} has never been validated")
+        return m.ValidationReport(**found["report"])
+
+    @router.post("/feature-spec-drafts/{draft_id}/preview", response_model=m.FeaturePreview,
+                 responses=_errors(404, 422))
+    def preview_feature_spec_feature(draft_id: str, body: m.PreviewRequest) -> m.FeaturePreview:
+        draft = runtime.feature_drafts.get(draft_id)
+        return convert.feature_preview(run_isolated(
+            "preview_features", {**homes(), "draft_dir": runtime.feature_drafts.path(draft.id),
+                                 "feature": body.feature, "n_units": body.n_units}, limits))
+
+    @router.post("/feature-spec-drafts/{draft_id}/publish", status_code=201,
+                 response_model=m.FeatureSpecInfo, responses=_errors(404, 409, 422))
+    def publish_feature_spec_draft(draft_id: str) -> m.FeatureSpecInfo:
+        ref = feature_build.publish_draft(runtime.feature_drafts, draft_id,
+                                          runtime.feature_drafts.home)
+        return stored_spec(ref.name, ref.version)
+
+    # --- Stored feature specs ------------------------------------------------------------------
+
+    @router.get("/feature-specs/{name}/versions", response_model=list[m.FeatureSpecInfo],
+                responses=_errors(404, 422))
+    def list_feature_spec_versions(name: str) -> list[m.FeatureSpecInfo]:
+        """Every published version of a stored feature spec."""
+        refs = feature_load.repository().versions(name)
+        if not refs:
+            raise NotFound(f"no stored feature spec {name!r}")
+        return [stored_spec(r.name, r.version) for r in refs]
+
+    @router.get("/feature-specs/{name}/{version}/export", response_class=Response,
+                responses={200: {"description": "The published directory as a zip",
+                                 "content": {"application/zip": {"schema": {
+                                     "type": "string", "format": "binary"}}}},
+                           **_errors(404, 422)})
+    def export_feature_spec(name: str, version: str) -> Response:
+        data = feature_build.export_zip(runtime.feature_drafts.home, name, version)
+        return Response(data, media_type="application/zip", headers={
+            "Content-Disposition": f'attachment; filename="{name}-{version}.zip"'})
+
+    @router.post("/feature-specs/import", status_code=201, response_model=m.FeatureSpecDraftInfo,
+                 responses=_errors(413, 422))
+    def import_feature_spec(file: Annotated[UploadFile, File()]) -> m.FeatureSpecDraftInfo:
+        return fdraft_info(feature_build.import_zip(read_upload(file), runtime.feature_drafts))
+
+    @router.delete("/feature-specs/{name}/{version}", status_code=204, response_class=Response,
+                   responses=_errors(404, 409, 422))
+    def delete_feature_spec(name: str, version: str) -> Response:
+        """Remove a published version; refused while a registered dataset or a run of one
+        uses it."""
+        feature_load.repository().ref(name, version)
+        with registry.lock:
+            used = registry.feature_spec_users(name, version)
+            if used:
+                raise Conflict(f"{name} {version} is used by registered datasets and runs: "
+                               + ", ".join(used))
+            feature_build.delete(runtime.feature_drafts.home, name, version)
+        return Response(status_code=204)
 
     # --- Stored adapters -----------------------------------------------------------------------
 

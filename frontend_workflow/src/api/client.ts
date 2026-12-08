@@ -4,12 +4,20 @@ import type {
   AnalysisSettings,
   CreateSource,
   Dataset,
+  FeatureSelection,
+  FeaturesPreview,
+  FeaturesUsed,
+  Job,
+  JobRef,
+  LearnedFeatureInfo,
+  LearnedSetInfo,
   Problem,
   Pull,
   Run,
   Snapshot,
   Source,
   SpecPreview,
+  StepDiscoveryRequest,
   TablePage,
   Verdict,
 } from './generated/types.gen';
@@ -18,11 +26,19 @@ export type {
   AnalysisSettings,
   CreateSource,
   Dataset,
+  FeatureSelection,
+  FeaturesPreview,
+  FeaturesUsed,
+  Job,
+  JobRef,
+  LearnedFeatureInfo,
+  LearnedSetInfo,
   Pull,
   Run,
   Snapshot,
   Source,
   SpecPreview,
+  StepDiscoveryRequest,
   TablePage,
   Verdict,
 };
@@ -108,13 +124,31 @@ export const api = {
   /** The source's pulls, newest first. */
   pulls: (sourceId: string) =>
     request<Pull[]>('GET', `/sources/${encodeURIComponent(sourceId)}/pulls`),
-  preview: (id: string, settings: AnalysisSettings) =>
-    request<SpecPreview>('POST', `/datasets/${encodeURIComponent(id)}/preview`, settings),
+  /** The specs a run would have; `features` names the learned sets to build with. */
+  preview: (id: string, settings: AnalysisSettings, features?: FeatureSelection) =>
+    request<SpecPreview>('POST', `/datasets/${encodeURIComponent(id)}/preview`, {
+      ...settings,
+      ...(features ? { features } : {}),
+    }),
+  /** The markers (catalog) and held-back runs (exclusions) of a selection; outcome-blind. */
+  featuresPreview: (id: string, features?: FeatureSelection) =>
+    request<FeaturesPreview>(
+      'POST',
+      `/datasets/${encodeURIComponent(id)}/features/preview`,
+      features ? { features } : {},
+    ),
+  /** Learned sets of an adapter: step patterns found by discovery, with the runs they used. */
+  learnedSets: (adapter: string) =>
+    request<LearnedSetInfo[]>('GET', `/learned-sets?adapter=${encodeURIComponent(adapter)}`),
+  /** Start finding step patterns on the dataset (a job; its result names the learned set). */
+  stepDiscovery: (id: string, body: StepDiscoveryRequest) =>
+    request<JobRef>('POST', `/datasets/${encodeURIComponent(id)}/step-discovery`, body),
+  job: (id: string) => request<Job>('GET', `/jobs/${encodeURIComponent(id)}`),
   runs: (dataset?: string) =>
     request<Run[]>('GET', dataset ? `/runs?dataset=${encodeURIComponent(dataset)}` : '/runs'),
   run: (id: string) => request<Run>('GET', `/runs/${encodeURIComponent(id)}`),
-  createRun: (dataset: string, settings: AnalysisSettings) =>
-    request<Run>('POST', '/runs', { dataset, settings }),
+  createRun: (dataset: string, settings: AnalysisSettings, features?: FeatureSelection) =>
+    request<Run>('POST', '/runs', { dataset, settings, ...(features ? { features } : {}) }),
   cancelRun: (id: string) => request<Run>('POST', `/runs/${encodeURIComponent(id)}/cancel`),
   verdicts: (id: string) => request<Verdict[]>('GET', `/runs/${encodeURIComponent(id)}/verdicts`),
   record: (id: string) =>

@@ -1,0 +1,42 @@
+{
+ "discovery_cases": [
+  "c00",
+  "c05",
+  "c17",
+  "c18",
+  "c21",
+  "c27"
+ ],
+ "format": "workflow-patterns/1",
+ "info": {
+  "bins": [
+   "success",
+   "other"
+  ],
+  "candidates": 0,
+  "discovery_cases": 6,
+  "discovery_runs": 18,
+  "dropped": {},
+  "encoding": {
+   "dropped_attribute_copies": [
+    "pages"
+   ],
+   "dropped_constant": 0,
+   "fields": 5,
+   "levels": {
+    "raw": 3,
+    "shape": 1
+   },
+   "merged_duplicates": 0,
+   "strands": 4
+  },
+  "min_support": 10,
+  "module_errors": {},
+  "runs": 120,
+  "seed": 0,
+  "share": 0.3
+ },
+ "patterns": [],
+ "strands": {},
+ "versions": []
+}

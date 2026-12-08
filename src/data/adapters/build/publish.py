@@ -3,7 +3,8 @@
 A published version is immutable: `publish` copies the definition into a temporary directory
 inside ADAPTER_HOME, writes DEFINITION_HASH and renames it into place, so a reader sees either
 nothing or the whole version. `import_zip` checks every entry before writing anything and only
-ever creates a draft.
+ever creates a draft. The helpers (`copy_published`, `remove_published`, `zip_dir`,
+`read_zip`) serve stored feature specs too (`features.build`).
 """
 from __future__ import annotations
 
@@ -13,12 +14,20 @@ import secrets
 import shutil
 import stat
 import zipfile
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from typing import Any
 
 from ..load.repository import AdapterRepository, StoredRef
 from ..utils import spec as s
-from ..utils.definition import (HASH_FILE, MAX_DEFINITION_MB, SPEC_FILE, TOP_LEVEL,
-                                path_problems, read_definition, walk)
+from ..utils.definition import (
+    HASH_FILE,
+    MAX_DEFINITION_MB,
+    SPEC_FILE,
+    TOP_LEVEL,
+    path_problems,
+    read_definition,
+    walk,
+)
 from ..utils.discovered import check_definition
 from ..utils.errors import AdapterExists, DraftNotValidated, SpecError
 from .drafts import Draft, DraftRepository
@@ -38,10 +47,18 @@ def publish(draft_dir: str, home: str, name: str, version: str, *,
         raise SpecError([f"adapter.yaml declares {spec.name} {spec.version}, not {name} "
                          f"{version}"])
     repo = AdapterRepository(home)
-    final = os.path.join(repo.home, name, version)
+    copy_published(definition, repo.home, name, version, AdapterExists)
+    return repo.ref(name, version)
+
+
+def copy_published(definition: Any, home: str, name: str, version: str,
+                   exists: Callable[[str, str], Exception]) -> None:
+    """Copy a definition to `<home>/<name>/<version>/` with its DEFINITION_HASH, through a
+    temporary directory renamed into place; `exists(name, version)` if it is there."""
+    final = os.path.join(home, name, version)
     if os.path.exists(final):
-        raise AdapterExists(name, version)
-    tmp = os.path.join(repo.home, f".publish-{secrets.token_hex(8)}")
+        raise exists(name, version)
+    tmp = os.path.join(home, f".publish-{secrets.token_hex(8)}")
     try:
         shutil.copytree(definition.root, tmp,
                         ignore=lambda d, names: [HASH_FILE] if d == definition.root else [])
@@ -52,11 +69,10 @@ def publish(draft_dir: str, home: str, name: str, version: str, *,
             os.rename(tmp, final)           # fails if another publish got there first
         except OSError:
             if os.path.exists(final):
-                raise AdapterExists(name, version) from None
+                raise exists(name, version) from None
             raise
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    return repo.ref(name, version)
 
 
 def publish_draft(drafts: DraftRepository, draft_id: str, home: str) -> StoredRef:
@@ -77,7 +93,12 @@ def publish_draft(drafts: DraftRepository, draft_id: str, home: str) -> StoredRe
 def delete(home: str, name: str, version: str) -> None:
     """Remove a published version (and its name directory when it was the last); UnknownAdapter
     if it is not listed. Callers check that nothing uses it."""
-    repo = AdapterRepository(home)
+    remove_published(AdapterRepository(home), name, version)
+
+
+def remove_published(repo: AdapterRepository, name: str, version: str) -> None:
+    """Remove a listed version from a repository (and its name directory when it was the
+    last)."""
     ref = repo.ref(name, version)
     folder = os.path.join(repo.home, ref.name)
     trash = os.path.join(repo.home, f".delete-{secrets.token_hex(8)}")
@@ -89,23 +110,27 @@ def delete(home: str, name: str, version: str) -> None:
 
 def export_zip(home: str, name: str, version: str) -> bytes:
     """A zip of the published directory (DEFINITION_HASH included), entries sorted."""
-    definition = AdapterRepository(home).open(name, version)
+    return zip_dir(AdapterRepository(home).open(name, version).root)
+
+
+def zip_dir(root: str) -> bytes:
+    """A zip of every file under `root`, entries sorted."""
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
-        for rel, path, _ in walk(definition.root):
+        for rel, path, _ in walk(root):
             if os.path.isfile(path):
                 zf.write(path, rel)
     return out.getvalue()
 
 
-def _entry_problems(info: zipfile.ZipInfo) -> list[str]:
+def _entry_problems(info: zipfile.ZipInfo, top_level: Sequence[str] = TOP_LEVEL) -> list[str]:
     name = info.filename.rstrip("/") if info.is_dir() else info.filename
     problems = path_problems(name)
     if stat.S_ISLNK(info.external_attr >> 16):
         problems.append(f"{info.filename!r} is a symbolic link")
-    elif not problems and name.split("/")[0] not in TOP_LEVEL:
+    elif not problems and name.split("/")[0] not in top_level:
         problems.append(f"{info.filename!r} is not part of a definition (allowed: "
-                        f"{', '.join(TOP_LEVEL)})")
+                        f"{', '.join(top_level)})")
     return problems
 
 
@@ -116,40 +141,13 @@ def import_zip(data: bytes, drafts: DraftRepository,
     MAX_ENTRIES entries, an entry name that breaks the rules of section 3.1 (absolute, "..",
     a symbolic link, outside the layout), more than `max_mb` MB unpacked, or an adapter.yaml
     without a name and version. A DEFINITION_HASH in the zip is dropped."""
-    try:
-        zf = zipfile.ZipFile(io.BytesIO(data))
-    except zipfile.BadZipFile as err:
-        raise SpecError([f"not a zip file: {err}"]) from None
-    with zf:
-        infos = zf.infolist()
-        if len(infos) > MAX_ENTRIES:
-            raise SpecError([f"the zip has {len(infos)} entries; the limit is {MAX_ENTRIES}"])
-        problems = [p for info in infos for p in _entry_problems(info)]
-        names = [i.filename for i in infos]
-        problems += [f"{n!r} appears more than once" for n in sorted(set(names))
-                     if names.count(n) > 1]
-        total = sum(i.file_size for i in infos)
-        if total > max_mb * 2 ** 20:
-            problems.append(f"the zip unpacks to {total} bytes; the limit is {max_mb:g} MB")
-        if SPEC_FILE not in names:
-            problems.append(f"missing {SPEC_FILE}")
-        if problems:
-            raise SpecError(problems)
-        try:        # zipfile reads no entry beyond its declared size, checked above
-            files = [(i.filename, zf.read(i)) for i in infos
-                     if not i.is_dir() and i.filename != HASH_FILE]
-        except (zipfile.BadZipFile, OSError, EOFError) as err:
-            raise SpecError([f"cannot unpack the zip: {err}"]) from None
-    spec_text = dict(files)[SPEC_FILE]
-    try:
-        top = s.load_yaml(spec_text.decode("utf-8"))
-    except (UnicodeDecodeError, SpecError):
-        top = None
-    name = top.get("name") if isinstance(top, dict) else None
-    version = top.get("version") if isinstance(top, dict) else None
-    if not (isinstance(name, str) and s.NAME.match(name)
-            and isinstance(version, str) and s.VERSION.match(version)):
-        raise SpecError([f"{SPEC_FILE} must declare a valid name and version to be imported"])
+    files, name, version = read_zip(data, TOP_LEVEL, SPEC_FILE, max_mb)
+    return write_draft(drafts, files, name, version)
+
+
+def write_draft(drafts: DraftRepository, files: Sequence[tuple[str, bytes]], name: str,
+                version: str, **meta: Any) -> Draft:
+    """A new draft of the files ((relative path, bytes))."""
     with drafts.lock, drafts.staging() as tmp:
         folder = os.path.join(tmp, "draft")
         for rel, content in files:
@@ -158,4 +156,45 @@ def import_zip(data: bytes, drafts: DraftRepository,
             with open(path, "wb") as fh:
                 fh.write(content)
         os.makedirs(folder, exist_ok=True)
-        return drafts.adopt(folder, name, version)
+        return drafts.adopt(folder, name, version, **meta)
+
+
+def read_zip(data: bytes, top_level: Sequence[str], spec_file: str,
+             max_mb: float = MAX_DEFINITION_MB) -> tuple[list[tuple[str, bytes]], str, str]:
+    """(files but DEFINITION_HASH, name, version) of an exported zip whose `spec_file` names
+    it; SpecError for every rule `import_zip` lists."""
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as err:
+        raise SpecError([f"not a zip file: {err}"]) from None
+    with zf:
+        infos = zf.infolist()
+        if len(infos) > MAX_ENTRIES:
+            raise SpecError([f"the zip has {len(infos)} entries; the limit is {MAX_ENTRIES}"])
+        problems = [p for info in infos for p in _entry_problems(info, top_level)]
+        names = [i.filename for i in infos]
+        problems += [f"{n!r} appears more than once" for n in sorted(set(names))
+                     if names.count(n) > 1]
+        total = sum(i.file_size for i in infos)
+        if total > max_mb * 2 ** 20:
+            problems.append(f"the zip unpacks to {total} bytes; the limit is {max_mb:g} MB")
+        if spec_file not in names:
+            problems.append(f"missing {spec_file}")
+        if problems:
+            raise SpecError(problems)
+        try:        # zipfile reads no entry beyond its declared size, checked above
+            files = [(i.filename, zf.read(i)) for i in infos
+                     if not i.is_dir() and i.filename != HASH_FILE]
+        except (zipfile.BadZipFile, OSError, EOFError) as err:
+            raise SpecError([f"cannot unpack the zip: {err}"]) from None
+    spec_text = dict(files)[spec_file]
+    try:
+        top = s.load_yaml(spec_text.decode("utf-8"))
+    except (UnicodeDecodeError, SpecError):
+        top = None
+    name = top.get("name") if isinstance(top, dict) else None
+    version = top.get("version") if isinstance(top, dict) else None
+    if not (isinstance(name, str) and s.NAME.match(name)
+            and isinstance(version, str) and s.VERSION.match(version)):
+        raise SpecError([f"{spec_file} must declare a valid name and version to be imported"])
+    return files, name, version

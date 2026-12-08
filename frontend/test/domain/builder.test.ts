@@ -277,7 +277,7 @@ describe('validation', () => {
 
   it('VA-01 every warning code has a sentence; every builder problem code has a hint', () => {
     const warnings = enumOf('Warning');
-    expect(warnings).toHaveLength(10);
+    expect(warnings).toHaveLength(11);
     for (const code of warnings) {
       expect(warningText(code as Parameters<typeof warningText>[0])).toMatch(/^[A-Z].+\.$/);
     }

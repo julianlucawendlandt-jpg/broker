@@ -26,7 +26,9 @@ from dataclasses import dataclass
 
 from sqlalchemy import Engine
 
+from data import learned
 from data.adapters import base
+from data.features import load as feature_load
 from sources import base as connectors
 from sources import n8n
 from storage import db, gc, paths
@@ -78,6 +80,8 @@ def opened(data_root: str, database_url: str | None) -> Iterator[Storage]:
         engine = db.connect(database_url)
         limits = WorkerLimits.of(config)
         base.use_store(config.resolved_adapter_home(), hooks=isolated_hooks(limits))
+        learned.use_home(config.resolved_learned_home())
+        feature_load.use_store(config.resolved_featurespec_home(), hooks=isolated_hooks(limits))
         store = SnapshotStore(engine, root, LocalBlobStore(root, verify=True))
         yield Storage(config, root, engine,
                       Snapshots(config, Registry(), root, store, limits))

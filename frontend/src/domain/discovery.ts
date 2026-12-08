@@ -1,16 +1,11 @@
-// Feature discovery as the draft editor shows it (discovery spec 10.2,
-// docs/DISCOVERY_SPEC_CHANGES.md): which entries discovery owns, the params form of a discovery
-// module, the schemes it may run, whether a selection can be applied, a run's review and the
-// panel's state.
+// Feature discovery as the app shows it (discovery spec 10.2, docs/DISCOVERY_SPEC_CHANGES.md;
+// DS-24 in docs/DATA_SPEC_CHANGES.md): which entries of a v1 draft discovery wrote, the params
+// form of a discovery module, the schemes it may run, whether a selection can be made into a
+// learned set, and a run's review.
 import type {
   CandidateRow,
   Consumption,
   DiscoveryModuleInfo,
-  DiscoveryRequest,
-  DiscoveryState,
-  DraftInfo,
-  RunDetail,
-  SchemeRequest,
   SchemeType,
   Selection,
 } from '../api/service';
@@ -18,7 +13,8 @@ import { parseNumber, toNumber } from './real';
 import type { TableRecord } from './tables';
 
 /** Why the editor shows a discovered entry read-only. */
-export const OWNED_TEXT = 'Written by discovery: apply or clear a discovery run to change it.';
+export const OWNED_TEXT =
+  'Written by discovery into a v1 adapter: discovery now makes learned sets; convert the adapter to v2.';
 
 /**
  * Whether a features or catalog entry of adapter.yaml (as parsed) is written by discovery: it
@@ -364,60 +360,4 @@ export function consumptionText(c: Consumption): string {
 export function scoreText(modules: readonly DiscoveryModuleInfo[], name: string): string | null {
   const info = modules.find((m) => m.name === name);
   return info === undefined ? null : `Score: ${info.score_description}.`;
-}
-
-interface SchemeRecord {
-  type: SchemeType;
-  seed: number;
-  cap: number;
-  schedule: number[];
-  strength: SchemeRequest['strength'];
-  saturation_tol: number;
-  redundancy_rho?: number; // absent in runs recorded before EC-08
-}
-
-/**
- * The request that runs a run's module, params, scheme and sequence field again (re-running a
- * stale run). A blind run records one step of every unit; its request leaves cap and schedule
- * to their defaults. `max_candidates` is not recorded in the review: the default applies.
- */
-export function rerunRequest(detail: RunDetail): DiscoveryRequest {
-  const s = detail.scheme as unknown as SchemeRecord;
-  const common = {
-    type: s.type,
-    seed: s.seed,
-    strength: s.strength,
-    saturation_tol: s.saturation_tol,
-    ...(s.redundancy_rho === undefined ? {} : { redundancy_rho: s.redundancy_rho }),
-  };
-  const scheme: SchemeRequest =
-    s.type === 'adaptive' ? { ...common, cap: s.cap, schedule: s.schedule } : common;
-  return {
-    module: detail.module.name,
-    params: detail.params,
-    scheme,
-    sequence_field: detail.sequence_field,
-  };
-}
-
-// --- The panel's state --------------------------------------------------------------------------
-
-export type DiscoveryStatus =
-  | 'RUNNING' // a discovery job runs on the draft
-  | 'STALE' // the applied (else the newest) run read data stages that changed since
-  | 'APPLIED' // a run is applied and current
-  | 'NO_DATA' // runs to review, but no discovery data to run again
-  | 'NONE' // no discovery data and no run
-  | 'PROPOSED' // a run waits for review
-  | 'READY'; // discovery data and no run yet
-
-/** The discovery panel's state of a draft: the first of the statuses above that holds. */
-export function discoveryStatus(draft: DraftInfo, state: DiscoveryState): DiscoveryStatus {
-  if (draft.active_job?.kind === 'discover') return 'RUNNING';
-  const applied = draft.discovery;
-  const newest = state.runs[0];
-  if (applied?.stale === true || (applied === null && newest?.stale === true)) return 'STALE';
-  if (applied !== null) return 'APPLIED';
-  if (draft.discovery_data === null) return newest === undefined ? 'NONE' : 'NO_DATA';
-  return newest === undefined ? 'READY' : 'PROPOSED';
 }

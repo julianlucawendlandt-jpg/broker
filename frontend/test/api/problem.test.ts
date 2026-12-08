@@ -11,9 +11,11 @@ describe('CL-02 toApiError', () => {
       422,
       'MANIFEST_INVALID',
       'Invalid manifest',
-      "unknown adapter 'rna' (known: mpra_polysome, ribo)",
+      "unknown adapter 'rna' (known: mpra_polysome, ribo, workflow_runs)",
     ]);
-    expect(e.problems).toEqual(["unknown adapter 'rna' (known: mpra_polysome, ribo)"]);
+    expect(e.problems).toEqual([
+      "unknown adapter 'rna' (known: mpra_polysome, ribo, workflow_runs)",
+    ]);
   });
 
   it('a Problem without problems has none', () => {

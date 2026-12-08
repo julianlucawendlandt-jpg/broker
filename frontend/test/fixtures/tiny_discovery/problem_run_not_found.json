@@ -3,9 +3,9 @@
   "title": "No such run",
   "status": 404,
   "code": "RUN_NOT_FOUND",
-  "detail": "RUN_NOT_FOUND: no run 'nope'",
+  "detail": "RUN_NOT_FOUND: no discovery run 'nope'",
   "problems": [
-    "no run 'nope'"
+    "no discovery run 'nope'"
   ],
   "location": null
 }

@@ -18,6 +18,7 @@ import {
   type Outcome,
   type RunContext,
 } from '../domain/findings';
+import { heldBack } from '../domain/discovery';
 import { KIND_TITLE, type MarkerKind } from '../domain/markers';
 import { useAtLeast } from '../ui/level';
 import { ErrorBox, GainBar, MarkerView, OutcomeChip, Term, duration, when } from '../ui/parts';
@@ -90,6 +91,7 @@ export function Analysis() {
         <Link to="/">Workflows</Link> / <Link to={`/workflows/${r.dataset}`}>workflow</Link> /
       </p>
       <h1>Analysis of {when(r.created_at)}</h1>
+      <StepPatternsUsed run={r} />
       {!TERMINAL.has(r.status) ? (
         <Progress run={r} onCancel={() => cancel.mutate()} cancelling={cancel.isPending} />
       ) : null}
@@ -440,5 +442,23 @@ function FindingCard({
         ) : null}
       </div>
     </details>
+  );
+}
+
+/** Which step-pattern searches the analysis tested, and the runs it left out for them. */
+function StepPatternsUsed({ run }: { run: Run }) {
+  const expert = useAtLeast('expert');
+  const sets = run.features?.learned_sets ?? [];
+  if (sets.length === 0) {
+    return <p className="small muted">No step patterns were tested: case inputs and the version only.</p>;
+  }
+  const left = heldBack(run.features);
+  return (
+    <p className="small muted">
+      Step patterns of {sets.length} search{sets.length === 1 ? '' : 'es'} were tested;{' '}
+      {left.toLocaleString()} runs whose cases were <Term id="discovery">searched</Term> were left
+      out.
+      {expert ? <span className="mono"> {sets.join(', ')}</span> : null}
+    </p>
   );
 }

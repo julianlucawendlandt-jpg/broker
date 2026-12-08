@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpAnalysisService } from '../../src/api/http-service';
 import { ApiError } from '../../src/api/service';
 import { builder } from '../tiny-builder';
-import { discovery } from '../tiny-discovery';
 import { tiny } from '../tiny-ribo';
 
 /** The fields of a ProgressEvent the upload reads (Node has no ProgressEvent). */
@@ -155,35 +154,5 @@ describe('CB-04 builder uploads', () => {
     const refused = http.importAdapter(zip);
     lastSent().answer(422, { ...tiny.problemManifestInvalid, code: 'UPLOAD_INVALID' });
     await expect(refused).rejects.toMatchObject({ status: 422, code: 'UPLOAD_INVALID' });
-  });
-});
-
-describe('DC-02 putDiscoveryData', () => {
-  it('PUTs one files part per relative path; progress ends at total; a refusal rejects', async () => {
-    const progress: [number, number][] = [];
-    const pending = http.putDiscoveryData('draft 1', files, (sent, total) =>
-      progress.push([sent, total]),
-    );
-    const xhr = lastSent();
-    expect([xhr.method, xhr.url]).toEqual([
-      'PUT',
-      'http://service.test/api/v1/adapter-drafts/draft%201/discovery-data',
-    ]);
-    const parts = xhr.body?.getAll('files') ?? [];
-    expect(parts.map((p) => (p instanceof File ? p.name : p))).toEqual([
-      'manifest.toml',
-      'counts/r1.tsv',
-    ]);
-    xhr.answer(200, discovery.draftData);
-    expect(await pending).toEqual(discovery.draftData);
-    expect(progress).toEqual([[18, 18]]);
-
-    const refused = http.putDiscoveryData('draft 1', files);
-    lastSent().answer(413, {
-      ...tiny.problemManifestInvalid,
-      status: 413,
-      code: 'PAYLOAD_TOO_LARGE',
-    });
-    await expect(refused).rejects.toMatchObject({ status: 413, code: 'PAYLOAD_TOO_LARGE' });
   });
 });

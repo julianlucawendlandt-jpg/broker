@@ -32,8 +32,9 @@ export function Guide() {
         <h2>How the test works</h2>
         <ol className="small" style={{ paddingLeft: 18 }}>
           <li>
-            <strong>Find.</strong> Step patterns are searched for automatically on a share of the
-            cases. Those runs are then put aside for good.
+            <strong>Find.</strong> On request (<em>Find step patterns</em> on a workflow’s page),
+            step patterns are searched for automatically on a share of the cases. An analysis that
+            tests them leaves the runs of those cases out.
           </li>
           <li>
             <strong>Predict.</strong> The remaining runs are split by case into five groups. A

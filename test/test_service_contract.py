@@ -59,15 +59,8 @@ ENDPOINTS = {
     ("get", "/adapters/{name}/{version}/export"): ("200", "application/zip"),
     ("post", "/adapters/import"): ("201", "DraftInfo"),
     ("delete", "/adapters/{name}/{version}"): ("204", None),
-    # feature discovery (docs/DISCOVERY_SPEC_CHANGES.md)
+    # feature discovery (docs/DISCOVERY_SPEC_CHANGES.md), on datasets since the separation
     ("get", "/discovery/modules"): ("200", "[DiscoveryModuleInfo]"),
-    ("put", "/adapter-drafts/{draft_id}/discovery-data"): ("200", "DraftInfo"),
-    ("delete", "/adapter-drafts/{draft_id}/discovery-data"): ("200", "DraftInfo"),
-    ("post", "/adapter-drafts/{draft_id}/discover"): ("202", "JobRef"),
-    ("get", "/adapter-drafts/{draft_id}/discovery"): ("200", "DiscoveryState"),
-    ("delete", "/adapter-drafts/{draft_id}/discovery"): ("200", "DraftInfo"),
-    ("get", "/adapter-drafts/{draft_id}/discovery/runs/{run_id}"): ("200", "RunDetail"),
-    ("post", "/adapter-drafts/{draft_id}/discovery/runs/{run_id}/apply"): ("200", "DraftInfo"),
     # experiment planning (docs/PLANNING_SPEC_CHANGES.md)
     ("get", "/plan-presets"): ("200", "[PresetInfo]"),
     ("post", "/plans"): ("200", "PlanResponse"),
@@ -90,23 +83,55 @@ ENDPOINTS = {
     ("get", "/sources/{source_id}/pulls"): ("200", "[Pull]"),
     ("get", "/pulls/{pull_id}"): ("200", "Pull"),
     ("get", "/pulls/{pull_id}/events"): ("200", "text/event-stream"),
-    ("put", "/adapter-drafts/{draft_id}/discovery-data/from-snapshot"): ("200", "DraftInfo"),
+    # separating loading, features and analysis policy (docs/DATA_SPEC_CHANGES.md, DS-24)
+    ("get", "/feature-specs"): ("200", "[FeatureSpecInfo]"),
+    ("get", "/feature-specs/{name}"): ("200", "FeatureSpecInfo"),
+    ("get", "/learned-sets"): ("200", "[LearnedSetInfo]"),
+    ("get", "/learned-sets/{set_id}"): ("200", "LearnedSetInfo"),
+    ("post", "/datasets/{dataset_id}/step-discovery"): ("202", "JobRef"),
+    ("post", "/discovery/runs"): ("202", "JobRef"),
+    ("get", "/discovery/runs"): ("200", "[RunSummary]"),
+    ("get", "/discovery/runs/{run_id}"): ("200", "RunDetail"),
+    ("post", "/discovery/runs/{run_id}/learned-sets"): ("201", "LearnedSetInfo"),
+    ("get", "/jobs/{job_id}"): ("200", "Job"),
+    ("post", "/feature-spec-drafts"): ("201", "FeatureSpecDraftInfo"),
+    ("get", "/feature-spec-drafts"): ("200", "[FeatureSpecDraftInfo]"),
+    ("get", "/feature-spec-drafts/{draft_id}"): ("200", "FeatureSpecDraftInfo"),
+    ("patch", "/feature-spec-drafts/{draft_id}"): ("200", "FeatureSpecDraftInfo"),
+    ("delete", "/feature-spec-drafts/{draft_id}"): ("204", None),
+    ("get", "/feature-spec-drafts/{draft_id}/files/{path}"): ("200", "FileContent"),
+    ("put", "/feature-spec-drafts/{draft_id}/files/{path}"): ("200", "FeatureSpecDraftInfo"),
+    ("delete", "/feature-spec-drafts/{draft_id}/files/{path}"): ("200", "FeatureSpecDraftInfo"),
+    ("post", "/feature-spec-drafts/{draft_id}/validate"): ("202", "JobRef"),
+    ("get", "/feature-spec-drafts/{draft_id}/validation"): ("200", "ValidationReport"),
+    ("post", "/feature-spec-drafts/{draft_id}/preview"): ("200", "FeaturePreview"),
+    ("post", "/feature-spec-drafts/{draft_id}/publish"): ("201", "FeatureSpecInfo"),
+    ("get", "/feature-specs/{name}/versions"): ("200", "[FeatureSpecInfo]"),
+    ("get", "/feature-specs/{name}/{version}/export"): ("200", "application/zip"),
+    ("post", "/feature-specs/import"): ("201", "FeatureSpecDraftInfo"),
+    ("delete", "/feature-specs/{name}/{version}"): ("204", None),
+    ("get", "/datasets/{dataset_id}/profile"): ("200", "DatasetProfile"),
+    ("get", "/datasets/{dataset_id}/units"): ("200", "UnitPage"),
+    ("post", "/datasets/{dataset_id}/features/preview"): ("200", "FeaturesPreview"),
 }
 REQUEST_BODIES = {("post", "/datasets"): "RegisterDataset",
-                  ("post", "/datasets/{dataset_id}/preview"): "AnalysisSettings",
+                  ("post", "/datasets/{dataset_id}/preview"): "PreviewSpecs",
                   ("post", "/runs"): "CreateRun",
                   ("post", "/adapter-drafts"): "CreateDraft",
                   ("patch", "/adapter-drafts/{draft_id}"): "RenameDraft",
                   ("put", "/adapter-drafts/{draft_id}/files/{path}"): "WriteFile",
                   ("post", "/adapter-drafts/{draft_id}/preview"): "PreviewRequest",
-                  ("post", "/adapter-drafts/{draft_id}/discover"): "DiscoveryRequest",
-                  ("post", "/adapter-drafts/{draft_id}/discovery/runs/{run_id}/apply"):
-                      "ApplyDiscovery",
+                  ("post", "/discovery/runs"): "DiscoveryRequest",
+                  ("post", "/discovery/runs/{run_id}/learned-sets"): "CreateLearnedSet",
+                  ("post", "/feature-spec-drafts"): "CreateFeatureSpecDraft",
+                  ("patch", "/feature-spec-drafts/{draft_id}"): "RenameDraft",
+                  ("put", "/feature-spec-drafts/{draft_id}/files/{path}"): "WriteFile",
+                  ("post", "/feature-spec-drafts/{draft_id}/preview"): "PreviewRequest",
                   ("post", "/plans"): "PlanRequestBody",
                   ("post", "/sources"): "CreateSource",
                   ("patch", "/sources/{source_id}"): "PatchSource",
-                  ("put", "/adapter-drafts/{draft_id}/discovery-data/from-snapshot"):
-                      "SnapshotId"}
+                  ("post", "/datasets/{dataset_id}/step-discovery"): "StepDiscoveryRequest",
+                  ("post", "/datasets/{dataset_id}/features/preview"): "PreviewFeatures"}
 # Bodies that may be left out entirely.
 OPTIONAL_BODIES = {("post", "/snapshots"): "CreateSnapshot",
                    ("post", "/sources/{source_id}/pulls"): "StartPull"}
@@ -117,6 +142,31 @@ OPTIONAL_BODIES = {("post", "/snapshots"): "CreateSnapshot",
 # snapshot that is committed and registered in one call, and deleting a dataset leaves its
 # snapshot; each now says so in its description.
 STORAGE_CHANGED = {"/datasets", "/datasets/upload", "/datasets/{dataset_id}"}
+# The separation of loading, features and analysis policy adds the features of a build to
+# these: the preview body (PreviewSpecs: AnalysisSettings and `features`) and the runs (a
+# CreateRun's `features`, a Run's `features`), and adds its own paths.
+FEATURES_CHANGED = {"/datasets/{dataset_id}/preview", "/runs", "/runs/{run_id}",
+                    "/runs/{run_id}/cancel"}
+FEATURES_ADDED = {"/feature-specs", "/feature-specs/{name}", "/learned-sets",
+                  "/learned-sets/{set_id}", "/datasets/{dataset_id}/step-discovery",
+                  "/datasets/{dataset_id}/profile", "/datasets/{dataset_id}/units",
+                  "/datasets/{dataset_id}/features/preview", "/discovery/runs",
+                  "/discovery/runs/{run_id}", "/discovery/runs/{run_id}/learned-sets",
+                  "/jobs/{job_id}", "/feature-spec-drafts", "/feature-spec-drafts/{draft_id}",
+                  "/feature-spec-drafts/{draft_id}/files/{path}",
+                  "/feature-spec-drafts/{draft_id}/validate",
+                  "/feature-spec-drafts/{draft_id}/validation",
+                  "/feature-spec-drafts/{draft_id}/preview",
+                  "/feature-spec-drafts/{draft_id}/publish", "/feature-specs/{name}/versions",
+                  "/feature-specs/{name}/{version}/export", "/feature-specs/import",
+                  "/feature-specs/{name}/{version}"}
+# Phase 5 of the separation removes discovery on drafts (section 8.4): discovery runs on
+# registered datasets (/discovery/runs) and writes learned sets.
+FEATURES_REMOVED = {"/adapter-drafts/{draft_id}/discovery-data",
+                    "/adapter-drafts/{draft_id}/discovery-data/from-snapshot",
+                    "/adapter-drafts/{draft_id}/discover", "/adapter-drafts/{draft_id}/discovery",
+                    "/adapter-drafts/{draft_id}/discovery/runs/{run_id}",
+                    "/adapter-drafts/{draft_id}/discovery/runs/{run_id}/apply"}
 
 
 @pytest.fixture(scope="module")
@@ -174,8 +224,7 @@ def test_ct02_every_endpoint_with_its_response_model(schema):
     assert list(put["requestBody"]["content"]) == ["application/octet-stream"]
     for method, path in (("post", "/datasets/upload"),
                          ("post", "/adapter-drafts/{draft_id}/fixture"),
-                         ("post", "/adapters/import"),
-                         ("put", "/adapter-drafts/{draft_id}/discovery-data")):
+                         ("post", "/adapters/import"), ("post", "/feature-specs/import")):
         upload = schema["paths"][API_PREFIX + path][method]["requestBody"]
         assert "multipart/form-data" in upload["content"], path
 
@@ -200,15 +249,17 @@ def test_sv06_existing_operations_unchanged(schema):
     before = planning_snapshots.load("api_paths")
     now = {p: json.dumps(op, sort_keys=True, ensure_ascii=False)
            for p, op in schema["paths"].items()}
-    changed = {API_PREFIX + p for p in STORAGE_CHANGED}
+    changed = {API_PREFIX + p for p in STORAGE_CHANGED | FEATURES_CHANGED}
+    removed = {API_PREFIX + p for p in FEATURES_REMOVED}
+    assert not removed & set(now)
+    removed &= set(before)                  # .../from-snapshot came with the storage spec
     assert changed <= set(before)
-    assert {p: now.get(p) for p in before if p not in changed} == {
-        p: op for p, op in before.items() if p not in changed}
+    assert {p: now.get(p) for p in before if p not in changed | removed} == {
+        p: op for p, op in before.items() if p not in changed | removed}
     storage = {API_PREFIX + path for _, path in ENDPOINTS
-               if path.startswith(("/snapshots", "/sources", "/pulls"))
-               or path.endswith("/from-snapshot")}
+               if path.startswith(("/snapshots", "/sources", "/pulls"))}
     assert set(now) - set(before) == {f"{API_PREFIX}/plan-presets", f"{API_PREFIX}/plans",
-                                      *storage}
+                                      *storage, *(API_PREFIX + p for p in FEATURES_ADDED)}
     schemas = schema["components"]["schemas"]
     assert {"PresetInfo", "PlanRequestBody", "PlanResponse"} <= set(schemas)
     assert "PLAN_INVALID" in typing.get_args(m.ErrorCode)

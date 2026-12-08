@@ -13,22 +13,22 @@
     {
       "stage": "spec",
       "status": "OK",
-      "duration_ms": 36
+      "duration_ms": 41
     },
     {
       "stage": "logic",
       "status": "OK",
-      "duration_ms": 90
+      "duration_ms": 51
     },
     {
       "stage": "build",
       "status": "OK",
-      "duration_ms": 157
+      "duration_ms": 218
     },
     {
       "stage": "conformance",
       "status": "OK",
-      "duration_ms": 1768
+      "duration_ms": 1704
     }
   ],
   "conformance": [

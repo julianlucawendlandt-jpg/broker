@@ -16,10 +16,11 @@ function relative(paths: string[]): string[] {
   return split.map((s) => (common ? s.slice(1) : s).join('/'));
 }
 
-// The step patterns of pulled runs: found on runs.jsonl, then uploaded with the runs.
-const PATTERNS = `cd src
-uv run python -m data.stepdiscovery ../tmp/<workflow>/runs.jsonl \\
-    --out ../tmp/<workflow>/patterns.json`;
+// A patterns.json of earlier versions becomes a learned set with this command, written where
+// the service reads learned sets (LEARNED_HOME; the service's default is <data root>/learned).
+const CONVERT = `cd src
+LEARNED_HOME=<the service's learned folder> \\
+uv run python -m data.learned import-patterns ../tmp/<workflow>/manifest.toml`;
 
 export function AddData() {
   const navigate = useNavigate();
@@ -64,10 +65,10 @@ export function AddData() {
     <>
       <h1>Add workflow data</h1>
       <p className="muted" style={{ maxWidth: 700 }}>
-        A workflow’s data is a folder with three files: <code>runs.jsonl</code> (one line per
-        run: its case, version, success or failure, and the steps it took),{' '}
-        <code>patterns.json</code> (the step patterns found automatically) and{' '}
-        <code>manifest.toml</code> (which ties them together).
+        A workflow’s data is a folder with two files: <code>runs.jsonl</code> (one line per run:
+        its case, version, success or failure, and the steps it took) and{' '}
+        <code>manifest.toml</code> (which describes it). Step patterns are found afterwards, on
+        the workflow’s page.
       </p>
       {wrongKind ? (
         <div className="note warn">
@@ -96,8 +97,8 @@ export function AddData() {
               <p className="small">
                 {parts.length} files, {(size / 2 ** 20).toFixed(1)} MB.{' '}
                 {hasPatterns
-                  ? 'Step patterns included.'
-                  : 'No patterns.json: only case inputs and the version will be tested.'}
+                  ? 'patterns.json is no longer read: find step patterns on the workflow’s page, or convert the file (see below).'
+                  : ''}
               </p>
               <button
                 className="btn primary"
@@ -122,17 +123,17 @@ export function AddData() {
       <div className="panel">
         <h2>Step patterns</h2>
         <p className="small">
-          Pulled runs come without step patterns, so only case inputs and the version are tested.
-          To test step patterns too, find them on the pulled <code>runs.jsonl</code> (on a share
-          of the cases, which are then held back from testing), then upload <code>runs.jsonl</code>,{' '}
-          <code>patterns.json</code> and the pulled <code>manifest.toml</code> with{' '}
-          <code>[annotation] patterns = "patterns.json"</code> added:
+          Step patterns are no longer uploaded: open the workflow and use{' '}
+          <strong>Find step patterns</strong>. It searches a share of the cases, which are then
+          held back from testing, and works on pulled runs too (keep the steps of each run).
         </p>
-        <pre className="cmd">{PATTERNS}</pre>
         <p className="small muted">
-          Options: <code>--share 0.5</code> (share of cases used to find patterns),{' '}
-          <code>--seed 0</code>, <code>--versions A,B</code>, <code>--max-patterns 30</code>.
+          A folder of an earlier version, with <code>patterns.json</code> and{' '}
+          <code>[annotation] patterns = "patterns.json"</code> in its manifest, is refused. Convert
+          the patterns into a learned set, replace that line with the{' '}
+          <code>[features]</code> table the command prints, then upload the folder:
         </p>
+        <pre className="cmd">{CONVERT}</pre>
       </div>
     </>
   );

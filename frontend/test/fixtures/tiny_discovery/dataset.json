@@ -1,0 +1,106 @@
+{
+  "id": "ds_000000000002",
+  "dataset_id": "discovery_1",
+  "adapter": {
+    "name": "disc_demo",
+    "version": "1.0.0"
+  },
+  "snapshot": {
+    "id": "snap_000000000003",
+    "origin": "UPLOAD",
+    "label": null
+  },
+  "label": null,
+  "fingerprint": "8e17ef5f55abcdc801f2c4fb4531d0e5",
+  "dataset_hash": "df7ec403b4dbb76acf4a75dfe0ef440b",
+  "n_units": 1700,
+  "n_groups": 4,
+  "replicates": [
+    {
+      "id": "R1",
+      "kind": "INDEPENDENT",
+      "parent": null
+    },
+    {
+      "id": "R2",
+      "kind": "INDEPENDENT",
+      "parent": null
+    }
+  ],
+  "channels": [
+    "main"
+  ],
+  "hypotheses": [
+    {
+      "name": "LAST3",
+      "components": [
+        "last3"
+      ],
+      "stratum": null,
+      "extra_baseline": [],
+      "description": "the last three bases"
+    }
+  ],
+  "unit_fields": [
+    {
+      "name": "id",
+      "type": "text"
+    },
+    {
+      "name": "group",
+      "type": "text"
+    },
+    {
+      "name": "length",
+      "type": "int"
+    },
+    {
+      "name": "anchor",
+      "type": "int"
+    },
+    {
+      "name": "seq",
+      "type": "text"
+    }
+  ],
+  "manifest_analysis": {},
+  "qc": {
+    "units_annotated": 1700,
+    "units_kept": 1700,
+    "drops": [],
+    "reads": [
+      {
+        "replicate": "R1",
+        "channel": "main",
+        "total": 57852,
+        "assigned": 57852,
+        "out_of_window": 0,
+        "unknown_unit": 0,
+        "dropped_unit": 0,
+        "median_reads": 34,
+        "mean_reads": 34.03058823529412
+      },
+      {
+        "replicate": "R2",
+        "channel": "main",
+        "total": 57973,
+        "assigned": 57973,
+        "out_of_window": 0,
+        "unknown_unit": 0,
+        "dropped_unit": 0,
+        "median_reads": 34,
+        "mean_reads": 34.10176470588235
+      }
+    ]
+  },
+  "warnings": [
+    {
+      "code": "ADAPTER_VERSION_NOT_PINNED",
+      "message": "[dataset] sets no adapter_version; built with the latest version of disc_demo, 1.0.0",
+      "feature": null
+    }
+  ],
+  "created_at": "2026-01-01T00:00:11.000000Z",
+  "n_runs": 0,
+  "latest_run": null
+}

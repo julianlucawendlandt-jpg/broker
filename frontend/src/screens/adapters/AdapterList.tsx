@@ -53,7 +53,7 @@ function Published() {
                 <th>Latest version</th>
                 <th>Unit</th>
                 <th>Published</th>
-                <th className="num">Hypotheses</th>
+                <th>Default features</th>
               </tr>
             </thead>
             <tbody>
@@ -68,7 +68,11 @@ function Published() {
                   <td>{a.version}</td>
                   <td>{a.unit ?? '—'}</td>
                   <td>{fmtTime(a.published_at)}</td>
-                  <td className="num">{a.catalog.length}</td>
+                  <td>
+                    {a.default_features == null
+                      ? '—'
+                      : `${a.default_features.name} ${a.default_features.version ?? ''}`.trim()}
+                  </td>
                 </tr>
               ))}
             </tbody>

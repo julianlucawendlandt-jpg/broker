@@ -29,15 +29,17 @@ export const keys = {
   /** The content hash in the key makes a preview of older content a different entry. */
   featurePreview: (id: string, feature: string, nUnits: number, contentHash: string) =>
     ['drafts', id, 'preview', feature, nUnits, contentHash] as const,
-  /** Every file of a draft (apply and clear rewrite adapter.yaml and learned/). */
+  /** Every file of a draft (an import or upload rewrites them). */
   draftFiles: (id: string) => ['drafts', id, 'file'] as const,
   discoveryModules: ['discovery-modules'] as const,
-  /** The draft's discovery state and runs: whether a run is stale follows the content. */
-  discovery: (id: string) => ['drafts', id, 'discovery'] as const,
-  discoveryState: (id: string, contentHash: string) =>
-    ['drafts', id, 'discovery', 'state', contentHash] as const,
-  discoveryRun: (id: string, runId: string, contentHash: string) =>
-    ['drafts', id, 'discovery', 'run', runId, contentHash] as const,
+  /** The discovery runs on a dataset's data (DS-24: discovery runs on datasets). */
+  discoveryRuns: (datasetId: string) => ['datasets', datasetId, 'discovery-runs'] as const,
+  /** A run's review does not change once written. */
+  discoveryRun: (runId: string) => ['discovery-runs', runId] as const,
+  job: (jobId: string) => ['jobs', jobId] as const,
+  learnedSets: ['learned-sets'] as const,
+  featureSpec: (name: string, version: string | null) =>
+    ['feature-specs', name, version ?? 'latest'] as const,
   /** Plans themselves are not cached: usePlan sends each one (planning frontend spec 6). */
   planPresets: ['plan-presets'] as const,
 };

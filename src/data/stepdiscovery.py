@@ -1,13 +1,16 @@
-"""Layer 4: find step patterns in workflow runs and write the patterns file the workflow-runs
-adapter reads (`adapters.workflow`, annotation `patterns`).
+"""Layer 4: find step patterns in workflow runs and write them as a learned set (`data.learned`,
+scorer `workflow_strand`, exclusion DROP by `meta:case`; separation spec 6.5).
 
-    python -m data.stepdiscovery RUNS.jsonl [...] --out patterns.json
-                                 [--versions A,B] [--share 0.5] [--seed 0] [--max-patterns 30]
+    python -m data.stepdiscovery MANIFEST [--share 0.5] [--seed 0] [--max-patterns 30]
+                                          [--min-support 10]
+
+prints the learned set's id; name it in the manifest's [features] learned_sets.
 
 1. The runs of the analysed versions, their steps encoded as aligned strands
    (`adapters.workflow.encode`, outcome-blind).
 2. The split, by case: a seeded share of the cases (`adapters.workflow.in_discovery`) is used for
-   discovery; the adapter drops their runs, so nothing is tested on what it was found on.
+   discovery; the learned set consumes those cases, so `materialize` drops their runs and
+   nothing is tested on what it was found on.
 3. Discovery: every requested module on every strand of the discovery runs. Units are runs,
    grouped by case (`DiscoveryData.groups`), their profile the outcome (one count in the bin
    `success` or the failure stage; stages with fewer than MIN_BIN runs share `other`).
@@ -19,7 +22,6 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import hashlib
-import json
 import math
 import sys
 from collections import Counter
@@ -31,8 +33,8 @@ import numpy as np
 
 from core import rng
 
-from . import steps
-from .adapters import workflow
+from . import learned, steps
+from .adapters import base, workflow
 from .adapters.utils.discovery import (
     BudgetExceeded,
     DiscoveryData,
@@ -44,7 +46,7 @@ from .adapters.utils.discovery import (
     params_problems,
     screen,
 )
-from .contracts import DataError
+from .contracts import DataError, LoadedDataset
 from .discovery import registry
 
 MIN_BIN = 10                    # failure stages with fewer discovery runs share the bin "other"
@@ -59,7 +61,6 @@ MODULE_PARAMS: dict[str, dict[str, Any]] = {
 
 @dataclass(frozen=True)
 class StepDiscoverySpec:
-    versions: tuple = ()                # the analysed versions; empty: all
     share: float = 0.5                  # share of the cases used for discovery
     seed: int = 0
     max_patterns: int = 30
@@ -101,9 +102,18 @@ def pattern_name(label: str, taken: set) -> str:
     return name
 
 
-def discover(runs: Mapping[str, workflow.Run], spec: StepDiscoverySpec,
-             progress: Callable[[str], Any] | None = None) -> dict[str, Any]:
-    """The patterns file (`workflow.patterns_document`) of these runs."""
+def _found(versions: Sequence[str], discovery_cases: Sequence[str], enc: Any,
+           patterns: Sequence[Mapping[str, Any]], info: Mapping[str, Any]) -> dict[str, Any]:
+    used = sorted({p["strand"] for p in patterns})
+    return {"versions": sorted(versions), "discovery_cases": sorted(discovery_cases),
+            "strands": {s: workflow.strand_record(enc.strands[s]) for s in used},
+            "patterns": [dict(p) for p in patterns], "info": dict(info)}
+
+
+def find(runs: Mapping[str, workflow.Run], versions: Sequence[str], spec: StepDiscoverySpec,
+         progress: Callable[[str], Any] | None = None) -> dict[str, Any]:
+    """The step patterns of these runs (of `versions`; empty: all): {versions, discovery_cases,
+    strands (the records of the strands the patterns use), patterns, info}."""
     say = progress or (lambda _text: None)
     problems = spec.problems()
     offered = registry.modules(testing=True)
@@ -111,7 +121,7 @@ def discover(runs: Mapping[str, workflow.Run], spec: StepDiscoverySpec,
                  for m in spec.modules if m not in offered]
     if problems:
         raise DataError("; ".join(problems))
-    selected = workflow.select(runs, spec.versions)
+    selected = workflow.select(runs, tuple(versions))
     if not any(runs[u].steps for u in selected):
         raise DataError("the runs have no steps")
     disc_cases = sorted({runs[u].case for u in selected
@@ -137,7 +147,7 @@ def discover(runs: Mapping[str, workflow.Run], spec: StepDiscoverySpec,
                for name, code in enc.strands.items()}
     if not strands:
         info["note"] = "no strand varies between runs"
-        return workflow.patterns_document(spec.versions, disc_cases, enc, [], info)
+        return _found(versions, disc_cases, enc, [], info)
     first = next(iter(strands))
     data = DiscoveryData(
         unit_keys=np.array([selected[k] for k in rows]), sequences=strands[first].sequences,
@@ -197,37 +207,68 @@ def discover(runs: Mapping[str, workflow.Run], spec: StepDiscoverySpec,
             "aliases": list(code.aliases)})
     info.update(min_support=support, candidates=len(pool), dropped=dict(dropped),
                 module_errors=errors)
-    return workflow.patterns_document(spec.versions, disc_cases, enc, patterns, info)
+    return _found(versions, disc_cases, enc, patterns, info)
 
 
-def write(path: str, document: Mapping[str, Any]) -> None:
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(document, fh, indent=1, sort_keys=True, ensure_ascii=False)
-        fh.write("\n")
+def learned_set(found: Mapping[str, Any], spec: StepDiscoverySpec, source: Mapping[str, Any],
+                root: str | None = None) -> learned.LearnedSet:
+    """The learned set of a `find` result: scorer workflow_strand, DROP by meta:case."""
+    if not found["patterns"]:
+        raise DataError("step discovery found no pattern; nothing to write")
+    cases = found["discovery_cases"]
+    key = "meta:case"
+    features = [{**p, "label": p["name"][len(workflow.STEP):], "status": "FOUND"}
+                for p in found["patterns"]]
+    data = learned.document(
+        adapter=workflow.ADAPTER.name, unit_contract=base.unit_contract(workflow.ADAPTER),
+        source=source,
+        discovery={"run_id": None, "module": {"name": "stepdiscovery", "version": "1.0.0"},
+                   "params": {"modules": list(spec.modules), "max_patterns": spec.max_patterns,
+                              "min_support": spec.min_support,
+                              "min_support_share": spec.min_support_share,
+                              "dedupe_rho": spec.dedupe_rho},
+                   "scheme": {"type": "case_split", "share": spec.share, "seed": spec.seed},
+                   "outcome_blind": False, "info": found["info"]},
+        scorer={"kind": "workflow_strand", "versions": list(found["versions"]),
+                "strands": dict(found["strands"])},
+        exclusion="DROP", key=key, n=len(cases),
+        consumed_sha256=learned.consumed_sha256(key, cases), features=features)
+    return learned.create(data, cases, root)
+
+
+def discover(loaded: LoadedDataset, spec: StepDiscoverySpec,
+             progress: Callable[[str], Any] | None = None,
+             root: str | None = None) -> learned.LearnedSet:
+    """Find step patterns on a loaded workflow-runs dataset and write them as a learned set."""
+    if loaded.adapter.name != workflow.ADAPTER.name:
+        raise DataError(f"step discovery takes a {workflow.ADAPTER.name} dataset, not "
+                        f"{loaded.adapter.name}")
+    found = find(loaded.raw.runs, tuple(loaded.params.get("versions", ())), spec, progress)
+    return learned_set(found, spec, {"dataset_id": loaded.manifest.dataset_id,
+                                     "manifest_fingerprint": loaded.manifest.fingerprint}, root)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m data.stepdiscovery",
-                                     description="Find step patterns in workflow runs.")
-    parser.add_argument("runs", nargs="+", help="run record files (JSON Lines)")
-    parser.add_argument("--out", required=True)
-    parser.add_argument("--versions", default="")
+                                     description="Find step patterns in workflow runs and write "
+                                                 "them as a learned set.")
+    parser.add_argument("manifest", help="manifest of a workflow_runs dataset")
     parser.add_argument("--share", type=float, default=0.5)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--max-patterns", type=int, default=30)
     parser.add_argument("--min-support", type=int, default=10)
     args = parser.parse_args(argv)
-    spec = StepDiscoverySpec(versions=tuple(v for v in args.versions.split(",") if v),
-                             share=args.share, seed=args.seed, max_patterns=args.max_patterns,
+    spec = StepDiscoverySpec(share=args.share, seed=args.seed, max_patterns=args.max_patterns,
                              min_support=args.min_support)
+    from . import assemble, manifest
     try:
-        runs = workflow.load_runs((p, p) for p in args.runs)
-        document = discover(runs, spec, progress=lambda t: print(t, file=sys.stderr))
+        loaded = assemble.load(manifest.load(args.manifest))
+        found = discover(loaded, spec, progress=lambda t: print(t, file=sys.stderr))
     except DataError as err:
         print(f"error: {err}", file=sys.stderr)
         return 2
-    write(args.out, document)
-    print(args.out)
+    print(found.id)
+    print(f'[features] learned_sets = ["{found.id}"]', file=sys.stderr)
     return 0
 
 

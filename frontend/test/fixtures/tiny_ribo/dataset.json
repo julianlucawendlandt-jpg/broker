@@ -12,7 +12,7 @@
   },
   "label": null,
   "fingerprint": "42c0daf296ca73c0e6fcf216aeb22778",
-  "dataset_hash": "c988fe40a00c34a723326014414652b6",
+  "dataset_hash": "b3ecf7df210228de6418194773eea6e0",
   "n_units": 2,
   "n_groups": 2,
   "replicates": [
@@ -124,6 +124,32 @@
       "description": "local folding energy"
     }
   ],
+  "unit_fields": [
+    {
+      "name": "id",
+      "type": "text"
+    },
+    {
+      "name": "group",
+      "type": "text"
+    },
+    {
+      "name": "length",
+      "type": "int"
+    },
+    {
+      "name": "anchor",
+      "type": "int"
+    },
+    {
+      "name": "msi",
+      "type": "int"
+    },
+    {
+      "name": "seq",
+      "type": "text"
+    }
+  ],
   "manifest_analysis": {
     "hypotheses": [
       "AUG",
@@ -186,7 +212,13 @@
       }
     ]
   },
-  "warnings": [],
+  "warnings": [
+    {
+      "code": "FEATURE_PARAM_IN_PARAMS",
+      "message": "[params] stratum_width is a feature param; move it to [features.params]",
+      "feature": null
+    }
+  ],
   "created_at": "2026-01-01T00:00:00.000000Z",
   "n_runs": 0,
   "latest_run": null

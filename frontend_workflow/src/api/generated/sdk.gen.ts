@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type ServerSentEventsResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { ApplyDiscoveryRunData, ApplyDiscoveryRunErrors, ApplyDiscoveryRunResponses, CancelRunData, CancelRunErrors, CancelRunResponses, ClearDiscoveryData, ClearDiscoveryErrors, ClearDiscoveryResponses, CommitSnapshotData, CommitSnapshotErrors, CommitSnapshotResponses, CreateDraftData, CreateDraftErrors, CreateDraftResponses, CreatePlanData, CreatePlanErrors, CreatePlanResponses, CreateRunData, CreateRunErrors, CreateRunResponses, CreateSnapshotData, CreateSnapshotErrors, CreateSnapshotResponses, CreateSourceData, CreateSourceErrors, CreateSourceResponses, DeleteAdapterData, DeleteAdapterErrors, DeleteAdapterResponses, DeleteDatasetData, DeleteDatasetErrors, DeleteDatasetResponses, DeleteDiscoveryDataData, DeleteDiscoveryDataErrors, DeleteDiscoveryDataResponses, DeleteDraftData, DeleteDraftErrors, DeleteDraftFileData, DeleteDraftFileErrors, DeleteDraftFileResponses, DeleteDraftResponses, DeleteSnapshotData, DeleteSnapshotErrors, DeleteSnapshotFileData, DeleteSnapshotFileErrors, DeleteSnapshotFileResponses, DeleteSnapshotResponses, DeleteSourceData, DeleteSourceErrors, DeleteSourceResponses, DiscoverDraftData, DiscoverDraftErrors, DiscoverDraftResponses, ExportAdapterData, ExportAdapterErrors, ExportAdapterResponses, GetAdapterData, GetAdapterErrors, GetAdapterResponses, GetDatasetData, GetDatasetErrors, GetDatasetResponses, GetDiscoveryData, GetDiscoveryErrors, GetDiscoveryResponses, GetDiscoveryRunData, GetDiscoveryRunErrors, GetDiscoveryRunResponses, GetDraftData, GetDraftErrors, GetDraftFileData, GetDraftFileErrors, GetDraftFileResponses, GetDraftResponses, GetPullData, GetPullErrors, GetPullResponses, GetRecordData, GetRecordErrors, GetRecordResponses, GetRunData, GetRunErrors, GetRunResponses, GetSnapshotData, GetSnapshotErrors, GetSnapshotFileData, GetSnapshotFileErrors, GetSnapshotFileResponses, GetSnapshotResponses, GetSourceData, GetSourceErrors, GetSourceResponses, GetTableData, GetTableErrors, GetTableResponses, GetTableTsvData, GetTableTsvErrors, GetTableTsvResponses, GetValidationData, GetValidationErrors, GetValidationResponses, GetVerdictsData, GetVerdictsErrors, GetVerdictsResponses, HealthData, HealthErrors, HealthResponses, ImportAdapterData, ImportAdapterErrors, ImportAdapterResponses, JobEventsData, JobEventsErrors, JobEventsResponse, JobEventsResponses, ListAdaptersData, ListAdaptersErrors, ListAdaptersResponses, ListDatasetsData, ListDatasetsErrors, ListDatasetsResponses, ListDiscoveryModulesData, ListDiscoveryModulesErrors, ListDiscoveryModulesResponses, ListDraftsData, ListDraftsErrors, ListDraftsResponses, ListPlanPresetsData, ListPlanPresetsErrors, ListPlanPresetsResponses, ListPullsData, ListPullsErrors, ListPullsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListSnapshotFilesData, ListSnapshotFilesErrors, ListSnapshotFilesResponses, ListSnapshotsData, ListSnapshotsErrors, ListSnapshotsResponses, ListSourcesData, ListSourcesErrors, ListSourcesResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ListVersionsData, ListVersionsErrors, ListVersionsResponses, PreviewFeatureData, PreviewFeatureErrors, PreviewFeatureResponses, PreviewSpecsData, PreviewSpecsErrors, PreviewSpecsResponses, PublishDraftData, PublishDraftErrors, PublishDraftResponses, PullEventsData, PullEventsErrors, PullEventsResponse, PullEventsResponses, PutDiscoveryDataData, PutDiscoveryDataErrors, PutDiscoveryDataFromSnapshotData, PutDiscoveryDataFromSnapshotErrors, PutDiscoveryDataFromSnapshotResponses, PutDiscoveryDataResponses, PutDraftFileData, PutDraftFileErrors, PutDraftFileResponses, PutSnapshotFileData, PutSnapshotFileErrors, PutSnapshotFileResponses, RegisterDatasetData, RegisterDatasetErrors, RegisterDatasetResponses, RenameDraftData, RenameDraftErrors, RenameDraftResponses, RunEventsData, RunEventsErrors, RunEventsResponse, RunEventsResponses, StartPullData, StartPullErrors, StartPullResponses, UpdateSourceData, UpdateSourceErrors, UpdateSourceResponses, UploadDatasetData, UploadDatasetErrors, UploadDatasetResponses, UploadFixtureData, UploadFixtureErrors, UploadFixtureResponses, ValidateDraftData, ValidateDraftErrors, ValidateDraftResponses } from './types.gen';
+import type { CancelRunData, CancelRunErrors, CancelRunResponses, CommitSnapshotData, CommitSnapshotErrors, CommitSnapshotResponses, CreateDraftData, CreateDraftErrors, CreateDraftResponses, CreateFeatureSpecDraftData, CreateFeatureSpecDraftErrors, CreateFeatureSpecDraftResponses, CreateLearnedSetData, CreateLearnedSetErrors, CreateLearnedSetResponses, CreatePlanData, CreatePlanErrors, CreatePlanResponses, CreateRunData, CreateRunErrors, CreateRunResponses, CreateSnapshotData, CreateSnapshotErrors, CreateSnapshotResponses, CreateSourceData, CreateSourceErrors, CreateSourceResponses, DeleteAdapterData, DeleteAdapterErrors, DeleteAdapterResponses, DeleteDatasetData, DeleteDatasetErrors, DeleteDatasetResponses, DeleteDraftData, DeleteDraftErrors, DeleteDraftFileData, DeleteDraftFileErrors, DeleteDraftFileResponses, DeleteDraftResponses, DeleteFeatureSpecData, DeleteFeatureSpecDraftData, DeleteFeatureSpecDraftErrors, DeleteFeatureSpecDraftFileData, DeleteFeatureSpecDraftFileErrors, DeleteFeatureSpecDraftFileResponses, DeleteFeatureSpecDraftResponses, DeleteFeatureSpecErrors, DeleteFeatureSpecResponses, DeleteSnapshotData, DeleteSnapshotErrors, DeleteSnapshotFileData, DeleteSnapshotFileErrors, DeleteSnapshotFileResponses, DeleteSnapshotResponses, DeleteSourceData, DeleteSourceErrors, DeleteSourceResponses, ExportAdapterData, ExportAdapterErrors, ExportAdapterResponses, ExportFeatureSpecData, ExportFeatureSpecErrors, ExportFeatureSpecResponses, GetAdapterData, GetAdapterErrors, GetAdapterResponses, GetDatasetData, GetDatasetErrors, GetDatasetResponses, GetDiscoveryRunData, GetDiscoveryRunErrors, GetDiscoveryRunResponses, GetDraftData, GetDraftErrors, GetDraftFileData, GetDraftFileErrors, GetDraftFileResponses, GetDraftResponses, GetFeatureSpecData, GetFeatureSpecDraftData, GetFeatureSpecDraftErrors, GetFeatureSpecDraftFileData, GetFeatureSpecDraftFileErrors, GetFeatureSpecDraftFileResponses, GetFeatureSpecDraftResponses, GetFeatureSpecErrors, GetFeatureSpecResponses, GetFeatureSpecValidationData, GetFeatureSpecValidationErrors, GetFeatureSpecValidationResponses, GetJobData, GetJobErrors, GetJobResponses, GetLearnedSetData, GetLearnedSetErrors, GetLearnedSetResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetPullData, GetPullErrors, GetPullResponses, GetRecordData, GetRecordErrors, GetRecordResponses, GetRunData, GetRunErrors, GetRunResponses, GetSnapshotData, GetSnapshotErrors, GetSnapshotFileData, GetSnapshotFileErrors, GetSnapshotFileResponses, GetSnapshotResponses, GetSourceData, GetSourceErrors, GetSourceResponses, GetTableData, GetTableErrors, GetTableResponses, GetTableTsvData, GetTableTsvErrors, GetTableTsvResponses, GetUnitsData, GetUnitsErrors, GetUnitsResponses, GetValidationData, GetValidationErrors, GetValidationResponses, GetVerdictsData, GetVerdictsErrors, GetVerdictsResponses, HealthData, HealthErrors, HealthResponses, ImportAdapterData, ImportAdapterErrors, ImportAdapterResponses, ImportFeatureSpecData, ImportFeatureSpecErrors, ImportFeatureSpecResponses, JobEventsData, JobEventsErrors, JobEventsResponse, JobEventsResponses, ListAdaptersData, ListAdaptersErrors, ListAdaptersResponses, ListDatasetsData, ListDatasetsErrors, ListDatasetsResponses, ListDiscoveryModulesData, ListDiscoveryModulesErrors, ListDiscoveryModulesResponses, ListDiscoveryRunsData, ListDiscoveryRunsErrors, ListDiscoveryRunsResponses, ListDraftsData, ListDraftsErrors, ListDraftsResponses, ListFeatureSpecDraftsData, ListFeatureSpecDraftsErrors, ListFeatureSpecDraftsResponses, ListFeatureSpecsData, ListFeatureSpecsErrors, ListFeatureSpecsResponses, ListFeatureSpecVersionsData, ListFeatureSpecVersionsErrors, ListFeatureSpecVersionsResponses, ListLearnedSetsData, ListLearnedSetsErrors, ListLearnedSetsResponses, ListPlanPresetsData, ListPlanPresetsErrors, ListPlanPresetsResponses, ListPullsData, ListPullsErrors, ListPullsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListSnapshotFilesData, ListSnapshotFilesErrors, ListSnapshotFilesResponses, ListSnapshotsData, ListSnapshotsErrors, ListSnapshotsResponses, ListSourcesData, ListSourcesErrors, ListSourcesResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ListVersionsData, ListVersionsErrors, ListVersionsResponses, PreviewFeatureData, PreviewFeatureErrors, PreviewFeatureResponses, PreviewFeaturesData, PreviewFeaturesErrors, PreviewFeatureSpecFeatureData, PreviewFeatureSpecFeatureErrors, PreviewFeatureSpecFeatureResponses, PreviewFeaturesResponses, PreviewSpecsData, PreviewSpecsErrors, PreviewSpecsResponses, PublishDraftData, PublishDraftErrors, PublishDraftResponses, PublishFeatureSpecDraftData, PublishFeatureSpecDraftErrors, PublishFeatureSpecDraftResponses, PullEventsData, PullEventsErrors, PullEventsResponse, PullEventsResponses, PutDraftFileData, PutDraftFileErrors, PutDraftFileResponses, PutFeatureSpecDraftFileData, PutFeatureSpecDraftFileErrors, PutFeatureSpecDraftFileResponses, PutSnapshotFileData, PutSnapshotFileErrors, PutSnapshotFileResponses, RegisterDatasetData, RegisterDatasetErrors, RegisterDatasetResponses, RenameDraftData, RenameDraftErrors, RenameDraftResponses, RenameFeatureSpecDraftData, RenameFeatureSpecDraftErrors, RenameFeatureSpecDraftResponses, RunEventsData, RunEventsErrors, RunEventsResponse, RunEventsResponses, StartDiscoveryData, StartDiscoveryErrors, StartDiscoveryResponses, StartPullData, StartPullErrors, StartPullResponses, StepDiscoveryData, StepDiscoveryErrors, StepDiscoveryResponses, UpdateSourceData, UpdateSourceErrors, UpdateSourceResponses, UploadDatasetData, UploadDatasetErrors, UploadDatasetResponses, UploadFixtureData, UploadFixtureErrors, UploadFixtureResponses, ValidateDraftData, ValidateDraftErrors, ValidateDraftResponses, ValidateFeatureSpecDraftData, ValidateFeatureSpecDraftErrors, ValidateFeatureSpecDraftResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -50,89 +50,6 @@ export const getDraft = <ThrowOnError extends boolean = false>(options: Options<
  */
 export const renameDraft = <ThrowOnError extends boolean = false>(options: Options<RenameDraftData, ThrowOnError>): RequestResult<RenameDraftResponses, RenameDraftErrors, ThrowOnError> => (options.client ?? client).patch<RenameDraftResponses, RenameDraftErrors, ThrowOnError>({
     url: '/api/v1/adapter-drafts/{draft_id}',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Discover Draft
- *
- * Start a discovery job; the request is checked first (PARAMS_INVALID, ...).
- */
-export const discoverDraft = <ThrowOnError extends boolean = false>(options: Options<DiscoverDraftData, ThrowOnError>): RequestResult<DiscoverDraftResponses, DiscoverDraftErrors, ThrowOnError> => (options.client ?? client).post<DiscoverDraftResponses, DiscoverDraftErrors, ThrowOnError>({
-    url: '/api/v1/adapter-drafts/{draft_id}/discover',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Clear Discovery
- *
- * Remove the discovered features, catalog entries and discovery block.
- */
-export const clearDiscovery = <ThrowOnError extends boolean = false>(options: Options<ClearDiscoveryData, ThrowOnError>): RequestResult<ClearDiscoveryResponses, ClearDiscoveryErrors, ThrowOnError> => (options.client ?? client).delete<ClearDiscoveryResponses, ClearDiscoveryErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}/discovery', ...options });
-
-/**
- * Get Discovery
- */
-export const getDiscovery = <ThrowOnError extends boolean = false>(options: Options<GetDiscoveryData, ThrowOnError>): RequestResult<GetDiscoveryResponses, GetDiscoveryErrors, ThrowOnError> => (options.client ?? client).get<GetDiscoveryResponses, GetDiscoveryErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}/discovery', ...options });
-
-/**
- * Delete Discovery Data
- *
- * Remove the draft's discovery data; applied features and runs stay.
- */
-export const deleteDiscoveryData = <ThrowOnError extends boolean = false>(options: Options<DeleteDiscoveryDataData, ThrowOnError>): RequestResult<DeleteDiscoveryDataResponses, DeleteDiscoveryDataErrors, ThrowOnError> => (options.client ?? client).delete<DeleteDiscoveryDataResponses, DeleteDiscoveryDataErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}/discovery-data', ...options });
-
-/**
- * Put Discovery Data
- *
- * Replace the draft's discovery data (manifest.toml at the root, as for a fixture).
- */
-export const putDiscoveryData = <ThrowOnError extends boolean = false>(options: Options<PutDiscoveryDataData, ThrowOnError>): RequestResult<PutDiscoveryDataResponses, PutDiscoveryDataErrors, ThrowOnError> => (options.client ?? client).put<PutDiscoveryDataResponses, PutDiscoveryDataErrors, ThrowOnError>({
-    ...formDataBodySerializer,
-    url: '/api/v1/adapter-drafts/{draft_id}/discovery-data',
-    ...options,
-    headers: {
-        'Content-Type': null,
-        ...options.headers
-    }
-});
-
-/**
- * Put Discovery Data From Snapshot
- *
- * Replace the draft's discovery data by every file of a COMMITTED snapshot, read from
- * the store (no download and upload again).
- */
-export const putDiscoveryDataFromSnapshot = <ThrowOnError extends boolean = false>(options: Options<PutDiscoveryDataFromSnapshotData, ThrowOnError>): RequestResult<PutDiscoveryDataFromSnapshotResponses, PutDiscoveryDataFromSnapshotErrors, ThrowOnError> => (options.client ?? client).put<PutDiscoveryDataFromSnapshotResponses, PutDiscoveryDataFromSnapshotErrors, ThrowOnError>({
-    url: '/api/v1/adapter-drafts/{draft_id}/discovery-data/from-snapshot',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Get Discovery Run
- */
-export const getDiscoveryRun = <ThrowOnError extends boolean = false>(options: Options<GetDiscoveryRunData, ThrowOnError>): RequestResult<GetDiscoveryRunResponses, GetDiscoveryRunErrors, ThrowOnError> => (options.client ?? client).get<GetDiscoveryRunResponses, GetDiscoveryRunErrors, ThrowOnError>({ url: '/api/v1/adapter-drafts/{draft_id}/discovery/runs/{run_id}', ...options });
-
-/**
- * Apply Discovery Run
- *
- * Write the selected candidates of the run into the draft, replacing the applied
- * run's.
- */
-export const applyDiscoveryRun = <ThrowOnError extends boolean = false>(options: Options<ApplyDiscoveryRunData, ThrowOnError>): RequestResult<ApplyDiscoveryRunResponses, ApplyDiscoveryRunErrors, ThrowOnError> => (options.client ?? client).post<ApplyDiscoveryRunResponses, ApplyDiscoveryRunErrors, ThrowOnError>({
-    url: '/api/v1/adapter-drafts/{draft_id}/discovery/runs/{run_id}/apply',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -291,7 +208,25 @@ export const deleteDataset = <ThrowOnError extends boolean = false>(options: Opt
 export const getDataset = <ThrowOnError extends boolean = false>(options: Options<GetDatasetData, ThrowOnError>): RequestResult<GetDatasetResponses, GetDatasetErrors, ThrowOnError> => (options.client ?? client).get<GetDatasetResponses, GetDatasetErrors, ThrowOnError>({ url: '/api/v1/datasets/{dataset_id}', ...options });
 
 /**
+ * Preview Features
+ *
+ * The features a selection builds: per feature its source, kind, columns, allowed
+ * roles, missing units and whether it is constant; the catalog, the exclusions and the
+ * warnings. Nothing in it depends on outcomes.
+ */
+export const previewFeatures = <ThrowOnError extends boolean = false>(options: Options<PreviewFeaturesData, ThrowOnError>): RequestResult<PreviewFeaturesResponses, PreviewFeaturesErrors, ThrowOnError> => (options.client ?? client).post<PreviewFeaturesResponses, PreviewFeaturesErrors, ThrowOnError>({
+    url: '/api/v1/datasets/{dataset_id}/features/preview',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Preview Specs
+ *
+ * The specs a run with these settings (and features) would make.
  */
 export const previewSpecs = <ThrowOnError extends boolean = false>(options: Options<PreviewSpecsData, ThrowOnError>): RequestResult<PreviewSpecsResponses, PreviewSpecsErrors, ThrowOnError> => (options.client ?? client).post<PreviewSpecsResponses, PreviewSpecsErrors, ThrowOnError>({
     url: '/api/v1/datasets/{dataset_id}/preview',
@@ -303,9 +238,224 @@ export const previewSpecs = <ThrowOnError extends boolean = false>(options: Opti
 });
 
 /**
+ * Get Profile
+ *
+ * Units, groups, replicates, the load QC and every unit field: no per-position counts,
+ * no outcome, no feature (I-2).
+ */
+export const getProfile = <ThrowOnError extends boolean = false>(options: Options<GetProfileData, ThrowOnError>): RequestResult<GetProfileResponses, GetProfileErrors, ThrowOnError> => (options.client ?? client).get<GetProfileResponses, GetProfileErrors, ThrowOnError>({ url: '/api/v1/datasets/{dataset_id}/profile', ...options });
+
+/**
+ * Step Discovery
+ *
+ * Start finding step patterns on a workflow_runs dataset; the job's result names the
+ * learned set it writes ({learned_set}: scorer workflow_strand, DROP by case). Name the
+ * set in a run's features to test them.
+ */
+export const stepDiscovery = <ThrowOnError extends boolean = false>(options: Options<StepDiscoveryData, ThrowOnError>): RequestResult<StepDiscoveryResponses, StepDiscoveryErrors, ThrowOnError> => (options.client ?? client).post<StepDiscoveryResponses, StepDiscoveryErrors, ThrowOnError>({
+    url: '/api/v1/datasets/{dataset_id}/step-discovery',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Units
+ *
+ * A page of the unit table (id, group, length, anchor, the unit fields).
+ */
+export const getUnits = <ThrowOnError extends boolean = false>(options: Options<GetUnitsData, ThrowOnError>): RequestResult<GetUnitsResponses, GetUnitsErrors, ThrowOnError> => (options.client ?? client).get<GetUnitsResponses, GetUnitsErrors, ThrowOnError>({ url: '/api/v1/datasets/{dataset_id}/units', ...options });
+
+/**
  * List Discovery Modules
  */
 export const listDiscoveryModules = <ThrowOnError extends boolean = false>(options?: Options<ListDiscoveryModulesData, ThrowOnError>): RequestResult<ListDiscoveryModulesResponses, ListDiscoveryModulesErrors, ThrowOnError> => (options?.client ?? client).get<ListDiscoveryModulesResponses, ListDiscoveryModulesErrors, ThrowOnError>({ url: '/api/v1/discovery/modules', ...options });
+
+/**
+ * List Discovery Runs
+ *
+ * Every discovery run, newest first; of the registered dataset `dataset` (runs on
+ * the same manifest) if given.
+ */
+export const listDiscoveryRuns = <ThrowOnError extends boolean = false>(options?: Options<ListDiscoveryRunsData, ThrowOnError>): RequestResult<ListDiscoveryRunsResponses, ListDiscoveryRunsErrors, ThrowOnError> => (options?.client ?? client).get<ListDiscoveryRunsResponses, ListDiscoveryRunsErrors, ThrowOnError>({ url: '/api/v1/discovery/runs', ...options });
+
+/**
+ * Start Discovery
+ *
+ * Start a discovery run on a registered dataset; the request is checked first
+ * (PARAMS_INVALID, ...). The job's result names the run ({run_id, reused}).
+ */
+export const startDiscovery = <ThrowOnError extends boolean = false>(options: Options<StartDiscoveryData, ThrowOnError>): RequestResult<StartDiscoveryResponses, StartDiscoveryErrors, ThrowOnError> => (options.client ?? client).post<StartDiscoveryResponses, StartDiscoveryErrors, ThrowOnError>({
+    url: '/api/v1/discovery/runs',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Discovery Run
+ */
+export const getDiscoveryRun = <ThrowOnError extends boolean = false>(options: Options<GetDiscoveryRunData, ThrowOnError>): RequestResult<GetDiscoveryRunResponses, GetDiscoveryRunErrors, ThrowOnError> => (options.client ?? client).get<GetDiscoveryRunResponses, GetDiscoveryRunErrors, ThrowOnError>({ url: '/api/v1/discovery/runs/{run_id}', ...options });
+
+/**
+ * Create Learned Set
+ *
+ * A learned set of the selected candidates of a run (scorer sequence, exclusion
+ * MASK); name it in a run's features to test them. The same selection gives the same
+ * set.
+ */
+export const createLearnedSet = <ThrowOnError extends boolean = false>(options: Options<CreateLearnedSetData, ThrowOnError>): RequestResult<CreateLearnedSetResponses, CreateLearnedSetErrors, ThrowOnError> => (options.client ?? client).post<CreateLearnedSetResponses, CreateLearnedSetErrors, ThrowOnError>({
+    url: '/api/v1/discovery/runs/{run_id}/learned-sets',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Feature Spec Drafts
+ */
+export const listFeatureSpecDrafts = <ThrowOnError extends boolean = false>(options?: Options<ListFeatureSpecDraftsData, ThrowOnError>): RequestResult<ListFeatureSpecDraftsResponses, ListFeatureSpecDraftsErrors, ThrowOnError> => (options?.client ?? client).get<ListFeatureSpecDraftsResponses, ListFeatureSpecDraftsErrors, ThrowOnError>({ url: '/api/v1/feature-spec-drafts', ...options });
+
+/**
+ * Create Feature Spec Draft
+ *
+ * A new feature spec draft: a copy of a published feature spec (`base`), or the
+ * template for an adapter version (`adapter`).
+ */
+export const createFeatureSpecDraft = <ThrowOnError extends boolean = false>(options: Options<CreateFeatureSpecDraftData, ThrowOnError>): RequestResult<CreateFeatureSpecDraftResponses, CreateFeatureSpecDraftErrors, ThrowOnError> => (options.client ?? client).post<CreateFeatureSpecDraftResponses, CreateFeatureSpecDraftErrors, ThrowOnError>({
+    url: '/api/v1/feature-spec-drafts',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Feature Spec Draft
+ */
+export const deleteFeatureSpecDraft = <ThrowOnError extends boolean = false>(options: Options<DeleteFeatureSpecDraftData, ThrowOnError>): RequestResult<DeleteFeatureSpecDraftResponses, DeleteFeatureSpecDraftErrors, ThrowOnError> => (options.client ?? client).delete<DeleteFeatureSpecDraftResponses, DeleteFeatureSpecDraftErrors, ThrowOnError>({ url: '/api/v1/feature-spec-drafts/{draft_id}', ...options });
+
+/**
+ * Get Feature Spec Draft
+ */
+export const getFeatureSpecDraft = <ThrowOnError extends boolean = false>(options: Options<GetFeatureSpecDraftData, ThrowOnError>): RequestResult<GetFeatureSpecDraftResponses, GetFeatureSpecDraftErrors, ThrowOnError> => (options.client ?? client).get<GetFeatureSpecDraftResponses, GetFeatureSpecDraftErrors, ThrowOnError>({ url: '/api/v1/feature-spec-drafts/{draft_id}', ...options });
+
+/**
+ * Rename Feature Spec Draft
+ */
+export const renameFeatureSpecDraft = <ThrowOnError extends boolean = false>(options: Options<RenameFeatureSpecDraftData, ThrowOnError>): RequestResult<RenameFeatureSpecDraftResponses, RenameFeatureSpecDraftErrors, ThrowOnError> => (options.client ?? client).patch<RenameFeatureSpecDraftResponses, RenameFeatureSpecDraftErrors, ThrowOnError>({
+    url: '/api/v1/feature-spec-drafts/{draft_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Feature Spec Draft File
+ */
+export const deleteFeatureSpecDraftFile = <ThrowOnError extends boolean = false>(options: Options<DeleteFeatureSpecDraftFileData, ThrowOnError>): RequestResult<DeleteFeatureSpecDraftFileResponses, DeleteFeatureSpecDraftFileErrors, ThrowOnError> => (options.client ?? client).delete<DeleteFeatureSpecDraftFileResponses, DeleteFeatureSpecDraftFileErrors, ThrowOnError>({ url: '/api/v1/feature-spec-drafts/{draft_id}/files/{path}', ...options });
+
+/**
+ * Get Feature Spec Draft File
+ */
+export const getFeatureSpecDraftFile = <ThrowOnError extends boolean = false>(options: Options<GetFeatureSpecDraftFileData, ThrowOnError>): RequestResult<GetFeatureSpecDraftFileResponses, GetFeatureSpecDraftFileErrors, ThrowOnError> => (options.client ?? client).get<GetFeatureSpecDraftFileResponses, GetFeatureSpecDraftFileErrors, ThrowOnError>({ url: '/api/v1/feature-spec-drafts/{draft_id}/files/{path}', ...options });
+
+/**
+ * Put Feature Spec Draft File
+ */
+export const putFeatureSpecDraftFile = <ThrowOnError extends boolean = false>(options: Options<PutFeatureSpecDraftFileData, ThrowOnError>): RequestResult<PutFeatureSpecDraftFileResponses, PutFeatureSpecDraftFileErrors, ThrowOnError> => (options.client ?? client).put<PutFeatureSpecDraftFileResponses, PutFeatureSpecDraftFileErrors, ThrowOnError>({
+    url: '/api/v1/feature-spec-drafts/{draft_id}/files/{path}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Preview Feature Spec Feature
+ */
+export const previewFeatureSpecFeature = <ThrowOnError extends boolean = false>(options: Options<PreviewFeatureSpecFeatureData, ThrowOnError>): RequestResult<PreviewFeatureSpecFeatureResponses, PreviewFeatureSpecFeatureErrors, ThrowOnError> => (options.client ?? client).post<PreviewFeatureSpecFeatureResponses, PreviewFeatureSpecFeatureErrors, ThrowOnError>({
+    url: '/api/v1/feature-spec-drafts/{draft_id}/preview',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Publish Feature Spec Draft
+ */
+export const publishFeatureSpecDraft = <ThrowOnError extends boolean = false>(options: Options<PublishFeatureSpecDraftData, ThrowOnError>): RequestResult<PublishFeatureSpecDraftResponses, PublishFeatureSpecDraftErrors, ThrowOnError> => (options.client ?? client).post<PublishFeatureSpecDraftResponses, PublishFeatureSpecDraftErrors, ThrowOnError>({ url: '/api/v1/feature-spec-drafts/{draft_id}/publish', ...options });
+
+/**
+ * Validate Feature Spec Draft
+ *
+ * Validate the draft on its adapter's fixture: spec (V-04 against the adapter), logic,
+ * build, conformance (CF-06).
+ */
+export const validateFeatureSpecDraft = <ThrowOnError extends boolean = false>(options: Options<ValidateFeatureSpecDraftData, ThrowOnError>): RequestResult<ValidateFeatureSpecDraftResponses, ValidateFeatureSpecDraftErrors, ThrowOnError> => (options.client ?? client).post<ValidateFeatureSpecDraftResponses, ValidateFeatureSpecDraftErrors, ThrowOnError>({ url: '/api/v1/feature-spec-drafts/{draft_id}/validate', ...options });
+
+/**
+ * Get Feature Spec Validation
+ */
+export const getFeatureSpecValidation = <ThrowOnError extends boolean = false>(options: Options<GetFeatureSpecValidationData, ThrowOnError>): RequestResult<GetFeatureSpecValidationResponses, GetFeatureSpecValidationErrors, ThrowOnError> => (options.client ?? client).get<GetFeatureSpecValidationResponses, GetFeatureSpecValidationErrors, ThrowOnError>({ url: '/api/v1/feature-spec-drafts/{draft_id}/validation', ...options });
+
+/**
+ * List Feature Specs
+ *
+ * Every feature spec (the built-in presets, the embedded spec of each v1 stored
+ * adapter, the stored ones at their latest version), of `adapter` if given.
+ */
+export const listFeatureSpecs = <ThrowOnError extends boolean = false>(options?: Options<ListFeatureSpecsData, ThrowOnError>): RequestResult<ListFeatureSpecsResponses, ListFeatureSpecsErrors, ThrowOnError> => (options?.client ?? client).get<ListFeatureSpecsResponses, ListFeatureSpecsErrors, ThrowOnError>({ url: '/api/v1/feature-specs', ...options });
+
+/**
+ * Import Feature Spec
+ */
+export const importFeatureSpec = <ThrowOnError extends boolean = false>(options: Options<ImportFeatureSpecData, ThrowOnError>): RequestResult<ImportFeatureSpecResponses, ImportFeatureSpecErrors, ThrowOnError> => (options.client ?? client).post<ImportFeatureSpecResponses, ImportFeatureSpecErrors, ThrowOnError>({
+    ...formDataBodySerializer,
+    url: '/api/v1/feature-specs/import',
+    ...options,
+    headers: {
+        'Content-Type': null,
+        ...options.headers
+    }
+});
+
+/**
+ * Get Feature Spec
+ */
+export const getFeatureSpec = <ThrowOnError extends boolean = false>(options: Options<GetFeatureSpecData, ThrowOnError>): RequestResult<GetFeatureSpecResponses, GetFeatureSpecErrors, ThrowOnError> => (options.client ?? client).get<GetFeatureSpecResponses, GetFeatureSpecErrors, ThrowOnError>({ url: '/api/v1/feature-specs/{name}', ...options });
+
+/**
+ * List Feature Spec Versions
+ *
+ * Every published version of a stored feature spec.
+ */
+export const listFeatureSpecVersions = <ThrowOnError extends boolean = false>(options: Options<ListFeatureSpecVersionsData, ThrowOnError>): RequestResult<ListFeatureSpecVersionsResponses, ListFeatureSpecVersionsErrors, ThrowOnError> => (options.client ?? client).get<ListFeatureSpecVersionsResponses, ListFeatureSpecVersionsErrors, ThrowOnError>({ url: '/api/v1/feature-specs/{name}/versions', ...options });
+
+/**
+ * Delete Feature Spec
+ *
+ * Remove a published version; refused while a registered dataset or a run of one
+ * uses it.
+ */
+export const deleteFeatureSpec = <ThrowOnError extends boolean = false>(options: Options<DeleteFeatureSpecData, ThrowOnError>): RequestResult<DeleteFeatureSpecResponses, DeleteFeatureSpecErrors, ThrowOnError> => (options.client ?? client).delete<DeleteFeatureSpecResponses, DeleteFeatureSpecErrors, ThrowOnError>({ url: '/api/v1/feature-specs/{name}/{version}', ...options });
+
+/**
+ * Export Feature Spec
+ */
+export const exportFeatureSpec = <ThrowOnError extends boolean = false>(options: Options<ExportFeatureSpecData, ThrowOnError>): RequestResult<ExportFeatureSpecResponses, ExportFeatureSpecErrors, ThrowOnError> => (options.client ?? client).get<ExportFeatureSpecResponses, ExportFeatureSpecErrors, ThrowOnError>({ url: '/api/v1/feature-specs/{name}/{version}/export', ...options });
 
 /**
  * Health
@@ -313,9 +463,24 @@ export const listDiscoveryModules = <ThrowOnError extends boolean = false>(optio
 export const health = <ThrowOnError extends boolean = false>(options?: Options<HealthData, ThrowOnError>): RequestResult<HealthResponses, HealthErrors, ThrowOnError> => (options?.client ?? client).get<HealthResponses, HealthErrors, ThrowOnError>({ url: '/api/v1/health', ...options });
 
 /**
+ * Get Job
+ */
+export const getJob = <ThrowOnError extends boolean = false>(options: Options<GetJobData, ThrowOnError>): RequestResult<GetJobResponses, GetJobErrors, ThrowOnError> => (options.client ?? client).get<GetJobResponses, GetJobErrors, ThrowOnError>({ url: '/api/v1/jobs/{job_id}', ...options });
+
+/**
  * Job Events
  */
 export const jobEvents = <ThrowOnError extends boolean = false>(options: Options<JobEventsData, ThrowOnError, JobEventsResponse>): Promise<ServerSentEventsResult<JobEventsResponses>> => (options.client ?? client).sse.get<JobEventsResponses, JobEventsErrors, ThrowOnError>({ url: '/api/v1/jobs/{job_id}/events', ...options });
+
+/**
+ * List Learned Sets
+ */
+export const listLearnedSets = <ThrowOnError extends boolean = false>(options?: Options<ListLearnedSetsData, ThrowOnError>): RequestResult<ListLearnedSetsResponses, ListLearnedSetsErrors, ThrowOnError> => (options?.client ?? client).get<ListLearnedSetsResponses, ListLearnedSetsErrors, ThrowOnError>({ url: '/api/v1/learned-sets', ...options });
+
+/**
+ * Get Learned Set
+ */
+export const getLearnedSet = <ThrowOnError extends boolean = false>(options: Options<GetLearnedSetData, ThrowOnError>): RequestResult<GetLearnedSetResponses, GetLearnedSetErrors, ThrowOnError> => (options.client ?? client).get<GetLearnedSetResponses, GetLearnedSetErrors, ThrowOnError>({ url: '/api/v1/learned-sets/{set_id}', ...options });
 
 /**
  * List Plan Presets

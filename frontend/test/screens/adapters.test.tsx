@@ -171,8 +171,9 @@ describe('AdapterDetail', () => {
     expect(
       within(section(/Analysis settings/)).getByRole('cell', { name: 'strata' }),
     ).toBeVisible();
-    for (const h of builder.published.catalog) {
-      expect(within(section(/Catalog/)).getByRole('cell', { name: h.name })).toBeVisible();
+    // The catalog of its default features (DS-24).
+    for (const h of builder.featureSpec.catalog) {
+      expect(await within(section(/Catalog/)).findByRole('cell', { name: h.name })).toBeVisible();
     }
     expect(screen.getByRole('link', { name: 'Export zip' })).toHaveAttribute(
       'href',

@@ -11,6 +11,7 @@ import pytest
 from data import assemble, featurekit, manifest
 from data.adapters import base, mpra
 from data.contracts import ManifestError, ReaderError
+from data.features.presets import mpra as mpra_fs
 
 LEADERS = mpra.FIXTURE_LEADERS
 
@@ -78,7 +79,7 @@ def test_mp03_read_table_errors(tmp_path, text, line, needle):
 def test_mp04_fraction_map_aligns_and_adds(fixture_path, built):
     # R1 has 00..03 with 02 and 03 added into position 2; R2 has 01..03 (fixture docstring).
     m = manifest.load(fixture_path)
-    params = assemble.resolve_params(mpra.PARAM_DEFAULTS, m.params)
+    params = assemble.loader_params(mpra.ADAPTER, m)
     tables = mpra.count_tables_of(m, params)
     _, _, r1 = mpra.read_table(m.replicates[0].files[0].path)
     np.testing.assert_array_equal(tables[0].counts, np.c_[r1[:, :2], r1[:, 2] + r1[:, 3]])
@@ -136,12 +137,12 @@ def test_mp08_subsampling_is_by_sequence_hash(fixture_path):
 
 
 def test_mp09_orf_classes():
-    cls = {s: {k for k, v in mpra.orf_classes(s).items() if v} for s in LEADERS[:4]}
+    cls = {s: {k for k, v in mpra_fs.orf_classes(s).items() if v} for s in LEADERS[:4]}
     assert cls == {LEADERS[0]: {"uaug", "uorf"}, LEADERS[1]: set(),
                    LEADERS[2]: {"uaug", "uaug_oof"}, LEADERS[3]: {"uaug", "uaug_if"}}
     # The frame is counted against the CDS start right after the leader.
-    assert mpra.orf_classes("ATGCC")["uaug_oof"] and mpra.orf_classes("ATGCCC")["uaug_if"]
-    assert mpra.orf_classes("ATGTAA")["uorf"] and not mpra.orf_classes("ATGCTAA")["uorf"]
+    assert mpra_fs.orf_classes("ATGCC")["uaug_oof"] and mpra_fs.orf_classes("ATGCCC")["uaug_if"]
+    assert mpra_fs.orf_classes("ATGTAA")["uorf"] and not mpra_fs.orf_classes("ATGCTAA")["uorf"]
 
 
 def test_mp10_crossed_coding(built):
@@ -155,11 +156,11 @@ def test_mp10_crossed_coding(built):
     np.testing.assert_array_equal(f.values[none], [-1, -1, -1])
     np.testing.assert_array_equal(ds.covariates["fraction"].values[k], [0, 1, 2])
     koz = ds.hypotheses["kozak"]
-    assert koz.kind == "MULTI_CATEGORICAL" and koz.levels == 4 * mpra.KOZAK_WINDOW * P
-    codes = mpra.window_codes(LEADERS[0], mpra.KOZAK_WINDOW)     # ...CACCA
+    assert koz.kind == "MULTI_CATEGORICAL" and koz.levels == 4 * mpra_fs.KOZAK_WINDOW * P
+    codes = mpra_fs.window_codes(LEADERS[0], mpra_fs.KOZAK_WINDOW)     # ...CACCA
     np.testing.assert_array_equal(codes, [1, 4, 9, 13, 16])
     np.testing.assert_array_equal(koz.values[k], codes[None, :] * P + np.arange(P)[:, None])
-    np.testing.assert_array_equal(mpra.window_codes("AN", 3), [-1, 4, -1])
+    np.testing.assert_array_equal(mpra_fs.window_codes("AN", 3), [-1, 4, -1])
     assert ds.hypotheses["nt"].levels == 4 * 4 * P             # nt_window = 4
     gc = ds.hypotheses["gc"]
     assert gc.kind == "CONTINUOUS" and gc.n_columns == P
@@ -181,7 +182,7 @@ def test_mp11_shuffled_keeps_the_prevalence(built):
 def test_mp12_catalog_and_plants(built):
     ds = built.dataset
     names = [h.name for h in built.catalog]
-    assert names == [n for n, _, _ in mpra.CATALOG if n != "STRUCTURE"]
+    assert names == [n for n, _, _ in mpra_fs.CATALOG if n != "STRUCTURE"]
     assert all(h.stratum is None and h.extra_baseline == () for h in built.catalog)
     plants = {h.name: h.plant for h in built.catalog}
     for name, comp in (("UORF", "uorf"), ("KOZAK", "kozak"), ("GC", "gc")):
@@ -191,7 +192,7 @@ def test_mp12_catalog_and_plants(built):
         np.testing.assert_array_equal(plants[name](ds, 0.5)[comp], b)
     b = plants["UORF"](ds, 0.5)["uorf"]
     assert b[0] < b[1] < b[2]                                # towards heavier fractions
-    koz = plants["KOZAK"](ds, 0.5)["kozak"].reshape(mpra.KOZAK_WINDOW, 4, 3)
+    koz = plants["KOZAK"](ds, 0.5)["kozak"].reshape(mpra_fs.KOZAK_WINDOW, 4, 3)
     np.testing.assert_allclose(koz.sum(axis=1), 0.0, atol=1e-12)
 
 
@@ -201,6 +202,6 @@ def test_mp13_structure_from_vienna(fixture_path):
     b = assemble.build(manifest.load(fixture_path))
     assert "STRUCTURE" in [h.name for h in b.catalog]
     assert b.dataset.hypotheses["mfe"].n_columns == 3
-    assert mpra.mfe("GGGGAAAACCCC") < 0
-    assert mpra.mfe("AAAAAAAAAA") == 0
+    assert mpra_fs.mfe("GGGGAAAACCCC") < 0
+    assert mpra_fs.mfe("AAAAAAAAAA") == 0
 

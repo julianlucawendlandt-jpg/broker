@@ -51,7 +51,7 @@ export function Home() {
                 </Link>
                 <div className="muted small">
                   {d.n_units.toLocaleString()} runs to test · {d.n_groups.toLocaleString()} cases
-                  · {d.hypotheses.length} markers · added {when(d.created_at)}
+                  · {d.hypotheses.length} case and version markers · added {when(d.created_at)}
                 </div>
               </div>
               {d.latest_run ? (

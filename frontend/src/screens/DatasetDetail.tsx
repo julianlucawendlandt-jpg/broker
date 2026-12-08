@@ -1,4 +1,5 @@
-// /datasets/:id (spec 7.4): overview, QC, hypotheses and the runs of one dataset.
+// /datasets/:id (spec 7.4): overview, QC, hypotheses, the runs and feature discovery (DS-24)
+// of one dataset.
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router';
 
@@ -9,6 +10,7 @@ import { Skeleton, Spinner } from '../ui/feedback';
 import { HashText } from '../ui/HashText';
 import { ProblemPanel } from '../ui/ProblemPanel';
 import { adapterPath, fmtTime, LoadFailure } from './common';
+import { DatasetDiscovery } from './DatasetDiscovery';
 import { QcBlock } from './QcBlock';
 
 export function DatasetDetail() {
@@ -31,6 +33,7 @@ export function DatasetDetail() {
       <QcBlock qc={ds.qc} />
       <Hypotheses ds={ds} />
       <Runs datasetId={ds.id} />
+      <DatasetDiscovery dataset={ds} />
     </>
   );
 }

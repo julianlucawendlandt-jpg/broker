@@ -4,6 +4,7 @@ import type {
   AdapterInfo,
   DraftInfo,
   FeaturePreview,
+  FeatureSpecInfo,
   JobEvent,
   Problem,
   ValidationReport,
@@ -15,6 +16,7 @@ import draftImported from './fixtures/tiny_builder/draft_imported.json';
 import draftNew from './fixtures/tiny_builder/draft_new.json';
 import draftNewFiles from './fixtures/tiny_builder/draft_new_files.json';
 import draftValidated from './fixtures/tiny_builder/draft_validated.json';
+import featureSpec from './fixtures/tiny_builder/feature_spec.json';
 import jobFailed from './fixtures/tiny_builder/job_failed.json';
 import jobPassed from './fixtures/tiny_builder/job_passed.json';
 import previewFeature from './fixtures/tiny_builder/preview_feature.json';
@@ -53,6 +55,8 @@ export const builder = {
   published: as<AdapterInfo>(published),
   /** GET /adapters with it: the two built-ins and the stored adapter. */
   adapters: as<AdapterInfo[]>(adapters),
+  /** Its default features: the feature spec embedded in its v1 adapter.yaml. */
+  featureSpec: as<FeatureSpecInfo>(featureSpec),
   problemPreview: as<Problem>(problemPreview),
   problemAdapterExists: as<Problem>(adapterExists),
   problemValidationNone: as<Problem>(validationNone),

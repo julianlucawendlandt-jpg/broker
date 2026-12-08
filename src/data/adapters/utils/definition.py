@@ -1,10 +1,21 @@
-"""A stored adapter's directory (section 3.1): the layout rules, reading it, and its hash.
+"""A stored adapter's or feature spec's directory (section 3.1, separation spec 8.2): the
+layout rules, reading it, and its hash.
+
+An adapter:
 
     adapter.yaml          the contract
     logic/*.star          Starlark modules named in adapter.yaml (optional)
     fixture/manifest.toml a small dataset for conformance, with its files
-    learned/<f>.json      learned features of the applied discovery run (optional, written by
-                          build.discover), and learned/_runs/<run>/units.u64 and run.json
+    learned/<f>.json      learned features of the applied discovery run (optional; written by
+                          discovery on drafts, removed by DS-24: v1 drafts only), and
+                          learned/_runs/<run>/units.u64 and run.json
+    DEFINITION_HASH       written on publish
+
+A feature spec (a directory holding featurespec.yaml and no adapter.yaml):
+
+    featurespec.yaml      the feature spec
+    logic/*.star          Starlark modules named in featurespec.yaml (optional)
+    fixture.json          {"adapter_version": "X.Y.Z"}: the adapter whose fixture validates it
     DEFINITION_HASH       written on publish
 
 Every path segment matches NAME_SEGMENT; no symlinks, no "..", no absolute paths; at most
@@ -24,6 +35,8 @@ from .errors import SpecError
 from .spec import LEARNED_FILE, LOGIC_FILE, MAX_SPEC_BYTES, RUN_ID
 
 SPEC_FILE = "adapter.yaml"
+FEATURESPEC_FILE = "featurespec.yaml"
+FIXTURE_FILE = "fixture.json"
 LOGIC_DIR = "logic"
 FIXTURE_DIR = "fixture"
 LEARNED_DIR = "learned"
@@ -33,6 +46,7 @@ RUN_FILE = "run.json"
 HASH_FILE = "DEFINITION_HASH"
 FIXTURE_MANIFEST = "manifest.toml"
 TOP_LEVEL = (SPEC_FILE, LOGIC_DIR, FIXTURE_DIR, LEARNED_DIR, HASH_FILE)
+FEATURESPEC_TOP_LEVEL = (FEATURESPEC_FILE, LOGIC_DIR, FIXTURE_FILE, HASH_FILE)
 NAME_SEGMENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\Z")
 MAX_DEFINITION_MB = 50.0
 
@@ -46,6 +60,11 @@ class StoredDefinition:
     definition_hash: str            # of adapter.yaml, logic/ and learned/ as they are now
     recorded_hash: str | None       # DEFINITION_HASH, if written
     learned: Mapping = field(default_factory=FrozenMap)  # "learned/..." -> bytes
+    spec_file: str = SPEC_FILE      # adapter.yaml, or featurespec.yaml for a feature spec
+
+    @property
+    def is_featurespec(self) -> bool:
+        return self.spec_file == FEATURESPEC_FILE
 
     @property
     def fixture(self) -> str:
@@ -54,6 +73,15 @@ class StoredDefinition:
     @property
     def fixture_manifest(self) -> str:
         return os.path.join(self.root, FIXTURE_DIR, FIXTURE_MANIFEST)
+
+
+def spec_file_of(root: str) -> str:
+    """featurespec.yaml for a feature spec's directory (it has one and no adapter.yaml), else
+    adapter.yaml."""
+    if (os.path.isfile(os.path.join(root, FEATURESPEC_FILE))
+            and not os.path.exists(os.path.join(root, SPEC_FILE))):
+        return FEATURESPEC_FILE
+    return SPEC_FILE
 
 
 def path_problems(relpath: str) -> list[str]:
@@ -91,6 +119,8 @@ def _learned_problems(rel: str, is_dir: bool) -> list[str]:
 
 def layout_problems(root: str, max_mb: float = MAX_DEFINITION_MB) -> list[str]:
     """Every way the directory breaks the layout rules (empty if none)."""
+    if spec_file_of(root) == FEATURESPEC_FILE:
+        return _featurespec_layout_problems(root, max_mb)
     problems: list[str] = []
     total = spec_bytes = 0
     for rel, path, link in walk(root):
@@ -125,6 +155,39 @@ def layout_problems(root: str, max_mb: float = MAX_DEFINITION_MB) -> list[str]:
     return problems
 
 
+def _featurespec_layout_problems(root: str, max_mb: float) -> list[str]:
+    problems: list[str] = []
+    total = spec_bytes = 0
+    for rel, path, link in walk(root):
+        problems += path_problems(rel)
+        if link:
+            problems.append(f"{rel!r} is a symbolic link")
+            continue
+        top = rel.split("/")[0]
+        if top not in FEATURESPEC_TOP_LEVEL:
+            problems.append(f"{rel!r} is not part of a feature spec (allowed: "
+                            f"{', '.join(FEATURESPEC_TOP_LEVEL)})")
+        if os.path.isdir(path):
+            if rel != LOGIC_DIR:
+                problems.append(f"{rel!r}: only logic/ may be a directory")
+            continue
+        size = os.path.getsize(path)
+        total += size
+        if rel == FEATURESPEC_FILE or top == LOGIC_DIR:
+            spec_bytes += size
+        if top == LOGIC_DIR and not LOGIC_FILE.match(rel.removeprefix(LOGIC_DIR + "/")):
+            problems.append(f"{rel!r}: logic/ holds only .star files")
+    for required in (FEATURESPEC_FILE, FIXTURE_FILE):
+        if not os.path.isfile(os.path.join(root, required)):
+            problems.append(f"missing {required}")
+    if spec_bytes > MAX_SPEC_BYTES:
+        problems.append(f"featurespec.yaml and logic/ hold {spec_bytes} bytes; the limit is "
+                        f"{MAX_SPEC_BYTES}")
+    if total > max_mb * 2 ** 20:
+        problems.append(f"the definition holds {total} bytes; the limit is {max_mb:g} MB")
+    return problems
+
+
 def hash_files(files: Sequence[tuple[str, bytes]]) -> str:
     """SHA-256 over the (relative path, bytes) pairs sorted by path, each part length-prefixed
     so that no two different lists give the same input."""
@@ -152,13 +215,16 @@ def _hashed(rel: str) -> bool:
 
 
 def _hashed_files(root: str) -> list[tuple[str, bytes]]:
-    """(relative path, bytes) of adapter.yaml, every logic/*.star and the hashed learned/
-    files."""
-    names = [SPEC_FILE]
+    """(relative path, bytes) of adapter.yaml (featurespec.yaml), every logic/*.star and the
+    hashed learned/ files."""
+    spec_file = spec_file_of(root)
+    names = [spec_file]
     logic = os.path.join(root, LOGIC_DIR)
     if os.path.isdir(logic):
         names += [f"{LOGIC_DIR}/{n}" for n in sorted(os.listdir(logic)) if n.endswith(".star")]
     texts = [(rel, _read(os.path.join(root, *rel.split("/")))) for rel in names]
+    if spec_file == FEATURESPEC_FILE:
+        return texts
     return texts + [(rel, data) for rel, data in _learned_files(root) if _hashed(rel)]
 
 
@@ -176,13 +242,15 @@ def _read(path: str) -> bytes:
 
 def definition_hash(root: str) -> str:
     """The hash of a definition: adapter.yaml, logic/*.star, learned/*.json and the learned
-    unit sets; the fixture is excluded, it does not affect builds."""
+    unit sets (a feature spec: featurespec.yaml and logic/*.star); the fixture is excluded,
+    it does not affect builds."""
     return hash_files(_hashed_files(root))
 
 
 def read_definition(root: str, max_mb: float = MAX_DEFINITION_MB) -> StoredDefinition:
-    """The definition in `root`; SpecError listing every layout problem, or a file of
-    adapter.yaml or logic/ that is not UTF-8."""
+    """The definition in `root` (an adapter's, or a feature spec's); SpecError listing every
+    layout problem, or a file of adapter.yaml (featurespec.yaml) or logic/ that is not
+    UTF-8."""
     root = os.path.abspath(root)
     if not os.path.isdir(root):
         raise SpecError([f"no definition directory {root}"])
@@ -204,8 +272,11 @@ def read_definition(root: str, max_mb: float = MAX_DEFINITION_MB) -> StoredDefin
     if os.path.isfile(os.path.join(root, HASH_FILE)):
         with open(os.path.join(root, HASH_FILE), encoding="ascii") as fh:
             recorded = fh.read().strip()
+    spec_file = spec_file_of(root)
     logic = {rel.removeprefix(LOGIC_DIR + "/"): text for rel, text in texts.items()
-             if rel != SPEC_FILE}
-    return StoredDefinition(root=root, spec_text=texts[SPEC_FILE], logic=FrozenMap(logic),
+             if rel != spec_file}
+    return StoredDefinition(root=root, spec_text=texts[spec_file], logic=FrozenMap(logic),
                             definition_hash=hash_files(files), recorded_hash=recorded,
-                            learned=FrozenMap(dict(_learned_files(root))))
+                            learned=FrozenMap(dict(_learned_files(root))
+                                              if spec_file == SPEC_FILE else {}),
+                            spec_file=spec_file)

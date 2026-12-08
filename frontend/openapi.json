@@ -178,43 +178,6 @@
         "title": "AppliedDiscovery",
         "type": "object"
       },
-      "ApplyDiscovery": {
-        "additionalProperties": false,
-        "properties": {
-          "name_prefix": {
-            "default": "disc_",
-            "title": "Name Prefix",
-            "type": "string"
-          },
-          "selection": {
-            "discriminator": {
-              "mapping": {
-                "all_strong": "#/components/schemas/SelectAllStrong",
-                "keys": "#/components/schemas/SelectKeys",
-                "top_n": "#/components/schemas/SelectTopN"
-              },
-              "propertyName": "kind"
-            },
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/SelectKeys"
-              },
-              {
-                "$ref": "#/components/schemas/SelectTopN"
-              },
-              {
-                "$ref": "#/components/schemas/SelectAllStrong"
-              }
-            ],
-            "title": "Selection"
-          }
-        },
-        "required": [
-          "selection"
-        ],
-        "title": "ApplyDiscovery",
-        "type": "object"
-      },
       "Body_import_adapter": {
         "properties": {
           "file": {
@@ -229,21 +192,18 @@
         "title": "Body_import_adapter",
         "type": "object"
       },
-      "Body_put_discovery_data": {
+      "Body_import_feature_spec": {
         "properties": {
-          "files": {
-            "items": {
-              "contentMediaType": "application/octet-stream",
-              "type": "string"
-            },
-            "title": "Files",
-            "type": "array"
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
           }
         },
         "required": [
-          "files"
+          "file"
         ],
-        "title": "Body_put_discovery_data",
+        "title": "Body_import_feature_spec",
         "type": "object"
       },
       "Body_upload_dataset": {
@@ -463,6 +423,111 @@
         "title": "CheckInfo",
         "type": "object"
       },
+      "ColumnProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "n_distinct": {
+            "title": "N Distinct",
+            "type": "integer"
+          },
+          "n_missing": {
+            "title": "N Missing",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "numeric": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "enum": [
+                        "Infinity",
+                        "-Infinity",
+                        "NaN"
+                      ],
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numeric"
+          },
+          "text_length": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "enum": [
+                        "Infinity",
+                        "-Infinity",
+                        "NaN"
+                      ],
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Length"
+          },
+          "type": {
+            "enum": [
+              "bool",
+              "int",
+              "float",
+              "text",
+              "json"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "values": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ValueCount"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "n_missing",
+          "n_distinct",
+          "numeric",
+          "text_length",
+          "values"
+        ],
+        "title": "ColumnProfile",
+        "type": "object"
+      },
       "Consumption": {
         "additionalProperties": false,
         "properties": {
@@ -538,12 +603,98 @@
         "title": "CreateDraft",
         "type": "object"
       },
+      "CreateFeatureSpecDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "adapter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdapterRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdapterRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version"
+        ],
+        "title": "CreateFeatureSpecDraft",
+        "type": "object"
+      },
+      "CreateLearnedSet": {
+        "additionalProperties": false,
+        "properties": {
+          "name_prefix": {
+            "default": "disc_",
+            "title": "Name Prefix",
+            "type": "string"
+          },
+          "selection": {
+            "discriminator": {
+              "mapping": {
+                "all_strong": "#/components/schemas/SelectAllStrong",
+                "keys": "#/components/schemas/SelectKeys",
+                "top_n": "#/components/schemas/SelectTopN"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SelectKeys"
+              },
+              {
+                "$ref": "#/components/schemas/SelectTopN"
+              },
+              {
+                "$ref": "#/components/schemas/SelectAllStrong"
+              }
+            ],
+            "title": "Selection"
+          }
+        },
+        "required": [
+          "selection"
+        ],
+        "title": "CreateLearnedSet",
+        "type": "object"
+      },
       "CreateRun": {
         "additionalProperties": false,
         "properties": {
           "dataset": {
             "title": "Dataset",
             "type": "string"
+          },
+          "features": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeatureSelection"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "settings": {
             "$ref": "#/components/schemas/AnalysisSettings"
@@ -673,6 +824,8 @@
             "type": "string"
           },
           "hypotheses": {
+            "deprecated": true,
+            "description": "Deprecated: the catalog of the default feature spec; use GET /feature-specs and POST /datasets/{id}/features/preview.",
             "items": {
               "$ref": "#/components/schemas/HypothesisInfo"
             },
@@ -734,6 +887,13 @@
           "snapshot": {
             "$ref": "#/components/schemas/SnapshotRef"
           },
+          "unit_fields": {
+            "items": {
+              "$ref": "#/components/schemas/UnitField"
+            },
+            "title": "Unit Fields",
+            "type": "array"
+          },
           "warnings": {
             "items": {
               "$ref": "#/components/schemas/Warning"
@@ -763,6 +923,74 @@
           "latest_run"
         ],
         "title": "Dataset",
+        "type": "object"
+      },
+      "DatasetProfile": {
+        "additionalProperties": false,
+        "description": "Outcome-blind (invariant I-2): no per-position counts, no outcome, no feature.",
+        "properties": {
+          "channels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnProfile"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "n_groups": {
+            "title": "N Groups",
+            "type": "integer"
+          },
+          "n_units": {
+            "title": "N Units",
+            "type": "integer"
+          },
+          "qc": {
+            "$ref": "#/components/schemas/QCInfo"
+          },
+          "replicates": {
+            "items": {
+              "$ref": "#/components/schemas/ReplicateInfo"
+            },
+            "title": "Replicates",
+            "type": "array"
+          },
+          "units_per_group": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "enum": [
+                    "Infinity",
+                    "-Infinity",
+                    "NaN"
+                  ],
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Units Per Group",
+            "type": "object"
+          }
+        },
+        "required": [
+          "n_units",
+          "n_groups",
+          "units_per_group",
+          "replicates",
+          "channels",
+          "qc",
+          "columns"
+        ],
+        "title": "DatasetProfile",
         "type": "object"
       },
       "DatasetSummary": {
@@ -857,30 +1085,6 @@
           "channels"
         ],
         "title": "DesignSpace",
-        "type": "object"
-      },
-      "DiscoveryDataInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "bytes": {
-            "title": "Bytes",
-            "type": "integer"
-          },
-          "n_files": {
-            "title": "N Files",
-            "type": "integer"
-          },
-          "sha256": {
-            "title": "Sha256",
-            "type": "string"
-          }
-        },
-        "required": [
-          "sha256",
-          "n_files",
-          "bytes"
-        ],
-        "title": "DiscoveryDataInfo",
         "type": "object"
       },
       "DiscoveryModuleInfo": {
@@ -997,45 +1201,11 @@
       },
       "DiscoveryRequest": {
         "additionalProperties": false,
-        "description": "Ranges are checked by the data module (PARAMS_INVALID, every problem at once).",
+        "description": "A discovery run on a registered dataset (separation spec 6.4, 9.1). Ranges are checked\nby the data module (PARAMS_INVALID, every problem at once).",
         "properties": {
-          "apply": {
-            "default": "review",
-            "enum": [
-              "review",
-              "auto"
-            ],
-            "title": "Apply",
+          "dataset": {
+            "title": "Dataset",
             "type": "string"
-          },
-          "auto_selection": {
-            "anyOf": [
-              {
-                "discriminator": {
-                  "mapping": {
-                    "all_strong": "#/components/schemas/SelectAllStrong",
-                    "keys": "#/components/schemas/SelectKeys",
-                    "top_n": "#/components/schemas/SelectTopN"
-                  },
-                  "propertyName": "kind"
-                },
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/SelectKeys"
-                  },
-                  {
-                    "$ref": "#/components/schemas/SelectTopN"
-                  },
-                  {
-                    "$ref": "#/components/schemas/SelectAllStrong"
-                  }
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Auto Selection"
           },
           "max_candidates": {
             "default": 200,
@@ -1078,49 +1248,11 @@
           }
         },
         "required": [
+          "dataset",
           "module",
           "scheme"
         ],
         "title": "DiscoveryRequest",
-        "type": "object"
-      },
-      "DiscoveryState": {
-        "additionalProperties": false,
-        "properties": {
-          "applied": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AppliedDiscovery"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "data": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/DiscoveryDataInfo"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "runs": {
-            "items": {
-              "$ref": "#/components/schemas/RunSummary"
-            },
-            "title": "Runs",
-            "type": "array"
-          }
-        },
-        "required": [
-          "data",
-          "applied",
-          "runs"
-        ],
-        "title": "DiscoveryState",
         "type": "object"
       },
       "Distribution": {
@@ -1235,16 +1367,6 @@
               }
             ]
           },
-          "discovery_data": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/DiscoveryDataInfo"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "files": {
             "items": {
               "$ref": "#/components/schemas/FileInfo"
@@ -1298,7 +1420,6 @@
           "last_validation",
           "problems",
           "active_job",
-          "discovery_data",
           "discovery"
         ],
         "title": "DraftInfo",
@@ -1391,6 +1512,10 @@
               "DISCOVERY_MODULE_FAILED",
               "DISCOVERY_BUDGET_EXCEEDED",
               "PLAN_INVALID",
+              "UNKNOWN_FEATURE_SPEC",
+              "INCOMPATIBLE_FEATURES",
+              "LEARNED_SET_NOT_FOUND",
+              "LEARNED_SET_INVALID",
               "SNAPSHOT_NOT_COMMITTED",
               "SNAPSHOT_IN_USE",
               "PULL_ACTIVE",
@@ -1527,6 +1652,10 @@
               "DISCOVERY_MODULE_FAILED",
               "DISCOVERY_BUDGET_EXCEEDED",
               "PLAN_INVALID",
+              "UNKNOWN_FEATURE_SPEC",
+              "INCOMPATIBLE_FEATURES",
+              "LEARNED_SET_NOT_FOUND",
+              "LEARNED_SET_INVALID",
               "SNAPSHOT_NOT_COMMITTED",
               "SNAPSHOT_IN_USE",
               "PULL_ACTIVE",
@@ -1685,6 +1814,10 @@
               "DISCOVERY_MODULE_FAILED",
               "DISCOVERY_BUDGET_EXCEEDED",
               "PLAN_INVALID",
+              "UNKNOWN_FEATURE_SPEC",
+              "INCOMPATIBLE_FEATURES",
+              "LEARNED_SET_NOT_FOUND",
+              "LEARNED_SET_INVALID",
               "SNAPSHOT_NOT_COMMITTED",
               "SNAPSHOT_IN_USE",
               "PULL_ACTIVE",
@@ -2085,6 +2218,57 @@
         "title": "Evidence",
         "type": "object"
       },
+      "FeatureInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed_roles": {
+            "items": {
+              "enum": [
+                "covariate",
+                "hypothesis"
+              ],
+              "type": "string"
+            },
+            "title": "Allowed Roles",
+            "type": "array"
+          },
+          "constant": {
+            "title": "Constant",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "n_columns": {
+            "title": "N Columns",
+            "type": "integer"
+          },
+          "n_missing": {
+            "title": "N Missing",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "source",
+          "kind",
+          "n_columns",
+          "allowed_roles",
+          "n_missing",
+          "constant"
+        ],
+        "title": "FeatureInfo",
+        "type": "object"
+      },
       "FeaturePreview": {
         "additionalProperties": false,
         "properties": {
@@ -2139,6 +2323,275 @@
         "title": "FeaturePreview",
         "type": "object"
       },
+      "FeatureSelection": {
+        "additionalProperties": false,
+        "description": "Which features a build uses, over the manifest's [features] table field by field:\n`spec` and `version` when set, `params` key by key, `learned_sets` when not empty. Omitted:\nthe manifest's [features], else the adapter's default feature spec.",
+        "properties": {
+          "learned_sets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Learned Sets",
+            "type": "array"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "spec": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spec"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "title": "FeatureSelection",
+        "type": "object"
+      },
+      "FeatureSpecDraftInfo": {
+        "additionalProperties": false,
+        "description": "A feature spec draft (separation spec 8.2).",
+        "properties": {
+          "active_job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "adapter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdapterRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdapterRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileInfo"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_validation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValidationSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "version",
+          "base",
+          "adapter",
+          "created_at",
+          "updated_at",
+          "files",
+          "content_hash",
+          "last_validation",
+          "problems",
+          "active_job"
+        ],
+        "title": "FeatureSpecDraftInfo",
+        "type": "object"
+      },
+      "FeatureSpecInfo": {
+        "additionalProperties": false,
+        "description": "A feature spec: built-in preset, an embedded spec of a v1 stored adapter, or stored.",
+        "properties": {
+          "adapter": {
+            "title": "Adapter",
+            "type": "string"
+          },
+          "analysis_defaults": {
+            "additionalProperties": true,
+            "title": "Analysis Defaults",
+            "type": "object"
+          },
+          "catalog": {
+            "items": {
+              "$ref": "#/components/schemas/HypothesisInfo"
+            },
+            "title": "Catalog",
+            "type": "array"
+          },
+          "default": {
+            "title": "Default",
+            "type": "boolean"
+          },
+          "definition_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Definition Hash"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "param_defaults": {
+            "additionalProperties": true,
+            "title": "Param Defaults",
+            "type": "object"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "unit_contract": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Contract"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "kind",
+          "adapter",
+          "unit_contract",
+          "definition_hash",
+          "default",
+          "param_defaults",
+          "analysis_defaults",
+          "catalog"
+        ],
+        "title": "FeatureSpecInfo",
+        "type": "object"
+      },
+      "FeatureSpecRef": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "name",
+          "version"
+        ],
+        "title": "FeatureSpecRef",
+        "type": "object"
+      },
       "FeatureSummary": {
         "additionalProperties": false,
         "properties": {
@@ -2179,6 +2632,121 @@
           "n_columns"
         ],
         "title": "FeatureSummary",
+        "type": "object"
+      },
+      "FeaturesPreview": {
+        "additionalProperties": false,
+        "description": "The features a selection builds; nothing in it depends on outcomes.",
+        "properties": {
+          "catalog": {
+            "items": {
+              "$ref": "#/components/schemas/HypothesisInfo"
+            },
+            "title": "Catalog",
+            "type": "array"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureInfo"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "features_used": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeaturesUsed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "strata": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Strata",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Warning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "features_used",
+          "features",
+          "strata",
+          "catalog",
+          "warnings"
+        ],
+        "title": "FeaturesPreview",
+        "type": "object"
+      },
+      "FeaturesUsed": {
+        "additionalProperties": false,
+        "description": "The features of a build: the feature spec, its resolved params, the learned sets and\nper learned set the units it masked or dropped.",
+        "properties": {
+          "definition_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Definition Hash"
+          },
+          "exclusions": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Exclusions",
+            "type": "object"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "learned_sets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Learned Sets",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "kind",
+          "definition_hash",
+          "params",
+          "learned_sets",
+          "exclusions"
+        ],
+        "title": "FeaturesUsed",
         "type": "object"
       },
       "FileContent": {
@@ -2296,6 +2864,72 @@
         "title": "HypothesisInfo",
         "type": "object"
       },
+      "Job": {
+        "additionalProperties": false,
+        "description": "A job of `POST .../validate`, `POST /discovery/runs` or `POST .../step-discovery`.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "validate",
+              "discover",
+              "step_discovery"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "status": {
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "SUCCEEDED",
+              "FAILED",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "subject",
+          "status",
+          "result",
+          "problem"
+        ],
+        "title": "Job",
+        "type": "object"
+      },
       "JobRef": {
         "additionalProperties": false,
         "properties": {
@@ -2306,7 +2940,8 @@
           "kind": {
             "enum": [
               "validate",
-              "discover"
+              "discover",
+              "step_discovery"
             ],
             "title": "Kind",
             "type": "string"
@@ -2317,6 +2952,148 @@
           "kind"
         ],
         "title": "JobRef",
+        "type": "object"
+      },
+      "LearnedFeatureInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "strand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strand"
+          },
+          "support": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Support"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "LearnedFeatureInfo",
+        "type": "object"
+      },
+      "LearnedSetInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "adapter": {
+            "title": "Adapter",
+            "type": "string"
+          },
+          "consumption_key": {
+            "title": "Consumption Key",
+            "type": "string"
+          },
+          "discovery": {
+            "additionalProperties": true,
+            "title": "Discovery",
+            "type": "object"
+          },
+          "exclusion": {
+            "enum": [
+              "MASK",
+              "DROP"
+            ],
+            "title": "Exclusion",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/LearnedFeatureInfo"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "n_consumed": {
+            "title": "N Consumed",
+            "type": "integer"
+          },
+          "outcome_blind": {
+            "title": "Outcome Blind",
+            "type": "boolean"
+          },
+          "scorer": {
+            "title": "Scorer",
+            "type": "string"
+          },
+          "source": {
+            "additionalProperties": true,
+            "title": "Source",
+            "type": "object"
+          },
+          "unit_contract": {
+            "title": "Unit Contract",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "adapter",
+          "unit_contract",
+          "scorer",
+          "exclusion",
+          "consumption_key",
+          "n_consumed",
+          "outcome_blind",
+          "source",
+          "discovery",
+          "features"
+        ],
+        "title": "LearnedSetInfo",
         "type": "object"
       },
       "Modifier": {
@@ -3091,6 +3868,23 @@
         "title": "PresetInfo",
         "type": "object"
       },
+      "PreviewFeatures": {
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeatureSelection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "PreviewFeatures",
+        "type": "object"
+      },
       "PreviewRequest": {
         "additionalProperties": false,
         "properties": {
@@ -3110,6 +3904,140 @@
           "feature"
         ],
         "title": "PreviewRequest",
+        "type": "object"
+      },
+      "PreviewSpecs": {
+        "additionalProperties": false,
+        "description": "AnalysisSettings and, optionally, the features to build the dataset with.",
+        "properties": {
+          "agreement_threshold": {
+            "title": "Agreement Threshold",
+            "type": "number"
+          },
+          "alpha": {
+            "title": "Alpha",
+            "type": "number"
+          },
+          "baseline_covariates": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Baseline Covariates",
+            "type": "array"
+          },
+          "bin_widths": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Bin Widths",
+            "type": "array"
+          },
+          "delta_star": {
+            "title": "Delta Star",
+            "type": "number"
+          },
+          "depth_fractions": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Depth Fractions",
+            "type": "array"
+          },
+          "design_space": {
+            "$ref": "#/components/schemas/DesignSpace"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "features": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeatureSelection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hypotheses": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hypotheses",
+            "type": "array"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "min_total": {
+            "title": "Min Total",
+            "type": "integer"
+          },
+          "multiplicity": {
+            "title": "Multiplicity",
+            "type": "string"
+          },
+          "n_boot": {
+            "title": "N Boot",
+            "type": "integer"
+          },
+          "n_folds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Folds"
+          },
+          "n_perm": {
+            "title": "N Perm",
+            "type": "integer"
+          },
+          "n_sim": {
+            "title": "N Sim",
+            "type": "integer"
+          },
+          "null": {
+            "title": "Null",
+            "type": "string"
+          },
+          "power_target": {
+            "title": "Power Target",
+            "type": "number"
+          },
+          "prices": {
+            "$ref": "#/components/schemas/Prices"
+          },
+          "prior_sd": {
+            "title": "Prior Sd",
+            "type": "number"
+          },
+          "se_max": {
+            "title": "Se Max",
+            "type": "number"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "strata": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strata"
+          }
+        },
+        "title": "PreviewSpecs",
         "type": "object"
       },
       "PreviewUnit": {
@@ -3211,6 +4139,10 @@
               "DISCOVERY_MODULE_FAILED",
               "DISCOVERY_BUDGET_EXCEEDED",
               "PLAN_INVALID",
+              "UNKNOWN_FEATURE_SPEC",
+              "INCOMPATIBLE_FEATURES",
+              "LEARNED_SET_NOT_FOUND",
+              "LEARNED_SET_INVALID",
               "SNAPSHOT_NOT_COMMITTED",
               "SNAPSHOT_IN_USE",
               "PULL_ACTIVE",
@@ -3683,6 +4615,16 @@
               }
             ]
           },
+          "features": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeaturesUsed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "finished_at": {
             "anyOf": [
               {
@@ -3751,9 +4693,9 @@
       "RunDetail": {
         "additionalProperties": false,
         "properties": {
-          "applied": {
-            "title": "Applied",
-            "type": "boolean"
+          "adapter": {
+            "title": "Adapter",
+            "type": "string"
           },
           "candidates": {
             "items": {
@@ -3769,6 +4711,17 @@
             "additionalProperties": true,
             "title": "Data",
             "type": "object"
+          },
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
           },
           "diagnostics": {
             "additionalProperties": true,
@@ -3800,10 +4753,6 @@
             "title": "Sequence Field",
             "type": "string"
           },
-          "stale": {
-            "title": "Stale",
-            "type": "boolean"
-          },
           "steps": {
             "items": {
               "$ref": "#/components/schemas/RunStep"
@@ -3814,6 +4763,8 @@
         },
         "required": [
           "run_id",
+          "dataset_id",
+          "adapter",
           "module",
           "params",
           "scheme",
@@ -3823,9 +4774,7 @@
           "steps",
           "candidates",
           "diagnostics",
-          "outcome_blind",
-          "applied",
-          "stale"
+          "outcome_blind"
         ],
         "title": "RunDetail",
         "type": "object"
@@ -3905,12 +4854,34 @@
       "RunSummary": {
         "additionalProperties": false,
         "properties": {
-          "applied": {
-            "title": "Applied",
-            "type": "boolean"
+          "adapter": {
+            "title": "Adapter",
+            "type": "string"
           },
           "consumption": {
             "$ref": "#/components/schemas/Consumption"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
           },
           "module": {
             "$ref": "#/components/schemas/ModuleRef"
@@ -3927,10 +4898,6 @@
             "title": "Run Id",
             "type": "string"
           },
-          "stale": {
-            "title": "Stale",
-            "type": "boolean"
-          },
           "stop": {
             "enum": [
               "SATURATED",
@@ -3943,13 +4910,14 @@
         },
         "required": [
           "run_id",
+          "dataset_id",
+          "adapter",
           "module",
           "stop",
           "consumption",
           "n_candidates",
           "n_strong",
-          "applied",
-          "stale"
+          "created_at"
         ],
         "title": "RunSummary",
         "type": "object"
@@ -4404,20 +5372,6 @@
         "title": "SnapshotFile",
         "type": "object"
       },
-      "SnapshotId": {
-        "additionalProperties": false,
-        "properties": {
-          "snapshot_id": {
-            "title": "Snapshot Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "snapshot_id"
-        ],
-        "title": "SnapshotId",
-        "type": "object"
-      },
       "SnapshotRef": {
         "additionalProperties": false,
         "properties": {
@@ -4711,16 +5665,50 @@
         "title": "StartPull",
         "type": "object"
       },
+      "StepDiscoveryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "max_patterns": {
+            "default": 30,
+            "minimum": 1.0,
+            "title": "Max Patterns",
+            "type": "integer"
+          },
+          "min_support": {
+            "default": 10,
+            "minimum": 1.0,
+            "title": "Min Support",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "share": {
+            "default": 0.5,
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Share",
+            "type": "number"
+          }
+        },
+        "title": "StepDiscoveryRequest",
+        "type": "object"
+      },
       "StoredAdapterInfo": {
         "additionalProperties": false,
-        "description": "An adapter of `GET /adapters`: AdapterInfo plus what the builder shows. A built-in\nadapter has no definition_hash, description, unit, positions or published_at.",
+        "description": "An adapter of `GET /adapters`: AdapterInfo plus what the builder shows. A built-in\nadapter has no definition_hash, description, unit, positions, published_at or\nspec_version.",
         "properties": {
-          "catalog": {
-            "items": {
-              "$ref": "#/components/schemas/HypothesisInfo"
-            },
-            "title": "Catalog",
-            "type": "array"
+          "default_features": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeatureSpecRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "definition_hash": {
             "anyOf": [
@@ -4792,6 +5780,17 @@
             "title": "Settings",
             "type": "array"
           },
+          "spec_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spec Version"
+          },
           "unit": {
             "anyOf": [
               {
@@ -4812,7 +5811,6 @@
           "name",
           "version",
           "params",
-          "catalog",
           "settings",
           "kind",
           "definition_hash",
@@ -4927,6 +5925,73 @@
         "title": "TablePage",
         "type": "object"
       },
+      "UnitField": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "bool",
+              "int",
+              "float",
+              "text",
+              "json"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "UnitField",
+        "type": "object"
+      },
+      "UnitPage": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/UnitField"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "items": {},
+              "type": "array"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "columns",
+          "rows",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "title": "UnitPage",
+        "type": "object"
+      },
       "ValidationReport": {
         "additionalProperties": false,
         "properties": {
@@ -5029,6 +6094,24 @@
         "title": "ValidationSummary",
         "type": "object"
       },
+      "ValueCount": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "count"
+        ],
+        "title": "ValueCount",
+        "type": "object"
+      },
       "Verdict": {
         "additionalProperties": false,
         "properties": {
@@ -5100,7 +6183,8 @@
               "ADAPTER_VERSION_NOT_PINNED",
               "LEARNED_FEATURE_SPARSE",
               "FIXTURE_ALL_DROPPED",
-              "UNDECLARED_FILES"
+              "UNDECLARED_FILES",
+              "FEATURE_PARAM_IN_PARAMS"
             ],
             "title": "Code",
             "type": "string"
@@ -5434,618 +6518,6 @@
           }
         },
         "summary": "Rename Draft"
-      }
-    },
-    "/api/v1/adapter-drafts/{draft_id}/discover": {
-      "post": {
-        "description": "Start a discovery job; the request is checked first (PARAMS_INVALID, ...).",
-        "operationId": "discover_draft",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "draft_id",
-            "required": true,
-            "schema": {
-              "title": "Draft Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DiscoveryRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JobRef"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Discover Draft"
-      }
-    },
-    "/api/v1/adapter-drafts/{draft_id}/discovery": {
-      "delete": {
-        "description": "Remove the discovered features, catalog entries and discovery block.",
-        "operationId": "clear_discovery",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "draft_id",
-            "required": true,
-            "schema": {
-              "title": "Draft Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DraftInfo"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Clear Discovery"
-      },
-      "get": {
-        "operationId": "get_discovery",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "draft_id",
-            "required": true,
-            "schema": {
-              "title": "Draft Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DiscoveryState"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Get Discovery"
-      }
-    },
-    "/api/v1/adapter-drafts/{draft_id}/discovery-data": {
-      "delete": {
-        "description": "Remove the draft's discovery data; applied features and runs stay.",
-        "operationId": "delete_discovery_data",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "draft_id",
-            "required": true,
-            "schema": {
-              "title": "Draft Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DraftInfo"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Delete Discovery Data"
-      },
-      "put": {
-        "description": "Replace the draft's discovery data (manifest.toml at the root, as for a fixture).",
-        "operationId": "put_discovery_data",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "draft_id",
-            "required": true,
-            "schema": {
-              "title": "Draft Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_put_discovery_data"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DraftInfo"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Content Too Large"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Put Discovery Data"
-      }
-    },
-    "/api/v1/adapter-drafts/{draft_id}/discovery-data/from-snapshot": {
-      "put": {
-        "description": "Replace the draft's discovery data by every file of a COMMITTED snapshot, read from\nthe store (no download and upload again).",
-        "operationId": "put_discovery_data_from_snapshot",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "draft_id",
-            "required": true,
-            "schema": {
-              "title": "Draft Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SnapshotId"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DraftInfo"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Content Too Large"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Put Discovery Data From Snapshot"
-      }
-    },
-    "/api/v1/adapter-drafts/{draft_id}/discovery/runs/{run_id}": {
-      "get": {
-        "operationId": "get_discovery_run",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "draft_id",
-            "required": true,
-            "schema": {
-              "title": "Draft Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "run_id",
-            "required": true,
-            "schema": {
-              "title": "Run Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RunDetail"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Get Discovery Run"
-      }
-    },
-    "/api/v1/adapter-drafts/{draft_id}/discovery/runs/{run_id}/apply": {
-      "post": {
-        "description": "Write the selected candidates of the run into the draft, replacing the applied\nrun's.",
-        "operationId": "apply_discovery_run",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "draft_id",
-            "required": true,
-            "schema": {
-              "title": "Draft Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "run_id",
-            "required": true,
-            "schema": {
-              "title": "Run Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApplyDiscovery"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DraftInfo"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Apply Discovery Run"
       }
     },
     "/api/v1/adapter-drafts/{draft_id}/files/{path}": {
@@ -7284,8 +7756,79 @@
         "summary": "Get Dataset"
       }
     },
+    "/api/v1/datasets/{dataset_id}/features/preview": {
+      "post": {
+        "description": "The features a selection builds: per feature its source, kind, columns, allowed\nroles, missing units and whether it is constant; the catalog, the exclusions and the\nwarnings. Nothing in it depends on outcomes.",
+        "operationId": "preview_features",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewFeatures"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturesPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Preview Features"
+      }
+    },
     "/api/v1/datasets/{dataset_id}/preview": {
       "post": {
+        "description": "The specs a run with these settings (and features) would make.",
         "operationId": "preview_specs",
         "parameters": [
           {
@@ -7302,7 +7845,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AnalysisSettings"
+                "$ref": "#/components/schemas/PreviewSpecs"
               }
             }
           },
@@ -7353,6 +7896,248 @@
         "summary": "Preview Specs"
       }
     },
+    "/api/v1/datasets/{dataset_id}/profile": {
+      "get": {
+        "description": "Units, groups, replicates, the load QC and every unit field: no per-position counts,\nno outcome, no feature (I-2).",
+        "operationId": "get_profile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Profile"
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/step-discovery": {
+      "post": {
+        "description": "Start finding step patterns on a workflow_runs dataset; the job's result names the\nlearned set it writes ({learned_set}: scorer workflow_strand, DROP by case). Name the\nset in a run's features to test them.",
+        "operationId": "step_discovery",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepDiscoveryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Step Discovery"
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/units": {
+      "get": {
+        "description": "A page of the unit table (id, group, length, anchor, the unit fields).",
+        "operationId": "get_units",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "columns",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Columns"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Units"
+      }
+    },
     "/api/v1/discovery/modules": {
       "get": {
         "operationId": "list_discovery_modules",
@@ -7385,6 +8170,1494 @@
         "summary": "List Discovery Modules"
       }
     },
+    "/api/v1/discovery/runs": {
+      "get": {
+        "description": "Every discovery run, newest first; of the registered dataset `dataset` (runs on\nthe same manifest) if given.",
+        "operationId": "list_discovery_runs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "dataset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dataset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummary"
+                  },
+                  "title": "Response List Discovery Runs",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List Discovery Runs"
+      },
+      "post": {
+        "description": "Start a discovery run on a registered dataset; the request is checked first\n(PARAMS_INVALID, ...). The job's result names the run ({run_id, reused}).",
+        "operationId": "start_discovery",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscoveryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Start Discovery"
+      }
+    },
+    "/api/v1/discovery/runs/{run_id}": {
+      "get": {
+        "operationId": "get_discovery_run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "name_prefix",
+            "required": false,
+            "schema": {
+              "default": "disc_",
+              "title": "Name Prefix",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Discovery Run"
+      }
+    },
+    "/api/v1/discovery/runs/{run_id}/learned-sets": {
+      "post": {
+        "description": "A learned set of the selected candidates of a run (scorer sequence, exclusion\nMASK); name it in a run's features to test them. The same selection gives the same\nset.",
+        "operationId": "create_learned_set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLearnedSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnedSetInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create Learned Set"
+      }
+    },
+    "/api/v1/feature-spec-drafts": {
+      "get": {
+        "operationId": "list_feature_spec_drafts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureSpecDraftInfo"
+                  },
+                  "title": "Response List Feature Spec Drafts",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List Feature Spec Drafts"
+      },
+      "post": {
+        "description": "A new feature spec draft: a copy of a published feature spec (`base`), or the\ntemplate for an adapter version (`adapter`).",
+        "operationId": "create_feature_spec_draft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeatureSpecDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureSpecDraftInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create Feature Spec Draft"
+      }
+    },
+    "/api/v1/feature-spec-drafts/{draft_id}": {
+      "delete": {
+        "operationId": "delete_feature_spec_draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Delete Feature Spec Draft"
+      },
+      "get": {
+        "operationId": "get_feature_spec_draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureSpecDraftInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Feature Spec Draft"
+      },
+      "patch": {
+        "operationId": "rename_feature_spec_draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureSpecDraftInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Rename Feature Spec Draft"
+      }
+    },
+    "/api/v1/feature-spec-drafts/{draft_id}/files/{path}": {
+      "delete": {
+        "operationId": "delete_feature_spec_draft_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureSpecDraftInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Delete Feature Spec Draft File"
+      },
+      "get": {
+        "operationId": "get_feature_spec_draft_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileContent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Feature Spec Draft File"
+      },
+      "put": {
+        "operationId": "put_feature_spec_draft_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteFile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureSpecDraftInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Put Feature Spec Draft File"
+      }
+    },
+    "/api/v1/feature-spec-drafts/{draft_id}/preview": {
+      "post": {
+        "operationId": "preview_feature_spec_feature",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturePreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Preview Feature Spec Feature"
+      }
+    },
+    "/api/v1/feature-spec-drafts/{draft_id}/publish": {
+      "post": {
+        "operationId": "publish_feature_spec_draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureSpecInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Publish Feature Spec Draft"
+      }
+    },
+    "/api/v1/feature-spec-drafts/{draft_id}/validate": {
+      "post": {
+        "description": "Validate the draft on its adapter's fixture: spec (V-04 against the adapter), logic,\nbuild, conformance (CF-06).",
+        "operationId": "validate_feature_spec_draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Validate Feature Spec Draft"
+      }
+    },
+    "/api/v1/feature-spec-drafts/{draft_id}/validation": {
+      "get": {
+        "operationId": "get_feature_spec_validation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Feature Spec Validation"
+      }
+    },
+    "/api/v1/feature-specs": {
+      "get": {
+        "description": "Every feature spec (the built-in presets, the embedded spec of each v1 stored\nadapter, the stored ones at their latest version), of `adapter` if given.",
+        "operationId": "list_feature_specs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "adapter",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Adapter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureSpecInfo"
+                  },
+                  "title": "Response List Feature Specs",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List Feature Specs"
+      }
+    },
+    "/api/v1/feature-specs/import": {
+      "post": {
+        "operationId": "import_feature_spec",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_feature_spec"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureSpecDraftInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Import Feature Spec"
+      }
+    },
+    "/api/v1/feature-specs/{name}": {
+      "get": {
+        "operationId": "get_feature_spec",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureSpecInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Feature Spec"
+      }
+    },
+    "/api/v1/feature-specs/{name}/versions": {
+      "get": {
+        "description": "Every published version of a stored feature spec.",
+        "operationId": "list_feature_spec_versions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureSpecInfo"
+                  },
+                  "title": "Response List Feature Spec Versions",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List Feature Spec Versions"
+      }
+    },
+    "/api/v1/feature-specs/{name}/{version}": {
+      "delete": {
+        "description": "Remove a published version; refused while a registered dataset or a run of one\nuses it.",
+        "operationId": "delete_feature_spec",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Delete Feature Spec"
+      }
+    },
+    "/api/v1/feature-specs/{name}/{version}/export": {
+      "get": {
+        "operationId": "export_feature_spec",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The published directory as a zip"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Export Feature Spec"
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health",
@@ -7411,6 +9684,65 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/v1/jobs/{job_id}": {
+      "get": {
+        "operationId": "get_job",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Job"
       }
     },
     "/api/v1/jobs/{job_id}/events": {
@@ -7503,6 +9835,125 @@
           }
         },
         "summary": "Job Events"
+      }
+    },
+    "/api/v1/learned-sets": {
+      "get": {
+        "operationId": "list_learned_sets",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "adapter",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Adapter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LearnedSetInfo"
+                  },
+                  "title": "Response List Learned Sets",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List Learned Sets"
+      }
+    },
+    "/api/v1/learned-sets/{set_id}": {
+      "get": {
+        "operationId": "get_learned_set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "set_id",
+            "required": true,
+            "schema": {
+              "title": "Set Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnedSetInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Learned Set"
       }
     },
     "/api/v1/plan-presets": {

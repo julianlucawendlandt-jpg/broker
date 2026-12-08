@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 
-from data.features import NET_INPUT_CHANNELS, N_UORF_GEOM
+from data.legacy_features import NET_INPUT_CHANNELS, N_UORF_GEOM
 
 
 class RateNet(nn.Module):

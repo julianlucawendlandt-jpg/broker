@@ -3,9 +3,9 @@
   "title": "Invalid manifest",
   "status": 422,
   "code": "MANIFEST_INVALID",
-  "detail": "unknown adapter 'rna' (known: mpra_polysome, ribo)",
+  "detail": "unknown adapter 'rna' (known: mpra_polysome, ribo, workflow_runs)",
   "problems": [
-    "unknown adapter 'rna' (known: mpra_polysome, ribo)"
+    "unknown adapter 'rna' (known: mpra_polysome, ribo, workflow_runs)"
   ],
   "location": null
 }

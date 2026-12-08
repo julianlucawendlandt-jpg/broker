@@ -11,17 +11,54 @@ import pytest
 from core import rng
 from data import assemble, manifest
 from data.adapters import base, mpra
-from data.adapters.build.drafts import TEMPLATE
 from data.adapters.load.adapter import SpecAdapter
 from data.adapters.utils import builtins as bi
 from data.adapters.utils import spec as s
 from data.adapters.utils import starlark_rt as rt
 from data.adapters.utils.definition import read_definition
 from data.adapters.utils.errors import SpecError, StarlarkError
+from data.features.presets import mpra as mpra_fs
 
 STORED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stored")
 MPRA_DEF = os.path.join(STORED, "mpra_polysome_stored", "1.0.0")
-MINIMAL = TEMPLATE.format(name="tiny_assay", version="0.1.0")
+# The v1 draft template (new drafts are v2 since DS-24): the v1 schema with features and
+# catalog, which these tests check.
+V1_TEMPLATE = """# A new stored adapter. Declare how count files are read, what a unit is and which features
+# the analysis tests; logic/*.star files hold per-unit logic (see the adapter builder spec).
+spec_version: 1
+name: {name}
+version: {version}
+description: Describe the assay.
+unit: one unit
+positions: the positions of a unit, in order
+
+inputs:
+  counts:
+    format: csv
+    layout: wide
+    unit_field: key
+    unit_column: unit
+    position_columns: digits
+
+units:
+  id: {{hash: {{of: key, purpose: id}}}}
+  group: {{hash_buckets: {{of: key, purpose: group, n: 20}}}}
+  length: n_positions
+  anchor: 0
+
+analysis_defaults:
+  baseline_covariates: [position]
+
+features:
+  - name: position
+    role: covariate
+    source: {{position_index: {{}}}}
+    encode: {{categorical: {{}}}}
+    doc: The position.
+
+catalog: []
+"""
+MINIMAL = V1_TEMPLATE.format(name="tiny_assay", version="0.1.0")
 
 
 def problems(text: str, **kwargs) -> list[str]:
@@ -76,7 +113,7 @@ def test_ss02_unknown_key_with_its_path():
 
 
 def test_ss03_every_problem_at_once():
-    text = edited(MINIMAL, "spec_version: 1", "spec_version: 2")
+    text = edited(MINIMAL, "spec_version: 1", "spec_version: 3")
     text = edited(text, "    format: csv", "    format: xlsx")
     text = edited(text, "    role: covariate", "    role: nuisance")
     found = problems(text)
@@ -142,9 +179,9 @@ def test_sr01_orf_classes_ported():
         module = logic(fh.read())
     m = manifest.load(mpra.conformance_fixture(os.path.join(os.environ["ADAPTER_HOME"],
                                                             "sr01")))
-    seqs = sorted(mpra.read(m, assemble.resolve_params(mpra.PARAM_DEFAULTS, m.params))
+    seqs = sorted(mpra.read(m, assemble.loader_params(mpra.ADAPTER, m))
                   .sequences.values())
-    assert module.call_batch("orf_classes", seqs) == [mpra.orf_classes(x) for x in seqs]
+    assert module.call_batch("orf_classes", seqs) == [mpra_fs.orf_classes(x) for x in seqs]
 
 
 def test_sr02_load_is_forbidden():

@@ -3,6 +3,7 @@
 import type {
   AdapterInfo,
   Dataset,
+  FeatureSpecInfo,
   Health,
   Problem,
   Run,
@@ -17,6 +18,7 @@ import adapters from './fixtures/tiny_ribo/adapters.json';
 import dataset from './fixtures/tiny_ribo/dataset.json';
 import datasetWithRun from './fixtures/tiny_ribo/dataset_with_run.json';
 import events from './fixtures/tiny_ribo/events.json';
+import featureSpecs from './fixtures/tiny_ribo/feature_specs.json';
 import health from './fixtures/tiny_ribo/health.json';
 import preview from './fixtures/tiny_ribo/preview.json';
 import previewAUG from './fixtures/tiny_ribo/preview_AUG.json';
@@ -47,6 +49,8 @@ const pages = Object.fromEntries(
 export const tiny = {
   health: as<Health>(health),
   adapters: as<AdapterInfo[]>(adapters),
+  /** GET /feature-specs: the built-in adapters' feature specs (their defaults among them). */
+  featureSpecs: as<FeatureSpecInfo[]>(featureSpecs),
   dataset: as<Dataset>(dataset),
   datasetWithRun: as<Dataset>(datasetWithRun),
   preview: as<SpecPreview>(preview),

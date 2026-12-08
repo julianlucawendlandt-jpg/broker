@@ -473,6 +473,141 @@ here:
   `test/test_data_n8n.py` and `test/test_data_n8n_steps.py` are deleted, their extraction and
   run records covered by the parity tests N1 to N4 (`test/test_sources_n8n.py`).
 
+### DS-24 Separating loading, features and analysis policy (separation spec)
+
+*Spec: Separating loading, features and analysis policy* splits what an adapter did into three
+owners: the adapter loads (read, units, count tables), a **feature spec** computes features and
+the catalog, and **learned sets** carry what discovery found together with the units it used.
+All five phases are implemented. `DATA_VERSION` is 0.2.0.
+
+**Modules.**
+
+- `adapters.base.Adapter` keeps `read`, `units`, `count_tables`, `mechanistic`,
+  `param_defaults` and `analysis_defaults`. `unit_contract(adapter)` is
+  `builtin:<name>:<version>` or `stored:<data_contract_hash>`.
+- `features/` (layer 2): the `FeatureSpec` protocol and registry (`features/base.py`), the
+  built-in presets `<adapter>.default` 1.0.0 (`features/presets/`, the code moved out of the
+  adapters unchanged), and `EmbeddedFeatureSpec` (`<adapter>.embedded`), which serves the
+  features of a `spec_version: 1` stored adapter.
+- `assemble.load(manifest) -> LoadedDataset` runs only the adapter. `materialize.build(loaded,
+  selection)` (layer 3) runs the stages of spec 5.4 and is the only place a `ReplicatedCounts`
+  is constructed (I-6, test T-02). `assemble.build(manifest, selection=None)` stays as the
+  wrapper. `provenance`, `check_contract` and their key sets moved to `materialize`
+  (`assemble` re-exports them).
+- `learned.py` (layer 2): learned sets, content-addressed folders `ls_<16 hex>` under
+  `LEARNED_HOME` (default `learned_store/`), the scorers `sequence` and `workflow_strand`, and
+  `python -m data.learned import-patterns MANIFEST | list`.
+- `explore.py` (layer 3): `unit_table` and `profile`; `qc.load_report` is the QC of a loaded
+  dataset. Neither reads per-position counts, the raw read or a feature (I-2).
+- `features.py` was renamed `legacy_features.py` (it clashed with the package).
+
+**Behaviour.**
+
+- Params: each built-in adapter's feature params moved to its preset (ribo `stratum_width`,
+  `sw_half`, `gc_half`; mpra `nt_window`; workflow `max_levels`). A feature param in
+  `[params]` still works and gives the dataset warning `FEATURE_PARAM_IN_PARAMS`; layers are
+  `[params]`, `[features.params]`, the request's selection, and an unknown key names its layer.
+- The manifest's `[features]` table (`spec`, `version`, `params`, `learned_sets`).
+- Provenance: `params` holds loader params only; `features` holds the spec's name, version,
+  kind, definition hash, resolved params and learned set ids. The run record gets a top-level
+  `features` block with `exclusions` ({set id: {masked, dropped}}).
+- The build cache key adds the selection (spec, version, definition hash, params hash, set ids).
+  Cached builds store the exclusions; the catalog and roles are re-derived from provenance.
+- Analysis defaults are split by owner (7.2); a built-in adapter or feature spec setting the
+  other owner's key fails registration. The merged defaults, and so every spec id, are
+  unchanged.
+- Roles (7.3, 7.4): `FeatureSet.roles`, `BuildResult.roles`; `specs.build(..., roles=None)`
+  accepts ad hoc hypotheses and checks baseline roles.
+- Workflow runs: the `patterns` annotation is refused (convert with `import-patterns`); step
+  discovery writes a learned set (`stepdiscovery.discover(loaded, spec)`, `find(runs,
+  versions, spec)`; CLI `python -m data.stepdiscovery MANIFEST`), dropped by `meta:case`.
+
+**Service.** `POST /runs` and the preview take `features`; `Run.features`; `GET
+/feature-specs[/{name}]`, `GET /learned-sets[/{id}]`, `POST /datasets/{id}/step-discovery`,
+`GET /datasets/{id}/profile`, `GET /datasets/{id}/units`, `POST /datasets/{id}/features/preview`;
+`Dataset.unit_fields`; `Dataset.hypotheses` is marked deprecated. A dataset keeps up to 8
+builds of other selections (LRU). New error codes `UNKNOWN_FEATURE_SPEC` (404),
+`INCOMPATIBLE_FEATURES`, `LEARNED_SET_NOT_FOUND`, `LEARNED_SET_INVALID` (422). Config
+`--learned-home` / `$LEARNED_HOME` (default `DATA_ROOT/learned`).
+
+**Deviations from the spec.**
+
+- Learned feature names allow any printable character after a lower-case letter: the spec's
+  pattern rejects the workflow pattern names, which hold step names ("step.step: [Tool]").
+- `specs.build` takes `roles` as a last, optional argument instead of the third: every caller
+  keeps working, and `None` gives the default roles of 7.3.
+- The golden corpus lives in `test/golden/` (this repository's tests are in `test/`).
+- `POST /datasets/{id}/step-discovery` returns 202 with a `JobRef` (kind `step_discovery`), as
+  the spec says; the job's result is `{learned_set: <id>}` (`GET /jobs/{id}`).
+- The `workflow_strand` scorer's mismatches (other versions, strands encoded differently)
+  raise `IncompatibleFeatures` instead of `ManifestError`.
+- `DatasetEntry` keeps the exploration results, not the `LoadedDataset`: the loaded raw data
+  can refer to files of the snapshot's work folder, which is removed after registration.
+  Builds of other selections materialize the snapshot again on a cache miss.
+
+**Phase 3: discovery on registered datasets.**
+
+- `data/discovery_runs.py` (layer 3) runs a discovery module on a loaded dataset
+  (`assemble.load` of its manifest). The run id hashes the manifest fingerprint, the unit
+  contract, the module, params, scheme and sequence field; runs live under `DISCOVERY_HOME`
+  (default `discovery_store/`, the service: `--discovery-home` / `$DISCOVERY_HOME`, default
+  `DATA_ROOT/discovery`). `run.json` records `created_at`, which the reproducibility test
+  leaves out.
+- A run's selection becomes a learned set (scorer `sequence`, exclusion `MASK`, consumption key
+  `unit`); `list_runs(root, dataset_id, fingerprint)` lists the runs of a dataset's data.
+- Service: `POST /discovery/runs` (202, a job on the dataset; one job per dataset, else
+  409 `JOB_ACTIVE`), `GET /discovery/runs?dataset=`, `GET /discovery/runs/{id}`,
+  `POST /discovery/runs/{id}/learned-sets` (201, `LearnedSetInfo`), and `GET /jobs/{id}`
+  (`Job`: kind, subject, status, result, problem) for every job. Deleting a dataset with a
+  running job is 409 `JOB_ACTIVE`. A worker that hits its wall limit is
+  `DISCOVERY_BUDGET_EXCEEDED`.
+
+**Phase 5: v2 adapters and stored feature specs.**
+
+- `adapter.yaml` `spec_version: 2` holds only loading (inputs, units, loader params,
+  `default_features: {name, version}`); features and catalog are refused there. New drafts
+  are v2. A v1 adapter still loads, its features served by `<name>.embedded`.
+- Stored feature specs: a folder with `featurespec.yaml` (and `logic/*.star`) under
+  `FEATURESPEC_HOME` (default `featurespec_store/`; the service: `--featurespec-home` /
+  `$FEATURESPEC_HOME`, default `DATA_ROOT/featurespecs`). `features/build.py` has
+  `FeatureSpecDrafts`, `validate`, `preview` and `publish`; a learned source or an `origin` is
+  refused (learned features come from learned sets), and so is a feature param that is also a
+  loader param of the adapter.
+- `adapters/convert_v2.py` turns a published v1 adapter into a v2 adapter draft and a feature
+  spec draft with the same features, catalog and analysis defaults; the fixture manifest loses
+  the feature params. Applied discovery becomes a learned set.
+- Service: `/feature-spec-drafts…` (create, list, get, rename, delete, files, validate,
+  validation, preview, publish), `GET /feature-specs/{name}/versions`,
+  `GET /feature-specs/{name}/{version}/export`, `POST /feature-specs/import`,
+  `DELETE /feature-specs/{name}/{version}` (409 `CONFLICT` while a dataset or run uses it).
+  `AdapterInfo` loses `catalog` and gains `default_features`; `FeatureSpecInfo` gains
+  `description` and `published_at`.
+- Removed (8.4): discovery on drafts (`build/discover.py`; the endpoints
+  `/adapter-drafts/{id}/discovery-data[/from-snapshot]`, `/discover`, `/discovery`,
+  `/discovery/runs/{run}[/apply]`; `DraftInfo.discovery_data`), and the `data_stages` /
+  `DataStages` aliases of `assemble`. Codes such as `RUN_STALE` stay in the enum: removing a
+  value would change the contract of every client.
+- Frontend: the Discovery panel moved from the draft editor to the dataset page
+  (`screens/DatasetDiscovery.tsx`): its selection makes a learned set. The adapter pages show
+  the catalog of the adapter's default features. A v1 draft keeps its read-only discovered
+  entries.
+
+**Deviations (phases 3 and 5).**
+
+- The draft discovery endpoints are removed outright instead of first sending a `Deprecation`
+  header: they could not work once discovery moved off drafts.
+- The frontend has no screens for feature spec drafts yet: the API and the generated client
+  have them, but authoring, publishing and importing a feature spec is done over the API.
+- Tests of the removed draft discovery that check a v1 draft with applied discovery (its
+  validation, conformance and loading) build such a draft with `test/legacy_discovery.py`,
+  a test-only copy of the removed apply code.
+
+**Tests.** `test/test_separation.py` (T-01 to T-17, import-patterns),
+`test/test_separation_phase5.py` (T-18, T-19, the converter, feature spec drafts),
+`test/test_discovery_run.py`, `test/test_discovery_apply.py`, `test/test_discovery_api.py`,
+`test/test_service_features.py` (the endpoints; need `TEST_DATABASE_URL`), `test/test_golden.py`
+with `test/golden_corpus.py` and `test/test_discovery_calibration.py` (marked slow).
+
 ---
 
 ## C. Test inputs and test suite

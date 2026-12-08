@@ -32,6 +32,9 @@ ErrorCode = Literal[
     "DISCOVERY_BUDGET_EXCEEDED",
     # experiment planning (docs/PLANNING_SPEC_CHANGES.md)
     "PLAN_INVALID",
+    # feature specs and learned sets (separation spec)
+    "UNKNOWN_FEATURE_SPEC", "INCOMPATIBLE_FEATURES", "LEARNED_SET_NOT_FOUND",
+    "LEARNED_SET_INVALID",
     # snapshots, sources and pulls (docs/STORAGE.md)
     "SNAPSHOT_NOT_COMMITTED", "SNAPSHOT_IN_USE", "PULL_ACTIVE", "LINEAGE_CHANGED",
     "SECRETS_UNAVAILABLE", "BLOB_CORRUPTED", "BLOB_MISSING", "EGRESS_REFUSED", "PULL_TIMEOUT",
@@ -116,17 +119,21 @@ class SettingInfo(Model):
 
 
 class AdapterInfo(Model):
+    """An adapter: its loader params and settings. Its catalog is its feature specs'
+    (`GET /feature-specs?adapter=`; separation spec 9.2)."""
     name: str
     version: str
     params: list[ParamInfo]              # adapter.param_defaults, in definition order
-    catalog: list[HypothesisInfo]        # every catalog entry the adapter can offer
     settings: list[SettingInfo]          # the AnalysisSpec fields a user may set, with defaults
+    default_features: FeatureSpecRef | None = None   # the default feature spec, if any
 
 
 class StoredAdapterInfo(AdapterInfo):
     """An adapter of `GET /adapters`: AdapterInfo plus what the builder shows. A built-in
-    adapter has no definition_hash, description, unit, positions or published_at."""
+    adapter has no definition_hash, description, unit, positions, published_at or
+    spec_version."""
     kind: Literal["builtin", "stored"]
+    spec_version: int | None = None      # 1: features in adapter.yaml; 2: loading only
     definition_hash: str | None
     description: str | None
     unit: str | None
@@ -139,7 +146,7 @@ class Warning(Model):
     code: Literal["FEATURE_CONSTANT_WITHIN_UNITS", "FEATURE_EQUALS_BASELINE", "LOW_SUPPORT",
                   "SINGLETON_GROUPS", "LARGE_DESIGN", "FIXTURE_TOO_SMALL",
                   "ADAPTER_VERSION_NOT_PINNED", "LEARNED_FEATURE_SPARSE",
-                  "FIXTURE_ALL_DROPPED", "UNDECLARED_FILES"]
+                  "FIXTURE_ALL_DROPPED", "UNDECLARED_FILES", "FEATURE_PARAM_IN_PARAMS"]
     message: str
     feature: str | None
 
@@ -316,6 +323,11 @@ class RunRef(Model):
     status: RunStatus
 
 
+class UnitField(Model):
+    name: str
+    type: Literal["bool", "int", "float", "text", "json"]
+
+
 class Dataset(Model):
     id: str
     dataset_id: str
@@ -328,7 +340,12 @@ class Dataset(Model):
     n_groups: int
     replicates: list[ReplicateInfo]
     channels: list[str]
-    hypotheses: list[HypothesisInfo]     # the catalog available in this dataset
+    hypotheses: list[HypothesisInfo] = Field(   # the default feature spec's catalog
+        json_schema_extra={"deprecated": True,
+                           "description": "Deprecated: the catalog of the default feature "
+                                          "spec; use GET /feature-specs and "
+                                          "POST /datasets/{id}/features/preview."})
+    unit_fields: list[UnitField] = Field(default_factory=list)   # the unit table's columns
     manifest_analysis: dict[str, Json]   # the manifest's [analysis] table, as written
     qc: QCInfo
     warnings: list[Warning]              # ADAPTER_VERSION_NOT_PINNED for a stored adapter
@@ -397,9 +414,37 @@ class SpecPreview(Model):
 
 # --- Runs and events ---------------------------------------------------------------------------
 
+class FeatureSelection(Model):
+    """Which features a build uses, over the manifest's [features] table field by field:
+    `spec` and `version` when set, `params` key by key, `learned_sets` when not empty. Omitted:
+    the manifest's [features], else the adapter's default feature spec."""
+    spec: str | None = None
+    version: str | None = None
+    params: dict[str, Json] = Field(default_factory=dict)
+    learned_sets: list[str] = Field(default_factory=list)
+
+
+class FeaturesUsed(Model):
+    """The features of a build: the feature spec, its resolved params, the learned sets and
+    per learned set the units it masked or dropped."""
+    name: str
+    version: str
+    kind: str
+    definition_hash: str | None
+    params: dict[str, Json]
+    learned_sets: list[str]
+    exclusions: dict[str, dict[str, int]]
+
+
+class PreviewSpecs(AnalysisSettings):
+    """AnalysisSettings and, optionally, the features to build the dataset with."""
+    features: FeatureSelection | None = _optional()
+
+
 class CreateRun(Model):
     dataset: str
     settings: AnalysisSettings = Field(default_factory=AnalysisSettings)
+    features: FeatureSelection | None = None
 
 
 class CurrentTask(Model):
@@ -427,6 +472,7 @@ class Run(Model):
     started_at: str | None = None
     finished_at: str | None = None
     error: Problem | None = None
+    features: FeaturesUsed | None = None     # the build's features (null: not built yet)
 
 
 class EventRunStatus(Model):
@@ -484,9 +530,23 @@ class ValidationSummary(Model):
     finished_at: str
 
 
+JobKind = Literal["validate", "discover", "step_discovery"]
+
+
 class JobRef(Model):
     job_id: str
-    kind: Literal["validate", "discover"]    # docs/DISCOVERY_SPEC_CHANGES.md
+    kind: JobKind                        # validate: an adapter or feature spec draft
+
+
+class Job(Model):
+    """A job of `POST .../validate`, `POST /discovery/runs` or `POST .../step-discovery`."""
+    id: str
+    kind: JobKind
+    subject: str                         # the draft or dataset id
+    status: Literal["QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED"]
+    result: dict[str, Json] | None       # discover: {run_id, reused}; step_discovery:
+    #                                      {learned_set}; null until SUCCEEDED
+    problem: Problem | None              # the job.error of a FAILED job
 
 
 class DraftInfo(Model):
@@ -500,9 +560,31 @@ class DraftInfo(Model):
     content_hash: str                    # of every file; a publish needs a passed validation
     last_validation: ValidationSummary | None   # of exactly this content
     problems: list[Problem]              # layout and fast checks (V-01 .. V-05, V-10 .. V-16)
-    active_job: JobRef | None            # the validation or discovery job running now (AC-46)
-    discovery_data: DiscoveryDataInfo | None     # the attached discovery data (BA-5)
-    discovery: AppliedDiscovery | None           # the applied discovery run (BA-5)
+    active_job: JobRef | None            # the validation job running now (AC-46)
+    discovery: AppliedDiscovery | None   # a spec_version 1 copy's applied discovery (read only)
+
+
+class CreateFeatureSpecDraft(Model):
+    name: str
+    version: str
+    base: AdapterRef | None = None       # copy this published feature spec (name, version)
+    adapter: AdapterRef | None = None    # a new spec's adapter (name, version of its fixture)
+
+
+class FeatureSpecDraftInfo(Model):
+    """A feature spec draft (separation spec 8.2)."""
+    id: str
+    name: str
+    version: str
+    base: AdapterRef | None              # the published feature spec it was copied from
+    adapter: AdapterRef | None           # featurespec.yaml's adapter at fixture.json's version
+    created_at: str
+    updated_at: str
+    files: list[FileInfo]
+    content_hash: str
+    last_validation: ValidationSummary | None
+    problems: list[Problem]              # layout and fast checks, against the adapter
+    active_job: JobRef | None
 
 
 # --- Feature discovery (docs/DISCOVERY_SPEC_CHANGES.md) ----------------------------------------
@@ -566,28 +648,22 @@ Selection = Annotated[SelectKeys | SelectTopN | SelectAllStrong, Field(discrimin
 
 
 class DiscoveryRequest(Model):
-    """Ranges are checked by the data module (PARAMS_INVALID, every problem at once)."""
+    """A discovery run on a registered dataset (separation spec 6.4, 9.1). Ranges are checked
+    by the data module (PARAMS_INVALID, every problem at once)."""
+    dataset: str                         # a registered dataset's id
     module: str
     params: dict[str, Json] = {}         # merged over the module's defaults
     scheme: SchemeRequest
     max_candidates: int = 200            # 1 .. 2000
     max_seconds_per_call: float = 600.0
-    apply: Literal["review", "auto"] = "review"
-    auto_selection: Selection | None = None      # required with apply auto
-    name_prefix: str = "disc_"
-    sequence_field: str | None = None    # the unit field of the sequences; null: the counts'
-    #                                      unit_field
+    name_prefix: str = "disc_"           # of the feature names the review previews
+    sequence_field: str | None = None    # the unit field of the sequences; null: a stored
+    #                                      adapter's counts unit_field
 
 
-class ApplyDiscovery(Model):
+class CreateLearnedSet(Model):
     selection: Selection
     name_prefix: str = "disc_"
-
-
-class DiscoveryDataInfo(Model):
-    sha256: str
-    n_files: int
-    bytes: int
 
 
 class AppliedDiscovery(Model):
@@ -605,19 +681,14 @@ class Consumption(Model):
 
 class RunSummary(Model):
     run_id: str
+    dataset_id: str | None               # the manifest's dataset id
+    adapter: str
     module: ModuleRef
     stop: StopReason
     consumption: Consumption
     n_candidates: int
     n_strong: int
-    applied: bool
-    stale: bool
-
-
-class DiscoveryState(Model):
-    data: DiscoveryDataInfo | None
-    applied: AppliedDiscovery | None
-    runs: list[RunSummary]               # newest first
+    created_at: str | None
 
 
 class RunStep(Model):
@@ -644,18 +715,19 @@ class CandidateRow(Model):
 
 class RunDetail(Model):
     run_id: str
+    dataset_id: str | None               # the manifest's dataset id
+    adapter: str
     module: ModuleRef
     params: dict[str, Json]
     scheme: dict[str, Json]              # as recorded: blind runs one step of every unit
     sequence_field: str
-    data: dict[str, Json]                # sha256, n_units, n_replicates
+    data: dict[str, Json]                # dataset_id, manifest_fingerprint, n_units,
+    #                                      n_replicates
     consumption: Consumption
     steps: list[RunStep]
     candidates: list[CandidateRow]       # kept in final order, then dropped
     diagnostics: dict[str, Json]         # the module's, of the last step
     outcome_blind: bool
-    applied: bool
-    stale: bool
 
 
 class FileContent(Model):
@@ -935,3 +1007,115 @@ class PlanResponse(Model):
     summary: PlanSummary
     designs: list[PlanDesign]
     assumptions: list[PlanAssumption]
+
+
+# --- Feature specs and learned sets (separation spec) ------------------------------------------
+
+class FeatureSpecRef(Model):
+    name: str
+    version: str | None                  # null: the latest
+
+
+class FeatureSpecInfo(Model):
+    """A feature spec: built-in preset, an embedded spec of a v1 stored adapter, or stored."""
+    name: str
+    version: str
+    kind: str                            # builtin | embedded | stored
+    description: str | None = None
+    published_at: str | None = None      # a stored spec's
+    adapter: str
+    unit_contract: str | None
+    definition_hash: str | None
+    default: bool                        # the adapter's default feature spec
+    param_defaults: dict[str, Json]
+    analysis_defaults: dict[str, Json]
+    catalog: list[HypothesisInfo]        # every entry it can offer
+
+
+class LearnedFeatureInfo(Model):
+    name: str
+    label: str | None = None
+    status: str | None = None
+    score: float | None = None
+    support: int | None = None
+    strand: str | None = None
+
+
+class LearnedSetInfo(Model):
+    id: str
+    adapter: str
+    unit_contract: str
+    scorer: str
+    exclusion: Literal["MASK", "DROP"]
+    consumption_key: str
+    n_consumed: int
+    outcome_blind: bool
+    source: dict[str, Json]
+    discovery: dict[str, Json]
+    features: list[LearnedFeatureInfo]
+
+
+class StepDiscoveryRequest(Model):
+    share: float = Field(default=0.5, gt=0, lt=1)
+    seed: int = 0
+    max_patterns: int = Field(default=30, ge=1)
+    min_support: int = Field(default=10, ge=1)
+
+
+# --- Exploration and feature preview (separation spec 7.1, 7.5) ----------------------------------
+
+class ColumnProfile(Model):
+    name: str
+    type: Literal["bool", "int", "float", "text", "json"]
+    n_missing: int
+    n_distinct: int
+    numeric: dict[str, Real] | None      # min, q1, median, q3, max
+    text_length: dict[str, Real] | None  # min, median, max
+    values: list[ValueCount] | None      # every value with its count when n_distinct <= 50
+
+
+class ValueCount(Model):
+    value: Json
+    count: int
+
+
+class DatasetProfile(Model):
+    """Outcome-blind (invariant I-2): no per-position counts, no outcome, no feature."""
+    n_units: int
+    n_groups: int
+    units_per_group: dict[str, Real]     # min, median, max
+    replicates: list[ReplicateInfo]
+    channels: list[str]
+    qc: QCInfo
+    columns: list[ColumnProfile]
+
+
+class UnitPage(Model):
+    columns: list[UnitField]
+    rows: list[list[Json]]
+    offset: int
+    limit: int
+    total: int
+
+
+class PreviewFeatures(Model):
+    features: FeatureSelection | None = None
+
+
+class FeatureInfo(Model):
+    name: str
+    source: str                          # the feature spec ("name version"), or a learned set id
+    kind: str                            # the core kind
+    n_columns: int
+    allowed_roles: list[Literal["covariate", "hypothesis"]]
+    n_missing: int                       # units with a missing value
+    constant: bool
+
+
+class FeaturesPreview(Model):
+    """The features a selection builds; nothing in it depends on outcomes."""
+    features_used: FeaturesUsed | None
+    features: list[FeatureInfo]
+    strata: list[str]
+    catalog: list[HypothesisInfo]
+    warnings: list[Warning]

@@ -12,7 +12,7 @@ import pytest
 
 import data_inputs as di
 from core import models
-from data import assemble, manifest, pipeline, specs, store
+from data import assemble, manifest, materialize, pipeline, specs, store
 from data.adapters import ribo
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -64,7 +64,7 @@ def test_da02_provenance_chain(tiny_run):
                                      for p in record["results"].values())
     assert cached.dataset.provenance["manifest_fingerprint"] == m.fingerprint
     assert record["manifest_fingerprint"] == m.fingerprint
-    built = specs.build(cached.dataset, cached.catalog, ribo.ANALYSIS_DEFAULTS, m.analysis)
+    built = specs.build(cached.dataset, cached.catalog, materialize.build_defaults(cached), m.analysis)
     assert list(report.spec_ids) == [s.content_hash[:12] for s in built]
     assert sorted(record["specs"]) == sorted(report.spec_ids)
     assert all(record["results"][specs.spec_id(s)]["spec"] == s.content_hash for s in built)

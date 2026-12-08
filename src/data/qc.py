@@ -41,6 +41,35 @@ def report(n_annotated: int, drops: Sequence[Drop], accounts: Mapping[tuple, Rea
                     reads=dict(accounts), depth=depth)
 
 
+def load_report(loaded: Any) -> QCReport:
+    """The QCReport of a LoadedDataset (separation spec 7.1): `report` without a dataset. The
+    depth comes from each kept unit's read total in `loaded.arrays` (totals only, never the
+    positions); ContractViolation for an account that is not conserved or whose assigned count
+    differs from the arrays."""
+    problems = []
+    for key, acc in loaded.accounts.items():
+        if not acc.is_conserved:
+            problems.append(f"reads {key}: account not conserved ({acc})")
+        held = sum(int(np.asarray(a).sum()) for a in loaded.arrays.get(key, {}).values())
+        if held != acc.assigned:
+            problems.append(f"reads {key}: {acc.assigned} assigned, {held} in the arrays")
+    if problems:
+        raise ContractViolation(problems)
+    ids = [r.id for r in loaded.records]
+    depth = {}
+    for rep in loaded.manifest.replicates:
+        per_unit = np.zeros(len(ids))
+        for ch in loaded.channels:
+            per = loaded.arrays.get((rep.id, ch), {})
+            per_unit += np.array([float(np.asarray(per[u]).sum()) if u in per else 0.0
+                                  for u in ids])
+        depth[rep.id] = ((float(np.median(per_unit)), float(np.mean(per_unit))) if len(ids)
+                         else (float("nan"), float("nan")))
+    return QCReport(units_annotated=int(loaded.n_annotated), units_kept=len(ids),
+                    drops=tuple(sorted(loaded.drops, key=lambda d: d.unit_id)),
+                    reads=dict(loaded.accounts), depth=depth)
+
+
 def tables(qc: QCReport, dataset_id: str) -> dict[str, list[tuple]]:
     """{"qc_units": (dataset, unit_id, reason) sorted by unit id, "qc_reads": (dataset,
     replicate, channel, total, assigned, out_of_window, unknown_unit, dropped_unit,

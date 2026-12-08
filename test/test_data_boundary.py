@@ -37,9 +37,14 @@ LAYER = {"contracts": 0, "manifest": 1, "counts": 1, "featurekit": 1, "qc": 1,
          **{f"adapters.load{m}": 2 for m in ("", ".adapter", ".repository")},
          **{f"discovery{m}": 2 for m in ("", ".registry", ".testing", ".objectives",
                                          ".patterns", ".kmer_assoc", ".gapped_pair")},
-         "assemble": 3, "conformance": 3, "specs": 4, "plans": 4,
-         **{f"adapters.build{m}": 4 for m in ("", ".drafts", ".validate", ".preview", ".publish",
-                                              ".discover")},
+         # Separation spec 2.3: feature specs and learned sets sit beside the adapters.
+         **{f"features{m}": 2 for m in ("", ".base", ".load", ".presets", ".presets.ribo",
+                                        ".presets.mpra", ".presets.workflow")},
+         "learned": 2,
+         "assemble": 3, "materialize": 3, "explore": 3, "conformance": 3, "specs": 4,
+         "plans": 4, "features.build": 4, "discovery_runs": 4,
+         **{f"adapters.build{m}": 4 for m in ("", ".drafts", ".validate", ".preview", ".publish")},
+         "adapters.convert_v2": 4,
          "export": 5, "store": 6, "pipeline": 6, "plan": 6, "stepdiscovery": 4}
 CORE_ALLOWED = {"core.types", "core.rng"}
 CORE_EXTRA = {"pipeline": {"core.planner"}, "export": {"core"},

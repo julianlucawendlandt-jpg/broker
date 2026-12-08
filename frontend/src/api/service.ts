@@ -3,13 +3,12 @@
 // names; nothing here is hand-written API shape.
 import type {
   AnalysisSettings,
-  ApplyDiscovery,
   CreateDraft,
+  CreateLearnedSet,
   RenameDraft,
   Dataset,
   DiscoveryModuleInfo,
   DiscoveryRequest,
-  DiscoveryState,
   DraftInfo,
   EventCheckFinished,
   EventJobError,
@@ -22,14 +21,18 @@ import type {
   Evidence,
   FeaturePreview,
   FileContent,
+  FeatureSpecInfo,
   Health,
+  Job,
   JobRef,
+  LearnedSetInfo,
   PlanRequestBody,
   PlanResponse,
   PresetInfo,
   Problem,
   Run,
   RunDetail,
+  RunSummary,
   SchemeRequest,
   SelectAllStrong,
   SelectKeys,
@@ -53,20 +56,18 @@ export type {
   AdapterRef,
   AnalysisSettings,
   AppliedDiscovery,
-  ApplyDiscovery,
   CandidateRow,
   CatalogEntry,
   CheckInfo,
   CreateDraft,
+  CreateLearnedSet,
   RenameDraft,
   Consumption,
   Dataset,
   DatasetSummary,
-  DiscoveryDataInfo,
   DiscoveryModuleInfo,
   DiscoveryOverlap,
   DiscoveryRequest,
-  DiscoveryState,
   Distribution,
   DraftInfo,
   DropInfo,
@@ -80,12 +81,17 @@ export type {
   EventTaskFinished,
   Evidence,
   FeaturePreview,
+  FeatureSpecInfo,
+  FeatureSpecRef,
   FeatureSummary,
   FileContent,
   FileInfo,
   Health,
   HypothesisInfo,
+  Job,
   JobRef,
+  LearnedFeatureInfo,
+  LearnedSetInfo,
   Modifier,
   ModuleRef,
   ParamInfo,
@@ -219,19 +225,22 @@ export type SchemeType = SchemeRequest['type'];
 export type Selection = SelectKeys | SelectTopN | SelectAllStrong;
 
 /**
- * Feature discovery on a draft (docs/DISCOVERY_SPEC_CHANGES.md). A discovery job is followed
- * with `subscribeJobEvents`; DraftInfo.active_job names it while it runs.
+ * Feature discovery on a registered dataset (docs/DISCOVERY_SPEC_CHANGES.md; DS-24 in
+ * docs/DATA_SPEC_CHANGES.md): a run's selection becomes a learned set, which a dataset build
+ * names (learned_sets); nothing is written into an adapter. A discovery job is followed with
+ * `subscribeJobEvents` and read with `getJob`.
  */
 export interface DiscoveryService {
   listDiscoveryModules(): Promise<DiscoveryModuleInfo[]>;
-  /** Replaces the draft's discovery data (manifest.toml at the root, as for a fixture). */
-  putDiscoveryData(id: string, files: UploadFile[], onProgress?: OnProgress): Promise<DraftInfo>;
-  deleteDiscoveryData(id: string): Promise<DraftInfo>;
-  startDiscovery(id: string, request: DiscoveryRequest): Promise<JobRef>;
-  getDiscovery(id: string): Promise<DiscoveryState>;
-  getDiscoveryRun(id: string, runId: string): Promise<RunDetail>;
-  applyDiscoveryRun(id: string, runId: string, body: ApplyDiscovery): Promise<DraftInfo>;
-  clearDiscovery(id: string): Promise<DraftInfo>;
+  /** 409 JOB_ACTIVE while a job runs on the dataset. */
+  startDiscovery(request: DiscoveryRequest): Promise<JobRef>;
+  getJob(jobId: string): Promise<Job>;
+  /** The runs on the dataset's data (its manifest fingerprint), newest first. */
+  listDiscoveryRuns(datasetId: string): Promise<RunSummary[]>;
+  getDiscoveryRun(runId: string): Promise<RunDetail>;
+  createLearnedSet(runId: string, body: CreateLearnedSet): Promise<LearnedSetInfo>;
+  /** A published feature spec (the adapter's default features and their catalog). */
+  getFeatureSpec(name: string, version?: string | null): Promise<FeatureSpecInfo>;
 }
 
 /**

@@ -1,6 +1,6 @@
 import numpy as np
 
-from data.features import NEAR_COGNATES, STOP_CODONS
+from data.legacy_features import NEAR_COGNATES, STOP_CODONS
 
 BASE = {"A": 0, "C": 1, "G": 2, "T": 3}
 SW_HALF = 10

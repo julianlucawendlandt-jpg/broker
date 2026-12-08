@@ -1,0 +1,645 @@
+{
+ "catalog": [
+  {
+   "components": [
+    "uaug"
+   ],
+   "description": "an upstream ATG anywhere in the leader",
+   "extra_baseline": [],
+   "name": "UAUG",
+   "plant": {
+    "uaug": [
+     -0.8660254037844387,
+     0.0,
+     0.8660254037844387
+    ]
+   },
+   "stratum": null
+  },
+  {
+   "components": [
+    "uorf"
+   ],
+   "description": "an upstream ORF: an ATG with an in-frame stop inside the leader",
+   "extra_baseline": [],
+   "name": "UORF",
+   "plant": {
+    "uorf": [
+     -1.7320508075688774,
+     0.0,
+     1.7320508075688774
+    ]
+   },
+   "stratum": null
+  },
+  {
+   "components": [
+    "uaug_oof"
+   ],
+   "description": "an ATG without a stop in the leader, out of frame with the CDS",
+   "extra_baseline": [],
+   "name": "UAUG_OOF",
+   "plant": {
+    "uaug_oof": [
+     -1.224744871391589,
+     0.0,
+     1.224744871391589
+    ]
+   },
+   "stratum": null
+  },
+  {
+   "components": [
+    "uaug_if"
+   ],
+   "description": "an ATG without a stop in the leader, in frame with the CDS",
+   "extra_baseline": [],
+   "name": "UAUG_IF",
+   "plant": {
+    "uaug_if": [
+     -1.7320508075688774,
+     0.0,
+     1.7320508075688774
+    ]
+   },
+   "stratum": null
+  },
+  {
+   "components": [
+    "kozak"
+   ],
+   "description": "the bases at -5 .. -1 before the CDS start",
+   "extra_baseline": [],
+   "name": "KOZAK",
+   "plant": {
+    "kozak": [
+     0.02927539240831648,
+     -0.0,
+     -0.02927539240831648,
+     -0.3341136682169126,
+     0.0,
+     0.3341136682169126,
+     0.09255490470163114,
+     -0.0,
+     -0.09255490470163114,
+     0.21228337110696496,
+     -0.0,
+     -0.21228337110696496,
+     0.006060525792578355,
+     -0.0,
+     -0.006060525792578355,
+     0.07504062849589208,
+     -0.0,
+     -0.07504062849589208,
+     -0.4580976803826403,
+     0.0,
+     0.4580976803826403,
+     0.3769965260941698,
+     -0.0,
+     -0.3769965260941698,
+     0.0836206483952268,
+     -0.0,
+     -0.0836206483952268,
+     -0.22213586664737495,
+     0.0,
+     0.22213586664737495,
+     0.05085945910777176,
+     -0.0,
+     -0.05085945910777176,
+     0.08765575914437633,
+     -0.0,
+     -0.08765575914437633,
+     -0.05010270728938311,
+     0.0,
+     0.05010270728938311,
+     0.1049267598109646,
+     -0.0,
+     -0.1049267598109646,
+     -0.06509517657344463,
+     0.0,
+     0.06509517657344463,
+     0.010271124051863156,
+     -0.0,
+     -0.010271124051863156,
+     0.11595957942644436,
+     -0.0,
+     -0.11595957942644436,
+     -0.15145602685248843,
+     0.0,
+     0.15145602685248843,
+     -0.09774607608175107,
+     0.0,
+     0.09774607608175107,
+     0.13324252350779514,
+     -0.0,
+     -0.13324252350779514
+    ]
+   },
+   "stratum": null
+  },
+  {
+   "components": [
+    "nt"
+   ],
+   "description": "the bases of the last nt_window positions of the leader",
+   "extra_baseline": [],
+   "name": "NT",
+   "plant": {
+    "nt": [
+     -0.06568860339381807,
+     0.0,
+     0.06568860339381807,
+     -0.36418224017298095,
+     0.0,
+     0.36418224017298095,
+     0.20644887775281012,
+     -0.0,
+     -0.20644887775281012,
+     0.2234219658139889,
+     -0.0,
+     -0.2234219658139889,
+     -0.14183201256215278,
+     0.0,
+     0.14183201256215278,
+     0.44149813561132883,
+     -0.0,
+     -0.44149813561132883,
+     -0.5164701263586383,
+     0.0,
+     0.5164701263586383,
+     0.21680400330946226,
+     -0.0,
+     -0.21680400330946226,
+     0.32384806952871986,
+     -0.0,
+     -0.32384806952871986,
+     0.12418325285551414,
+     -0.0,
+     -0.12418325285551414,
+     -0.014609416928825036,
+     0.0,
+     0.014609416928825036,
+     -0.43342190545540904,
+     0.0,
+     0.43342190545540904,
+     -0.28818136513870807,
+     0.0,
+     0.28818136513870807,
+     0.110006630472297,
+     -0.0,
+     -0.110006630472297,
+     -0.27034861679927685,
+     0.0,
+     0.27034861679927685,
+     0.448523351465688,
+     -0.0,
+     -0.448523351465688
+    ]
+   },
+   "stratum": null
+  },
+  {
+   "components": [
+    "gc"
+   ],
+   "description": "the GC content of the leader",
+   "extra_baseline": [],
+   "name": "GC",
+   "plant": {
+    "gc": [
+     -0.6123724356957944,
+     0.0,
+     0.6123724356957944
+    ]
+   },
+   "stratum": null
+  },
+  {
+   "components": [
+    "shuffled"
+   ],
+   "description": "negative control: the UAUG labels permuted among the leaders",
+   "extra_baseline": [],
+   "name": "SHUFFLED",
+   "plant": {
+    "shuffled": [
+     -0.8660254037844387,
+     0.0,
+     0.8660254037844387
+    ]
+   },
+   "stratum": null
+  }
+ ],
+ "content_hash": "f243e838b772b9e5d86036c074c8fb0c",
+ "provenance": {
+  "adapter_version": "1.0.0",
+  "data_version": "0.1.0",
+  "dataset_id": "mpra_conformance",
+  "files": {
+   "r1.csv": "f5073653c634c5448a8b61fcb1157d46",
+   "r2.csv": "f45040a878181a5954f25de198b75ff5"
+  },
+  "manifest_fingerprint": "422816994671eefe6f2f6b205d4b7186",
+  "params": {
+   "fraction_map": [
+    [
+     0,
+     1,
+     2,
+     2
+    ],
+    [
+     0,
+     1,
+     2
+    ]
+   ],
+   "max_units": 0,
+   "min_reads": 5,
+   "n_groups": 4,
+   "nt_window": 4,
+   "structure": "none"
+  },
+  "source": "data.mpra_polysome"
+ },
+ "qc": {
+  "depth": {
+   "R1": [
+    30.0,
+    30.0
+   ],
+   "R2": [
+    30.0,
+    30.0
+   ]
+  },
+  "drops": [
+   [
+    "32fe44698ecf8a1f",
+    "LOW_READS"
+   ],
+   [
+    "5c2ccdd4806ed5d7",
+    "MISSING_REPLICATE"
+   ]
+  ],
+  "reads": [
+   [
+    "R1",
+    "main",
+    300,
+    240,
+    0,
+    0,
+    60
+   ],
+   [
+    "R2",
+    "main",
+    242,
+    240,
+    0,
+    0,
+    2
+   ]
+  ],
+  "units_annotated": 10,
+  "units_kept": 8
+ },
+ "spec_ids": [
+  "0bb44b525b7b"
+ ],
+ "tables": {
+  "design": "dataset\tspec_id\thypothesis\tstatus\tR\tm\tcost\tpower\nmpra_conformance\t0bb44b525b7b\tUAUG\tFEASIBLE\t2\t1.0\t0.0\t0.8899247423751598\nmpra_conformance\t0bb44b525b7b\tUORF\tFEASIBLE\t2\t1.0\t0.0\t0.9833052680295671\nmpra_conformance\t0bb44b525b7b\tUAUG_OOF\tFEASIBLE\t2\t1.0\t0.0\t0.9686748110762118\nmpra_conformance\t0bb44b525b7b\tUAUG_IF\tFEASIBLE\t2\t1.0\t0.0\t0.9833052680295671\nmpra_conformance\t0bb44b525b7b\tKOZAK\tFEASIBLE\t2\t2.0\t0.0\t0.8173642558488752\nmpra_conformance\t0bb44b525b7b\tNT\tFEASIBLE\t2\t2.0\t0.0\t0.8761066791482346\nmpra_conformance\t0bb44b525b7b\tGC\tFEASIBLE\t2\t1.0\t0.0\t0.9910947626261561\nmpra_conformance\t0bb44b525b7b\tSHUFFLED\tFEASIBLE\t2\t1.0\t0.0\t0.8899247423751598\n",
+  "dispersion": "dataset\tspec_id\tbeta\tci_lo\tci_hi\tmultinomial_compatible\tpairs_used\nmpra_conformance\t0bb44b525b7b\t52.84104158569763\t22.584040747028865\tinf\tTRUE\t8\n",
+  "forecast": "dataset\tspec_id\thypothesis\tstatus\tpower\ts\tF\tn_eff_max\nmpra_conformance\t0bb44b525b7b\tUAUG\tOK\t0.8899247423751598\t0.0610598321930317\t1.5386225664643083\t53.84104158569763\nmpra_conformance\t0bb44b525b7b\tUORF\tOK\t0.9833052680295671\t0.1068547063378055\t1.5386225664643083\t53.84104158569763\nmpra_conformance\t0bb44b525b7b\tUAUG_OOF\tOK\t0.9686748110762118\t0.09158974828954754\t1.5386225664643083\t53.84104158569763\nmpra_conformance\t0bb44b525b7b\tUAUG_IF\tOK\t0.9833052680295671\t0.1068547063378055\t1.5386225664643083\t53.84104158569763\nmpra_conformance\t0bb44b525b7b\tKOZAK\tOK\t0.5837192043456497\t0.11732458658121385\t1.5386225664643083\t53.84104158569763\nmpra_conformance\t0bb44b525b7b\tNT\tOK\t0.6619626054571625\t0.11945933917565706\t1.5386225664643083\t53.84104158569763\nmpra_conformance\t0bb44b525b7b\tGC\tOK\t0.9910947626261561\t0.12211966438606338\t1.5386225664643083\t53.84104158569763\nmpra_conformance\t0bb44b525b7b\tSHUFFLED\tOK\t0.8899247423751598\t0.0610598321930317\t1.5386225664643083\t53.84104158569763\n",
+  "identifiability": "dataset\tspec_id\thypothesis\tstatus\tcontrast_se\tcontrast_status\tranking\n",
+  "nulls": "dataset\tspec_id\thypothesis\tstratum\tg_obs\tnull_mean\tnull_sd\tn_perm\tp\nmpra_conformance\t0bb44b525b7b\tUAUG\t\t-0.003506060957790306\t-0.004540546590162795\t0.005111941330738086\t99\t0.38\nmpra_conformance\t0bb44b525b7b\tUORF\t\t-0.0031696801612940933\t-0.0031696801612940586\t3.221194410873777e-17\t99\t0.86\nmpra_conformance\t0bb44b525b7b\tUAUG_OOF\t\t-0.011903256169687444\t-0.00505109607707442\t0.007917327077063269\t99\t0.76\nmpra_conformance\t0bb44b525b7b\tUAUG_IF\t\t-0.004441132623167743\t-0.0044411326231677565\t1.6534284444737328e-17\t99\t0.47\nmpra_conformance\t0bb44b525b7b\tKOZAK\t\t-0.011772150327654293\t-0.015430757381202798\t0.019282297624569122\t99\t0.42\nmpra_conformance\t0bb44b525b7b\tNT\t\t-0.013265180025850191\t-0.01331764023727286\t0.020154522981194013\t99\t0.48\nmpra_conformance\t0bb44b525b7b\tGC\t\t-0.0019026830915648053\t-0.005737257130603636\t0.007114085084412422\t99\t0.3\nmpra_conformance\t0bb44b525b7b\tSHUFFLED\t\t-0.00285071422578446\t-0.005957221592039611\t0.009386261267495897\t99\t0.34\n",
+  "power": "dataset\tspec_id\thypothesis\tdelta\tR\tN\tm\tbeta\tpower\tci_lo\tci_hi\tthreshold\tn_sim\nmpra_conformance\t0bb44b525b7b\tUAUG\t0.5\t2\t\t1.0\t52.84104158569763\t0.92\t0.8500189229905127\t0.9589065385156194\t0.005998947822292916\t100\nmpra_conformance\t0bb44b525b7b\tUORF\t0.5\t2\t\t1.0\t52.84104158569763\t0.36\t0.2727122040140433\t0.4576459754839126\t0.0019311174864911583\t100\nmpra_conformance\t0bb44b525b7b\tUAUG_OOF\t0.5\t2\t\t1.0\t52.84104158569763\t0.89\t0.8136870349691969\t0.9374580364293543\t0.00304761364616201\t100\nmpra_conformance\t0bb44b525b7b\tUAUG_IF\t0.5\t2\t\t1.0\t52.84104158569763\t0.43\t0.33733298524110106\t0.5278461045078768\t0.0020921682592520492\t100\nmpra_conformance\t0bb44b525b7b\tKOZAK\t0.5\t2\t\t1.0\t52.84104158569763\t0.86\t0.7786281178903616\t0.9147365634006086\t-0.007151571185722491\t100\nmpra_conformance\t0bb44b525b7b\tNT\t0.5\t2\t\t1.0\t52.84104158569763\t0.87\t0.7901964855992357\t0.9224283257275948\t-0.005225722399231925\t100\nmpra_conformance\t0bb44b525b7b\tGC\t0.5\t2\t\t1.0\t52.84104158569763\t0.99\t0.9455138038212946\t0.9982325679358593\t0.00020711657433875283\t100\nmpra_conformance\t0bb44b525b7b\tSHUFFLED\t0.5\t2\t\t1.0\t52.84104158569763\t0.9\t0.8256343384950865\t0.9447708629393249\t0.002948428621819731\t100\n",
+  "qc_reads": "dataset\treplicate\tchannel\ttotal\tassigned\tout_of_window\tunknown_unit\tdropped_unit\tmedian_reads\tmean_reads\nmpra_conformance\tR1\tmain\t300\t240\t0\t0\t60\t30.0\t30.0\nmpra_conformance\tR2\tmain\t242\t240\t0\t0\t2\t30.0\t30.0\n",
+  "qc_units": "dataset\tunit_id\treason\nmpra_conformance\t32fe44698ecf8a1f\tLOW_READS\nmpra_conformance\t5c2ccdd4806ed5d7\tMISSING_REPLICATE\n",
+  "resolution": "dataset\tspec_id\tfraction\tw\tr\tci_lo\tci_hi\teffective_width\nmpra_conformance\t0bb44b525b7b\t1.0\t1\t-0.2979265551465651\t-0.634430018554028\t-0.11287030648369675\t\nmpra_conformance\t0bb44b525b7b\t1.0\t3\tnan\tnan\tnan\t\nmpra_conformance\t0bb44b525b7b\t0.5\t1\tnan\tnan\tnan\t\nmpra_conformance\t0bb44b525b7b\t0.5\t3\tnan\tnan\tnan\t\nmpra_conformance\t0bb44b525b7b\t0.25\t1\tnan\tnan\tnan\t\nmpra_conformance\t0bb44b525b7b\t0.25\t3\tnan\tnan\tnan\t\nmpra_conformance\t0bb44b525b7b\t0.1\t1\tnan\tnan\tnan\t\nmpra_conformance\t0bb44b525b7b\t0.1\t3\tnan\tnan\tnan\t\n",
+  "run": {
+   "adapter": {
+    "definition_hash": null,
+    "name": "mpra_polysome",
+    "version": "1.0.0"
+   },
+   "build_hit": false,
+   "core_version": "0.1.0",
+   "data_version": "0.1.0",
+   "dataset_hash": "f243e838b772b9e5d86036c074c8fb0c",
+   "dataset_id": "mpra_conformance",
+   "manifest_fingerprint": "422816994671eefe6f2f6b205d4b7186",
+   "results": {
+    "0bb44b525b7b": {
+     "core_version": "0.1.0",
+     "dataset": "f243e838b772b9e5d86036c074c8fb0c",
+     "spec": "0bb44b525b7bf1075731d51fdb4c55ac"
+    }
+   },
+   "specs": {
+    "0bb44b525b7b": {
+     "agreement_threshold": 0.5,
+     "alpha": 0.05,
+     "baseline_covariates": [
+      "fraction"
+     ],
+     "bin_widths": [
+      1,
+      3
+     ],
+     "bundles": {
+      "GC": [
+       "gc"
+      ],
+      "KOZAK": [
+       "kozak"
+      ],
+      "NT": [
+       "nt"
+      ],
+      "SHUFFLED": [
+       "shuffled"
+      ],
+      "UAUG": [
+       "uaug"
+      ],
+      "UAUG_IF": [
+       "uaug_if"
+      ],
+      "UAUG_OOF": [
+       "uaug_oof"
+      ],
+      "UORF": [
+       "uorf"
+      ]
+     },
+     "delta_star": 0.5,
+     "depth_fractions": [
+      1.0,
+      0.5,
+      0.25,
+      0.1
+     ],
+     "design_space": {
+      "channels": [],
+      "depth_multipliers": [
+       1,
+       2,
+       4
+      ],
+      "replicates": [
+       2,
+       3,
+       4
+      ]
+     },
+     "evidence": "REPLICATES",
+     "hypotheses": [
+      "UAUG",
+      "UORF",
+      "UAUG_OOF",
+      "UAUG_IF",
+      "KOZAK",
+      "NT",
+      "GC",
+      "SHUFFLED"
+     ],
+     "metric": "loglik",
+     "min_total": 20,
+     "multiplicity": "NONE",
+     "n_boot": 200,
+     "n_folds": 4,
+     "n_perm": 99,
+     "n_sim": 100,
+     "null": "POSITIONS",
+     "plants": {
+      "GC": {
+       "gc": [
+        -0.6123724356957944,
+        0.0,
+        0.6123724356957944
+       ]
+      },
+      "KOZAK": {
+       "kozak": [
+        0.02927539240831648,
+        -0.0,
+        -0.02927539240831648,
+        -0.3341136682169126,
+        0.0,
+        0.3341136682169126,
+        0.09255490470163114,
+        -0.0,
+        -0.09255490470163114,
+        0.21228337110696496,
+        -0.0,
+        -0.21228337110696496,
+        0.006060525792578355,
+        -0.0,
+        -0.006060525792578355,
+        0.07504062849589208,
+        -0.0,
+        -0.07504062849589208,
+        -0.4580976803826403,
+        0.0,
+        0.4580976803826403,
+        0.3769965260941698,
+        -0.0,
+        -0.3769965260941698,
+        0.0836206483952268,
+        -0.0,
+        -0.0836206483952268,
+        -0.22213586664737495,
+        0.0,
+        0.22213586664737495,
+        0.05085945910777176,
+        -0.0,
+        -0.05085945910777176,
+        0.08765575914437633,
+        -0.0,
+        -0.08765575914437633,
+        -0.05010270728938311,
+        0.0,
+        0.05010270728938311,
+        0.1049267598109646,
+        -0.0,
+        -0.1049267598109646,
+        -0.06509517657344463,
+        0.0,
+        0.06509517657344463,
+        0.010271124051863156,
+        -0.0,
+        -0.010271124051863156,
+        0.11595957942644436,
+        -0.0,
+        -0.11595957942644436,
+        -0.15145602685248843,
+        0.0,
+        0.15145602685248843,
+        -0.09774607608175107,
+        0.0,
+        0.09774607608175107,
+        0.13324252350779514,
+        -0.0,
+        -0.13324252350779514
+       ]
+      },
+      "NT": {
+       "nt": [
+        -0.06568860339381807,
+        0.0,
+        0.06568860339381807,
+        -0.36418224017298095,
+        0.0,
+        0.36418224017298095,
+        0.20644887775281012,
+        -0.0,
+        -0.20644887775281012,
+        0.2234219658139889,
+        -0.0,
+        -0.2234219658139889,
+        -0.14183201256215278,
+        0.0,
+        0.14183201256215278,
+        0.44149813561132883,
+        -0.0,
+        -0.44149813561132883,
+        -0.5164701263586383,
+        0.0,
+        0.5164701263586383,
+        0.21680400330946226,
+        -0.0,
+        -0.21680400330946226,
+        0.32384806952871986,
+        -0.0,
+        -0.32384806952871986,
+        0.12418325285551414,
+        -0.0,
+        -0.12418325285551414,
+        -0.014609416928825036,
+        0.0,
+        0.014609416928825036,
+        -0.43342190545540904,
+        0.0,
+        0.43342190545540904,
+        -0.28818136513870807,
+        0.0,
+        0.28818136513870807,
+        0.110006630472297,
+        -0.0,
+        -0.110006630472297,
+        -0.27034861679927685,
+        0.0,
+        0.27034861679927685,
+        0.448523351465688,
+        -0.0,
+        -0.448523351465688
+       ]
+      },
+      "SHUFFLED": {
+       "shuffled": [
+        -0.8660254037844387,
+        0.0,
+        0.8660254037844387
+       ]
+      },
+      "UAUG": {
+       "uaug": [
+        -0.8660254037844387,
+        0.0,
+        0.8660254037844387
+       ]
+      },
+      "UAUG_IF": {
+       "uaug_if": [
+        -1.7320508075688774,
+        0.0,
+        1.7320508075688774
+       ]
+      },
+      "UAUG_OOF": {
+       "uaug_oof": [
+        -1.224744871391589,
+        0.0,
+        1.224744871391589
+       ]
+      },
+      "UORF": {
+       "uorf": [
+        -1.7320508075688774,
+        0.0,
+        1.7320508075688774
+       ]
+      }
+     },
+     "power_target": 0.8,
+     "prices": {
+      "per_channel": {},
+      "per_library": 0.0,
+      "per_million_reads": 0.0
+     },
+     "prior_sd": 1.0,
+     "se_max": 1.0,
+     "seed": 0,
+     "strata": null
+    }
+   }
+  },
+  "tasks": "dataset\tspec_id\ttask\thypothesis\tstatus\treason\nmpra_conformance\t0bb44b525b7b\tT1\t\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT2\t\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT3\t\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT8\t\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT4\tUAUG\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT4\tUORF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT4\tUAUG_OOF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT4\tUAUG_IF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT4\tKOZAK\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT4\tNT\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT4\tGC\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT4\tSHUFFLED\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT5\tUAUG\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT5\tUORF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT5\tUAUG_OOF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT5\tUAUG_IF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT5\tKOZAK\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT5\tNT\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT5\tGC\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT5\tSHUFFLED\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT6\tUAUG\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT6\tUORF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT6\tUAUG_OOF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT6\tUAUG_IF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT6\tKOZAK\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT6\tNT\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT6\tGC\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT6\tSHUFFLED\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT7\tUAUG\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT7\tUORF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT7\tUAUG_OOF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT7\tUAUG_IF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT7\tKOZAK\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT7\tNT\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT7\tGC\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT7\tSHUFFLED\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT9\tUAUG\tSKIPPED\tNO_MECHANISTIC_MODEL\nmpra_conformance\t0bb44b525b7b\tT9\tUORF\tSKIPPED\tNO_MECHANISTIC_MODEL\nmpra_conformance\t0bb44b525b7b\tT9\tUAUG_OOF\tSKIPPED\tNO_MECHANISTIC_MODEL\nmpra_conformance\t0bb44b525b7b\tT9\tUAUG_IF\tSKIPPED\tNO_MECHANISTIC_MODEL\nmpra_conformance\t0bb44b525b7b\tT9\tKOZAK\tSKIPPED\tNO_MECHANISTIC_MODEL\nmpra_conformance\t0bb44b525b7b\tT9\tNT\tSKIPPED\tNO_MECHANISTIC_MODEL\nmpra_conformance\t0bb44b525b7b\tT9\tGC\tSKIPPED\tNO_MECHANISTIC_MODEL\nmpra_conformance\t0bb44b525b7b\tT9\tSHUFFLED\tSKIPPED\tNO_MECHANISTIC_MODEL\nmpra_conformance\t0bb44b525b7b\tT10\tUAUG\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT10\tUORF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT10\tUAUG_OOF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT10\tUAUG_IF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT10\tKOZAK\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT10\tNT\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT10\tGC\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT10\tSHUFFLED\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT11\tUAUG\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT11\tUORF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT11\tUAUG_OOF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT11\tUAUG_IF\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT11\tKOZAK\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT11\tNT\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT11\tGC\tRAN\t\nmpra_conformance\t0bb44b525b7b\tT11\tSHUFFLED\tRAN\t\n",
+  "transfer": "dataset\tspec_id\thypothesis\ttrain\ttest\tcross\tg_rw\tg_eu\tci_rw_lo\tci_rw_hi\tn_units\nmpra_conformance\t0bb44b525b7b\tUAUG\tR1\tR1\tFALSE\t0.0020253282391526906\t0.002025328239152691\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUAUG\tR1\tR2\tTRUE\t-0.0008104968660648618\t-0.0008104968660648617\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUAUG\tR2\tR1\tTRUE\t-0.0062016250495157505\t-0.0062016250495157505\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUAUG\tR2\tR2\tFALSE\t-0.010182946857557607\t-0.010182946857557607\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUAUG\tCROSS\tCROSS\tTRUE\t-0.003506060957790306\t-0.003506060957790306\t-0.008117211106513459\t0.0010381628594836971\t8\nmpra_conformance\t0bb44b525b7b\tUORF\tR1\tR1\tFALSE\t-0.0015264377336907812\t-0.0015264377336907812\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUORF\tR1\tR2\tTRUE\t-0.002366873627150164\t-0.002366873627150164\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUORF\tR2\tR1\tTRUE\t-0.003972486695438023\t-0.003972486695438023\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUORF\tR2\tR2\tFALSE\t-0.0004998868679105447\t-0.0004998868679105446\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUORF\tCROSS\tCROSS\tTRUE\t-0.0031696801612940933\t-0.0031696801612940938\t-0.005141533792979362\t-0.0013511480247567912\t8\nmpra_conformance\t0bb44b525b7b\tUAUG_OOF\tR1\tR1\tFALSE\t-0.002959021770173879\t-0.0029590217701738796\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUAUG_OOF\tR1\tR2\tTRUE\t-0.0161625075538877\t-0.0161625075538877\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUAUG_OOF\tR2\tR1\tTRUE\t-0.00764400478548719\t-0.00764400478548719\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUAUG_OOF\tR2\tR2\tFALSE\t-0.01241736492422989\t-0.012417364924229889\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUAUG_OOF\tCROSS\tCROSS\tTRUE\t-0.011903256169687444\t-0.011903256169687444\t-0.0407093932037155\t0.006787196728675996\t8\nmpra_conformance\t0bb44b525b7b\tUAUG_IF\tR1\tR1\tFALSE\t-0.0012263254437836343\t-0.0012263254437836343\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUAUG_IF\tR1\tR2\tTRUE\t0.00298656719666317\t0.00298656719666317\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUAUG_IF\tR2\tR1\tTRUE\t-0.011868832442998656\t-0.011868832442998656\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUAUG_IF\tR2\tR2\tFALSE\t-0.0007028955840818382\t-0.000702895584081838\t\t\t8\nmpra_conformance\t0bb44b525b7b\tUAUG_IF\tCROSS\tCROSS\tTRUE\t-0.004441132623167743\t-0.0044411326231677435\t-0.006055946213243753\t-0.0026294141455655523\t8\nmpra_conformance\t0bb44b525b7b\tKOZAK\tR1\tR1\tFALSE\t-0.017317158721967832\t-0.017317158721967832\t\t\t8\nmpra_conformance\t0bb44b525b7b\tKOZAK\tR1\tR2\tTRUE\t-0.014310080440757832\t-0.014310080440757832\t\t\t8\nmpra_conformance\t0bb44b525b7b\tKOZAK\tR2\tR1\tTRUE\t-0.009234220214550752\t-0.00923422021455075\t\t\t8\nmpra_conformance\t0bb44b525b7b\tKOZAK\tR2\tR2\tFALSE\t-0.013051253555247359\t-0.013051253555247359\t\t\t8\nmpra_conformance\t0bb44b525b7b\tKOZAK\tCROSS\tCROSS\tTRUE\t-0.011772150327654293\t-0.011772150327654293\t-0.062086036615756304\t0.01598110883153921\t8\nmpra_conformance\t0bb44b525b7b\tNT\tR1\tR1\tFALSE\t-0.013773809659529826\t-0.013773809659529828\t\t\t8\nmpra_conformance\t0bb44b525b7b\tNT\tR1\tR2\tTRUE\t-0.015637578905007624\t-0.015637578905007624\t\t\t8\nmpra_conformance\t0bb44b525b7b\tNT\tR2\tR1\tTRUE\t-0.010892781146692758\t-0.010892781146692758\t\t\t8\nmpra_conformance\t0bb44b525b7b\tNT\tR2\tR2\tFALSE\t-0.011835040225460189\t-0.011835040225460187\t\t\t8\nmpra_conformance\t0bb44b525b7b\tNT\tCROSS\tCROSS\tTRUE\t-0.013265180025850191\t-0.013265180025850191\t-0.04248187305316996\t0.011513194526125536\t8\nmpra_conformance\t0bb44b525b7b\tGC\tR1\tR1\tFALSE\t-0.003423683073533764\t-0.003423683073533764\t\t\t8\nmpra_conformance\t0bb44b525b7b\tGC\tR1\tR2\tTRUE\t0.0003765524090422782\t0.0003765524090422782\t\t\t8\nmpra_conformance\t0bb44b525b7b\tGC\tR2\tR1\tTRUE\t-0.0041819185921718885\t-0.004181918592171889\t\t\t8\nmpra_conformance\t0bb44b525b7b\tGC\tR2\tR2\tFALSE\t-0.0057113063372757015\t-0.005711306337275701\t\t\t8\nmpra_conformance\t0bb44b525b7b\tGC\tCROSS\tCROSS\tTRUE\t-0.0019026830915648053\t-0.0019026830915648048\t-0.01143917531992352\t0.008695429902285652\t8\nmpra_conformance\t0bb44b525b7b\tSHUFFLED\tR1\tR1\tFALSE\t-0.0024192216267278077\t-0.0024192216267278077\t\t\t8\nmpra_conformance\t0bb44b525b7b\tSHUFFLED\tR1\tR2\tTRUE\t-0.004876161579660731\t-0.004876161579660733\t\t\t8\nmpra_conformance\t0bb44b525b7b\tSHUFFLED\tR2\tR1\tTRUE\t-0.0008252668719081886\t-0.0008252668719081887\t\t\t8\nmpra_conformance\t0bb44b525b7b\tSHUFFLED\tR2\tR2\tFALSE\t-0.0015009203294322167\t-0.0015009203294322174\t\t\t8\nmpra_conformance\t0bb44b525b7b\tSHUFFLED\tCROSS\tCROSS\tTRUE\t-0.00285071422578446\t-0.0028507142257844604\t-0.012375576027649219\t0.005914163708663445\t8\n",
+  "verdicts": "dataset\tspec_id\thypothesis\tlabel\treason\tmodifiers\tg_rw\tci_rw_lo\tci_rw_hi\tp\tpower\tpower_source\tbeta\nmpra_conformance\t0bb44b525b7b\tUAUG\tABSENT_AT_ADEQUATE_POWER\t\tMULTINOMIAL_COMPATIBLE;RESOLUTION_LIMITED;TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT\t-0.003506060957790306\t-0.008117211106513459\t0.0010381628594836971\t0.38\t0.92\tSIMULATION\t52.84104158569763\nmpra_conformance\t0bb44b525b7b\tUORF\tUNDERPOWERED\t\tMULTINOMIAL_COMPATIBLE;RESOLUTION_LIMITED;TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT\t-0.0031696801612940933\t-0.005141533792979362\t-0.0013511480247567912\t0.86\t0.36\tSIMULATION\t52.84104158569763\nmpra_conformance\t0bb44b525b7b\tUAUG_OOF\tABSENT_AT_ADEQUATE_POWER\t\tMULTINOMIAL_COMPATIBLE;RESOLUTION_LIMITED;TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT\t-0.011903256169687444\t-0.0407093932037155\t0.006787196728675996\t0.76\t0.89\tSIMULATION\t52.84104158569763\nmpra_conformance\t0bb44b525b7b\tUAUG_IF\tUNDERPOWERED\t\tMULTINOMIAL_COMPATIBLE;RESOLUTION_LIMITED;TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT\t-0.004441132623167743\t-0.006055946213243753\t-0.0026294141455655523\t0.47\t0.43\tSIMULATION\t52.84104158569763\nmpra_conformance\t0bb44b525b7b\tKOZAK\tABSENT_AT_ADEQUATE_POWER\t\tMULTINOMIAL_COMPATIBLE;RESOLUTION_LIMITED;TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT\t-0.011772150327654293\t-0.062086036615756304\t0.01598110883153921\t0.42\t0.86\tSIMULATION\t52.84104158569763\nmpra_conformance\t0bb44b525b7b\tNT\tABSENT_AT_ADEQUATE_POWER\t\tMULTINOMIAL_COMPATIBLE;RESOLUTION_LIMITED;TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT\t-0.013265180025850191\t-0.04248187305316996\t0.011513194526125536\t0.48\t0.87\tSIMULATION\t52.84104158569763\nmpra_conformance\t0bb44b525b7b\tGC\tABSENT_AT_ADEQUATE_POWER\t\tMULTINOMIAL_COMPATIBLE;RESOLUTION_LIMITED;TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT\t-0.0019026830915648053\t-0.01143917531992352\t0.008695429902285652\t0.3\t0.99\tSIMULATION\t52.84104158569763\nmpra_conformance\t0bb44b525b7b\tSHUFFLED\tABSENT_AT_ADEQUATE_POWER\t\tMULTINOMIAL_COMPATIBLE;RESOLUTION_LIMITED;TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT\t-0.00285071422578446\t-0.012375576027649219\t0.005914163708663445\t0.34\t0.9\tSIMULATION\t52.84104158569763\n"
+ },
+ "units": [
+  [
+   "159d7dde28fc4ea4",
+   "g1",
+   3,
+   0
+  ],
+  [
+   "39df1214e7f974f1",
+   "g0",
+   3,
+   0
+  ],
+  [
+   "452a30df19a78a3e",
+   "g0",
+   3,
+   0
+  ],
+  [
+   "55e9bcc608c18b6c",
+   "g2",
+   3,
+   0
+  ],
+  [
+   "d17e461cd0f50151",
+   "g2",
+   3,
+   0
+  ],
+  [
+   "ecf30769d9b78e4e",
+   "g2",
+   3,
+   0
+  ],
+  [
+   "ee0d19525246130f",
+   "g3",
+   3,
+   0
+  ],
+  [
+   "f39cf20877aea0f7",
+   "g0",
+   3,
+   0
+  ]
+ ]
+}

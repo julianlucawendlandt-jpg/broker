@@ -1,20 +1,28 @@
-"""A small stored-adapter draft with discovery data, for the discovery tests.
+"""A small stored adapter and its datasets, for the discovery tests.
 
 The adapter reads wide polysome tables (any number of fractions, two independent replicates) of
 random leaders; `dataset` writes such a table set with a manifest, optionally with a planted
 motif that shifts reads toward the last fraction; `synthetic` writes the calibration data of
-discovery spec 11.2 and 11.3, made by `discovery_synth.make_dataset`.
+discovery spec 11.2 and 11.3, made by `discovery_synth.make_dataset`. `make_demo` writes the
+adapter (a draft folder with its fixture) and a dataset; discovery runs on the loaded dataset
+(separation spec 6.4).
 """
 from __future__ import annotations
 
+import contextlib
 import os
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass
 
 import numpy as np
 from discovery_synth import Effect, make_dataset
 
-from data.adapters.build import discover
+from data import assemble, discovery_runs, learned, manifest
+from data.adapters import base
 from data.adapters.build.drafts import DraftRepository
+from data.adapters.load.adapter import SpecAdapter
+from data.adapters.utils.definition import read_definition
+from data.contracts import LoadedDataset
 
 NAME, VERSION = "disc_demo", "1.0.0"
 SPEC = """\
@@ -137,31 +145,88 @@ def synthetic(n: int, seed: int, *, name: str = NAME, delta: float = 0.0
                   dataset_id=f"synthetic_{seed}")
 
 
-def make_draft(home: str, *, n_data: int = 400, seed: int = 1, n_fixture: int = 40,
-               delta: float = 0.0, fixture_lengths: tuple[int, int] = (20, 40),
-               data: list[tuple[str, bytes]] | None = None) -> tuple[DraftRepository, str]:
-    """(the repository, the id) of a draft of the demo adapter with a fixture of n_fixture
-    leaders (of fixture_lengths) and discovery data: `data`, else `dataset` of n_data leaders."""
+def write_files(folder: str, files: Sequence[tuple[str, bytes]]) -> str:
+    os.makedirs(folder, exist_ok=True)
+    for rel, payload in files:
+        path = os.path.join(folder, *rel.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as fh:
+            fh.write(payload)
+    return folder
+
+
+def write_adapter(folder: str, *, n_fixture: int = 40, seed: int = 1,
+                  fixture_lengths: tuple[int, int] = (20, 40)) -> str:
+    """The demo adapter's definition (adapter.yaml, a fixture of n_fixture leaders) in
+    `folder`."""
+    os.makedirs(os.path.join(folder, "fixture"), exist_ok=True)
+    with open(os.path.join(folder, "adapter.yaml"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(SPEC.format(name=NAME))
+    write_files(os.path.join(folder, "fixture"),
+                dataset(n_fixture, seed + 1000, lengths=fixture_lengths))
+    return folder
+
+
+@dataclass
+class Demo:
+    """The demo adapter, a dataset of it and the stores of a discovery test."""
+    adapter: SpecAdapter
+    data_dir: str
+    root: str                           # the discovery store
+    learned_root: str
+
+    @property
+    def manifest_path(self) -> str:
+        return os.path.join(self.data_dir, "manifest.toml")
+
+    @contextlib.contextmanager
+    def serve(self) -> Iterator[SpecAdapter]:
+        with base.override(self.adapter):
+            yield self.adapter
+
+    def load(self) -> LoadedDataset:
+        with self.serve():
+            return assemble.load(manifest.load(self.manifest_path))
+
+    def replace_data(self, files: Sequence[tuple[str, bytes]]) -> None:
+        for name in os.listdir(self.data_dir):
+            os.remove(os.path.join(self.data_dir, name))
+        write_files(self.data_dir, files)
+
+    def run(self, module, request, **kw) -> discovery_runs.RunInfo:
+        return discovery_runs.run_discovery(self.load(), module, request, root=self.root, **kw)
+
+    def learned_set(self, run_id: str, selection, prefix: str = "disc_") -> learned.LearnedSet:
+        return discovery_runs.create_learned_set(run_id, selection, prefix, root=self.root,
+                                                 learned_root=self.learned_root)
+
+
+def make_draft(home: str, **kw) -> tuple[DraftRepository, str]:
+    """(the repository, the id) of a draft of the demo adapter (`write_adapter`'s keywords)."""
     drafts = DraftRepository(home)
     with drafts.staging() as tmp:
-        folder = os.path.join(tmp, "draft")
-        os.makedirs(os.path.join(folder, "fixture"))
-        with open(os.path.join(folder, "adapter.yaml"), "w", encoding="utf-8",
-                  newline="\n") as fh:
-            fh.write(SPEC.format(name=NAME))
-        for rel, payload in dataset(n_fixture, seed + 1000, lengths=fixture_lengths):
-            with open(os.path.join(folder, "fixture", rel), "wb") as fh:
-                fh.write(payload)
-        draft = drafts.adopt(folder, NAME, VERSION)
-    discover.replace_data(drafts, draft.id,
-                          dataset(n_data, seed, delta=delta) if data is None else data, 1 << 30)
-    return drafts, draft.id
+        folder = write_adapter(os.path.join(tmp, "draft"), **kw)
+        return drafts, drafts.adopt(folder, NAME, VERSION).id
+
+
+def make_demo(home: str, *, n_data: int = 400, seed: int = 1, n_fixture: int = 40,
+              delta: float = 0.0, fixture_lengths: tuple[int, int] = (20, 40),
+              data: list[tuple[str, bytes]] | None = None) -> Demo:
+    """The demo adapter (fixture of n_fixture leaders of fixture_lengths) and a dataset:
+    `data`, else `dataset` of n_data leaders; the stores under `home`."""
+    folder = write_adapter(os.path.join(home, "adapter"), n_fixture=n_fixture, seed=seed,
+                           fixture_lengths=fixture_lengths)
+    adapter = SpecAdapter.from_definition(read_definition(folder))
+    data_dir = write_files(os.path.join(home, "data"),
+                           dataset(n_data, seed, delta=delta) if data is None else data)
+    return Demo(adapter=adapter, data_dir=data_dir, root=os.path.join(home, "discovery"),
+                learned_root=os.path.join(home, "learned"))
 
 
 def write_demo(out: str) -> None:
-    """The demo draft's files for the frontend fixtures (frontend/scripts/fixtures.mjs): its
-    adapter.yaml, fixture/ (as make_draft) and data/ (discovery data of 1700 leaders: at cap
-    0.8 and subsample 0.8, the last step's strength subsamples hold the 1000 units required)."""
+    """The demo adapter's files for the frontend fixtures (frontend/scripts/fixtures.mjs): its
+    adapter.yaml, fixture/ (as make_demo) and data/ (a dataset of 1700 leaders: at cap 0.8 and
+    subsample 0.8, the last step's strength subsamples hold the 1000 units required)."""
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "adapter.yaml"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(SPEC.format(name=NAME))

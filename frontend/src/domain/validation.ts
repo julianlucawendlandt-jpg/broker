@@ -22,6 +22,8 @@ const WARNING_TEXT: Record<WarningCode, string> = {
     'More than half of the units have no value for this discovered feature, so it is judged on few units.',
   FIXTURE_ALL_DROPPED:
     'No fixture unit has a value for this discovered feature, so its preview is empty.',
+  FEATURE_PARAM_IN_PARAMS:
+    'A feature parameter is set in [params]; it still applies, but belongs in [features.params].',
   UNDECLARED_FILES:
     'The upload holds files the manifest does not name; they are stored but never read.',
 };
@@ -51,15 +53,16 @@ const PROBLEM_HINT: Partial<Record<ProblemCode, string>> = {
   DISCOVERY_DATA_MISSING: 'Upload discovery data before running discovery.',
   DATA_STAGES_INVALID:
     'Fix the inputs, units and parameters of adapter.yaml first; discovery reads the data through them.',
-  JOB_ACTIVE: 'Wait for the running job of this draft to end.',
+  JOB_ACTIVE: 'Wait for the running job of this draft or dataset to end.',
   RUN_NOT_FOUND: 'The run no longer exists; run discovery again.',
-  RUN_STALE: 'The data stages changed since this run; run discovery again.',
+  RUN_STALE: 'The data changed since this run; run discovery again.',
   CANDIDATE_UNKNOWN: 'Select candidates of this run that were kept, or include WEAK ones.',
   FEATURE_NAME_CLASH:
     'A hand-written feature or catalog entry has a discovered name; choose another name prefix.',
   YAML_NOT_EDITABLE:
     'Write the features and catalog lists of adapter.yaml in block style, one "- " item per line.',
-  FILE_OWNED_BY_DISCOVERY: 'Discovery writes these files; apply or clear a discovery run instead.',
+  FILE_OWNED_BY_DISCOVERY:
+    'Discovery on drafts wrote these files of a v1 adapter; convert the adapter to v2 and use a learned set.',
   PAYLOAD_TOO_LARGE: 'The discovery data exceed the size limit of the service; upload fewer units.',
   DISCOVERY_MODULE_CONTRACT_VIOLATION:
     'The discovery module returned output that breaks its contract; report it to its authors.',
@@ -85,6 +88,11 @@ const PROBLEM_HINT: Partial<Record<ProblemCode, string>> = {
   INTERRUPTED: 'The service stopped during the pull; start the pull again.',
   COMMIT_INTERRUPTED: 'The service stopped during the commit; upload the files again.',
   EXPIRED: 'The upload was not committed in time; upload the files again.',
+  UNKNOWN_FEATURE_SPEC: 'Choose a feature spec the service lists under feature specs.',
+  INCOMPATIBLE_FEATURES:
+    'The features were made for another adapter or unit contract; choose ones made for this dataset.',
+  LEARNED_SET_NOT_FOUND: 'Choose a learned set the service lists under learned sets.',
+  LEARNED_SET_INVALID: 'The learned set was changed or damaged on disk; create it again.',
 };
 
 /** The problem codes that have a hint (VA-01 checks them against the contract). */

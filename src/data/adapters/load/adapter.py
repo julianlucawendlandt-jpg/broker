@@ -24,8 +24,18 @@ from core import rng
 from core.types import FrozenMap, content_hash
 
 from ... import featurekit as fk
-from ...contracts import (ContractViolation, Drop, FeatureSet, HypothesisDef, LongCounts, Manifest,
-                          ManifestError, ReaderError, UnitRecord)
+from ...contracts import (
+    ContractViolation,
+    Drop,
+    FeatureSet,
+    HypothesisDef,
+    LongCounts,
+    Manifest,
+    ManifestError,
+    ReaderError,
+    UnitRecord,
+)
+from ..base import ADAPTER_DEFAULT_KEYS
 from ..utils import spec as s
 from ..utils import tables
 from ..utils.definition import FIXTURE_MANIFEST, StoredDefinition
@@ -33,6 +43,7 @@ from ..utils.discovered import applied_feature, check_definition
 from ..utils.errors import SpecError, StarlarkError
 from ..utils.learned import SEQ_TOO_SHORT, USED_FOR_DISCOVERY, LearnedFeature, score_feature
 from ..utils.unitset import UnitSet, unit_ids64
+
 
 def _standardized(values: Sequence[float]) -> np.ndarray:
     """z-scores over the units with a value (population sd, 1 when it is 0); NaN stays NaN."""
@@ -52,7 +63,7 @@ LOGIC_CACHE_SIZE = 8
 
 # --- Hooks -------------------------------------------------------------------------------------
 
-def hook_problems(spec: s.AdapterSpec, signatures: Mapping[str, Any]) -> list[str]:
+def hook_problems(spec: Any, signatures: Mapping[str, Any]) -> list[str]:
     """V-07: every hook names an exported top-level function that takes its arguments."""
     problems = []
     for path, fn, n in spec.hooks():
@@ -64,7 +75,7 @@ def hook_problems(spec: s.AdapterSpec, signatures: Mapping[str, Any]) -> list[st
     return problems
 
 
-def logic_sources(definition: StoredDefinition, spec: s.AdapterSpec) -> list[tuple[str, str]]:
+def logic_sources(definition: StoredDefinition, spec: Any) -> list[tuple[str, str]]:
     """(file name, text) of the logic files, in the order adapter.yaml lists them."""
     missing = [name for name in spec.logic_files if name not in definition.logic]
     if missing:
@@ -76,11 +87,19 @@ _LOGIC: collections.OrderedDict[tuple, Any] = collections.OrderedDict()
 _LOGIC_LOCK = threading.Lock()
 
 
+def spec_of(definition: StoredDefinition) -> Any:
+    """The parsed spec of a definition (V-01, V-02): an AdapterSpec, or the FeatureSpecDecl
+    of a feature spec's featurespec.yaml."""
+    if definition.is_featurespec:
+        return s.parse_featurespec(s.load_yaml(definition.spec_text), references=False)
+    return s.check(definition.spec_text)
+
+
 def load_module(definition: StoredDefinition, params: Mapping[str, Any]) -> Any:
     """The LogicModule of a definition for these params (cached), its hooks checked (V-07,
     SpecError)."""
-    from ..utils import starlark_rt          # only processes that run logic import Starlark
-    spec = s.check(definition.spec_text)
+    from ..utils import starlark_rt  # only processes that run logic import Starlark
+    spec = spec_of(definition)
     key = (definition.root, definition.definition_hash, content_hash(dict(params)))
     with _LOGIC_LOCK:
         if key in _LOGIC:
@@ -147,7 +166,218 @@ def _plain(value: Any) -> Any:
     return value
 
 
-class SpecAdapter:
+class FeatureEngine:
+    """Features and catalog from FeatureDecl and CatalogDecl entries (section 4): values per
+    unit from the declared sources and hooks, checked against their contracts, encoded and
+    placed by role, and the catalog's plants. Shared by `SpecAdapter` (spec_version 1, whose
+    features live in adapter.yaml) and `features.load.StoredFeatureSpec`. Needs `spec`
+    (with `features`, `catalog`, `feature(name)`), `definition` and `_hooks`."""
+
+    def _call(self, params: Mapping[str, Any], fn: str, args: Sequence[Any],
+              ids: Sequence[str] | None = None, arity: int = 1) -> list:
+        return self._hooks(self.definition, dict(params), fn, list(args),
+                           None if ids is None else list(ids), arity)
+
+    # --- features ------------------------------------------------------------------------------
+
+    @staticmethod
+    def _unit_dict(uid: str, fields: Mapping[str, Any], record: UnitRecord | None = None) -> dict:
+        """The `unit` argument of a hook: id, group, length and anchor (once known) and every
+        unit field."""
+        out = {"id": uid}
+        if record is not None:
+            out.update(group=record.group, length=record.length, anchor=record.anchor)
+        out.update(fields)
+        return out
+
+    def _check_value(self, f: s.FeatureDecl, value: Any, levels: int | None, fn: str,
+                     uid: str, length: int) -> Any:
+        """One unit's hook value checked against the feature's contract (section 4.2)."""
+        def element(v: Any) -> Any:
+            enc = f.encode
+            if isinstance(enc, s.Flag):
+                if not isinstance(v, bool):
+                    raise _contract(fn, uid, f"a flag feature returns a bool, not {v!r}")
+                return v
+            if isinstance(enc, s.Continuous):
+                if isinstance(v, bool) or not isinstance(v, int | float) or not np.isfinite(v):
+                    raise _contract(fn, uid, f"a continuous feature returns a finite float, "
+                                    f"not {v!r}")
+                return float(v)
+            codes = v if isinstance(enc, s.MultiCategorical) else [v]
+            if isinstance(enc, s.MultiCategorical) and not (isinstance(v, list) and v):
+                raise _contract(fn, uid, f"a multi_categorical feature returns a non-empty list "
+                                f"of int, not {v!r}")
+            for c in codes:
+                if isinstance(c, bool) or not isinstance(c, int) or not -1 <= c < levels:
+                    raise _contract(fn, uid, f"value {c!r} is not an int in -1 .. {levels - 1}")
+            return v
+
+        if f.crossed:
+            return element(value)
+        if not (isinstance(value, list) and len(value) == length):
+            raise _contract(fn, uid, f"a feature that is not crossed returns a list of one value "
+                            f"per position ({length}), not {value!r}")
+        return [element(v) for v in value]
+
+    def _encode(self, f: s.FeatureDecl, values: list, levels: int | None, ids: list[str],
+                lengths: list[int], fn: str) -> Any:
+        """The core Feature (or stratum arrays) of the values of all units."""
+        enc = f.encode
+        if f.crossed:
+            P = lengths[0] if lengths else 0
+            if any(n != P for n in lengths):
+                raise ContractViolation([f"feature {f.name}: crossing with the position needs "
+                                         f"units of one length, found {sorted(set(lengths))}"])
+            if isinstance(f.source, s.Learned):         # NaN stays NaN (CR-1)
+                return fk.by_fraction(_standardized(values), P, ids, standardise=False,
+                                      missing=True)
+            if isinstance(enc, s.Continuous):
+                return fk.by_fraction(values, P, ids, standardise=enc.standardize)
+            if isinstance(enc, s.Flag):
+                codes = [np.array([0 if v else -1]) for v in values]
+                return fk.crossed(codes, 1, P, ids)
+            codes = [np.asarray(v if isinstance(v, list | np.ndarray) else [v], dtype=np.int64)
+                     for v in values]
+            widths = {len(c) for c in codes}
+            if len(widths) > 1:
+                raise _contract(fn, None, f"feature {f.name}: units return lists of different "
+                                f"lengths {sorted(widths)}")
+            return fk.crossed(codes, levels, P, ids)
+        if isinstance(enc, s.Flag):
+            return fk.binary([np.asarray(v, dtype=np.int64) for v in values], ids)
+        if isinstance(enc, s.Continuous):
+            arrays = [np.asarray(v, dtype=np.float64) for v in values]
+            if enc.standardize:
+                arrays = fk.standardize(arrays)[0]
+            return fk.continuous(arrays, ids)
+        if isinstance(enc, s.MultiCategorical):
+            widths = {len(x) for v in values for x in v}
+            if len(widths) > 1:
+                raise _contract(fn, None, f"feature {f.name}: positions hold lists of different "
+                                f"lengths {sorted(widths)}")
+            m = widths.pop() if widths else 1
+            return fk.multi_categorical([np.asarray(v, dtype=np.int64).reshape(len(v), m)
+                                         for v in values], levels, ids)
+        arrays = [np.asarray(v, dtype=np.int64) for v in values]
+        if f.role == "stratum":
+            return arrays
+        return fk.categorical(arrays, levels, ids)
+
+    def _values(self, records: Sequence[UnitRecord], params: Mapping[str, Any],
+                only: Collection[str] | None = None) -> Iterator[tuple[s.FeatureDecl, list,
+                                                                      int | None, str]]:
+        """(feature, checked values per record, levels before crossing, the function to name
+        in errors) of every feature whose `when` holds, in YAML order; only those in `only`
+        when given (which must hold the source of every permute among them)."""
+        ids = [r.id for r in records]
+        lengths = [int(r.length) for r in records]
+        units = [self._unit_dict(r.id, r.meta, r) for r in records]
+        unit_level: dict[str, list] = {}
+        for k, f in enumerate(self.spec.features):
+            if (f.when is not None and not f.when.holds(params)) or (
+                    only is not None and f.name not in only):
+                continue
+            path, src, fn = f"features[{k}]", f.source, f.name
+            levels = getattr(f.encode, "levels", None)
+            if levels is not None:
+                levels = _resolve(levels, params, f"{path}.encode.levels", 1)
+            if isinstance(src, s.PositionIndex):
+                values = [np.arange(n) for n in lengths]
+                levels = max(lengths, default=1)
+            elif isinstance(src, s.Window):
+                width = _resolve(src.last if src.last is not None else src.first, params,
+                                 f"{path}.source.window", 1)
+                missing = [u["id"] for u in units if not isinstance(u.get(src.of), str)]
+                if missing:
+                    raise ContractViolation([f"feature {f.name}: unit {u} has no {src.of}"
+                                             for u in missing])
+                values = [fk.window_codes(u[src.of], width, last=src.last is not None).tolist()
+                          for u in units]
+                levels = 4 * width
+            elif isinstance(src, s.Learned):
+                values = self._learned_values(f.name, src, units, ids)
+            elif isinstance(src, s.Permute):        # encoded as its source (V-04)
+                order = rng.derive(0, *src.seed).permutation(len(units))
+                values = [unit_level[src.of][j] for j in order]
+            else:
+                fn = src.function
+                found = self._call(params, fn, units, ids)
+                values = [self._check_value(f, v, levels, fn, uid, n)
+                          for v, uid, n in zip(found, ids, lengths, strict=True)]
+            if f.unit_level:
+                unit_level[f.name] = values
+            yield f, values, levels, fn
+
+    def features(self, raw: SpecRaw, records: Sequence[UnitRecord],
+                 params: Mapping[str, Any]) -> FeatureSet:
+        """Every feature whose `when` holds, in YAML order: values per kept unit, checked,
+        encoded and placed by role. Features never see counts: hooks get the unit fields."""
+        ids = [r.id for r in records]
+        lengths = [int(r.length) for r in records]
+        out: dict[str, dict[str, Any]] = {"covariate": {}, "hypothesis": {}, "stratum": {}}
+        for f, values, levels, fn in self._values(records, params):
+            out[f.role][f.name] = self._encode(f, values, levels, ids, lengths, fn)
+        return FeatureSet(covariates=out["covariate"], hypotheses=out["hypothesis"],
+                          strata=out["stratum"])
+
+    def feature_values(self, records: Sequence[UnitRecord], params: Mapping[str, Any],
+                       name: str) -> list | None:
+        """The checked values of one feature per record, before encoding (a hook's values as
+        it returned them); None if its `when` does not hold for these params."""
+        needed, f = {name}, self.spec.feature(name)
+        while isinstance(f.source, s.Permute):
+            f = self.spec.feature(f.source.of)
+            needed.add(f.name)
+        return next((values for f, values, _, _ in self._values(records, params, needed)
+                     if f.name == name), None)
+
+    # --- catalog and mechanistic ---------------------------------------------------------------
+
+    def _hook_plant(self, name: str, components: Sequence[str], fn: str,
+                    params: Mapping[str, Any]) -> Callable[[Any, float], dict]:
+        """The plant of a Starlark plant hook p(info): exactly n_columns finite floats per
+        component, scaled to sd delta (featurekit.scale_effect)."""
+        crossed = {f.name: f.crossed for f in self.spec.features}
+        frozen = FrozenMap(dict(params))
+
+        def plant(ds: Any, delta: float) -> dict[str, np.ndarray]:
+            P = ds.units[0].length if ds.units else 1
+            infos = []
+            for c in components:
+                n = ds.feature(c).n_columns
+                infos.append({"hypothesis": name, "component": c, "n_columns": n,
+                              "n_positions": P, "n_codes": n // P if crossed[c] else n})
+            found = self._call(frozen, fn, infos)
+            out = {}
+            for c, info, v in zip(components, infos, found, strict=True):
+                if not (isinstance(v, list) and len(v) == info["n_columns"] and all(
+                        not isinstance(x, bool) and isinstance(x, int | float)
+                        and np.isfinite(x) for x in v)):
+                    raise _contract(fn, None, f"plant of {name} for {c!r} must be "
+                                    f"{info['n_columns']} finite floats")
+                out[c] = fk.scale_effect(ds.feature(c), np.asarray(v, dtype=np.float64), delta)
+            return out
+        return plant
+
+    def catalog(self, params: Mapping[str, Any], available: Any) -> list[HypothesisDef]:
+        """The catalog entries whose components, extra baseline and stratum are all `in`
+        available (any container), in YAML order."""
+        out = []
+        for c in self.spec.catalog:
+            extra = c.extra_baseline or ()
+            needed = [*c.components, *extra, *([c.stratum] if c.stratum else [])]
+            if not all(n in available for n in needed):
+                continue
+            plant = (fk.trend_plant(c.name, c.components) if isinstance(c.plant, s.TrendPlant)
+                     else self._hook_plant(c.name, c.components, c.plant.function, params))
+            out.append(HypothesisDef(name=c.name, components=c.components, stratum=c.stratum,
+                                     extra_baseline=extra, plant=plant,
+                                     description=c.description))
+        return out
+
+
+class SpecAdapter(FeatureEngine):
     """An Adapter whose behaviour comes from a stored definition."""
     kind = "stored"
 
@@ -157,7 +387,10 @@ class SpecAdapter:
         self.name, self.version = spec.name, spec.version
         self.definition_hash = definition.definition_hash
         self.param_defaults = {name: d.python_default for name, d in spec.param_decls.items()}
-        self.analysis_defaults = _plain(spec.analysis_defaults or {})
+        # adapter-owned keys only (7.2); EmbeddedFeatureSpec takes the others
+        self.all_analysis_defaults = _plain(spec.analysis_defaults or {})
+        self.analysis_defaults = {k: v for k, v in self.all_analysis_defaults.items()
+                                  if k in ADAPTER_DEFAULT_KEYS}
         self._hooks = hooks or local_hooks
         self._learned: dict[str, tuple[LearnedFeature, UnitSet]] = {}
 
@@ -173,11 +406,6 @@ class SpecAdapter:
         `conformance_fixture`); return the path of its manifest."""
         shutil.copytree(self.definition.fixture, folder)
         return os.path.join(folder, FIXTURE_MANIFEST)
-
-    def _call(self, params: Mapping[str, Any], fn: str, args: Sequence[Any],
-              ids: Sequence[str] | None = None, arity: int = 1) -> list:
-        return self._hooks(self.definition, dict(params), fn, list(args),
-                           None if ids is None else list(ids), arity)
 
     # --- read ----------------------------------------------------------------------------------
 
@@ -383,137 +611,6 @@ class SpecAdapter:
             raise ContractViolation(bad)
         return records, drops
 
-    # --- features ------------------------------------------------------------------------------
-
-    @staticmethod
-    def _unit_dict(uid: str, fields: Mapping[str, Any], record: UnitRecord | None = None) -> dict:
-        """The `unit` argument of a hook: id, group, length and anchor (once known) and every
-        unit field."""
-        out = {"id": uid}
-        if record is not None:
-            out.update(group=record.group, length=record.length, anchor=record.anchor)
-        out.update(fields)
-        return out
-
-    def _check_value(self, f: s.FeatureDecl, value: Any, levels: int | None, fn: str,
-                     uid: str, length: int) -> Any:
-        """One unit's hook value checked against the feature's contract (section 4.2)."""
-        def element(v: Any) -> Any:
-            enc = f.encode
-            if isinstance(enc, s.Flag):
-                if not isinstance(v, bool):
-                    raise _contract(fn, uid, f"a flag feature returns a bool, not {v!r}")
-                return v
-            if isinstance(enc, s.Continuous):
-                if isinstance(v, bool) or not isinstance(v, int | float) or not np.isfinite(v):
-                    raise _contract(fn, uid, f"a continuous feature returns a finite float, "
-                                    f"not {v!r}")
-                return float(v)
-            codes = v if isinstance(enc, s.MultiCategorical) else [v]
-            if isinstance(enc, s.MultiCategorical) and not (isinstance(v, list) and v):
-                raise _contract(fn, uid, f"a multi_categorical feature returns a non-empty list "
-                                f"of int, not {v!r}")
-            for c in codes:
-                if isinstance(c, bool) or not isinstance(c, int) or not -1 <= c < levels:
-                    raise _contract(fn, uid, f"value {c!r} is not an int in -1 .. {levels - 1}")
-            return v
-
-        if f.crossed:
-            return element(value)
-        if not (isinstance(value, list) and len(value) == length):
-            raise _contract(fn, uid, f"a feature that is not crossed returns a list of one value "
-                            f"per position ({length}), not {value!r}")
-        return [element(v) for v in value]
-
-    def _encode(self, f: s.FeatureDecl, values: list, levels: int | None, ids: list[str],
-                lengths: list[int], fn: str) -> Any:
-        """The core Feature (or stratum arrays) of the values of all units."""
-        enc = f.encode
-        if f.crossed:
-            P = lengths[0] if lengths else 0
-            if any(n != P for n in lengths):
-                raise ContractViolation([f"feature {f.name}: crossing with the position needs "
-                                         f"units of one length, found {sorted(set(lengths))}"])
-            if isinstance(f.source, s.Learned):         # NaN stays NaN (CR-1)
-                return fk.by_fraction(_standardized(values), P, ids, standardise=False,
-                                      missing=True)
-            if isinstance(enc, s.Continuous):
-                return fk.by_fraction(values, P, ids, standardise=enc.standardize)
-            if isinstance(enc, s.Flag):
-                codes = [np.array([0 if v else -1]) for v in values]
-                return fk.crossed(codes, 1, P, ids)
-            codes = [np.asarray(v if isinstance(v, list | np.ndarray) else [v], dtype=np.int64)
-                     for v in values]
-            widths = {len(c) for c in codes}
-            if len(widths) > 1:
-                raise _contract(fn, None, f"feature {f.name}: units return lists of different "
-                                f"lengths {sorted(widths)}")
-            return fk.crossed(codes, levels, P, ids)
-        if isinstance(enc, s.Flag):
-            return fk.binary([np.asarray(v, dtype=np.int64) for v in values], ids)
-        if isinstance(enc, s.Continuous):
-            arrays = [np.asarray(v, dtype=np.float64) for v in values]
-            if enc.standardize:
-                arrays = fk.standardize(arrays)[0]
-            return fk.continuous(arrays, ids)
-        if isinstance(enc, s.MultiCategorical):
-            widths = {len(x) for v in values for x in v}
-            if len(widths) > 1:
-                raise _contract(fn, None, f"feature {f.name}: positions hold lists of different "
-                                f"lengths {sorted(widths)}")
-            m = widths.pop() if widths else 1
-            return fk.multi_categorical([np.asarray(v, dtype=np.int64).reshape(len(v), m)
-                                         for v in values], levels, ids)
-        arrays = [np.asarray(v, dtype=np.int64) for v in values]
-        if f.role == "stratum":
-            return arrays
-        return fk.categorical(arrays, levels, ids)
-
-    def _values(self, records: Sequence[UnitRecord], params: Mapping[str, Any],
-                only: Collection[str] | None = None) -> Iterator[tuple[s.FeatureDecl, list,
-                                                                      int | None, str]]:
-        """(feature, checked values per record, levels before crossing, the function to name
-        in errors) of every feature whose `when` holds, in YAML order; only those in `only`
-        when given (which must hold the source of every permute among them)."""
-        ids = [r.id for r in records]
-        lengths = [int(r.length) for r in records]
-        units = [self._unit_dict(r.id, r.meta, r) for r in records]
-        unit_level: dict[str, list] = {}
-        for k, f in enumerate(self.spec.features):
-            if (f.when is not None and not f.when.holds(params)) or (
-                    only is not None and f.name not in only):
-                continue
-            path, src, fn = f"features[{k}]", f.source, f.name
-            levels = getattr(f.encode, "levels", None)
-            if levels is not None:
-                levels = _resolve(levels, params, f"{path}.encode.levels", 1)
-            if isinstance(src, s.PositionIndex):
-                values = [np.arange(n) for n in lengths]
-                levels = max(lengths, default=1)
-            elif isinstance(src, s.Window):
-                width = _resolve(src.last if src.last is not None else src.first, params,
-                                 f"{path}.source.window", 1)
-                missing = [u["id"] for u in units if not isinstance(u.get(src.of), str)]
-                if missing:
-                    raise ContractViolation([f"feature {f.name}: unit {u} has no {src.of}"
-                                             for u in missing])
-                values = [fk.window_codes(u[src.of], width, last=src.last is not None).tolist()
-                          for u in units]
-                levels = 4 * width
-            elif isinstance(src, s.Learned):
-                values = self._learned_values(f.name, src, units, ids)
-            elif isinstance(src, s.Permute):        # encoded as its source (V-04)
-                order = rng.derive(0, *src.seed).permutation(len(units))
-                values = [unit_level[src.of][j] for j in order]
-            else:
-                fn = src.function
-                found = self._call(params, fn, units, ids)
-                values = [self._check_value(f, v, levels, fn, uid, n)
-                          for v, uid, n in zip(found, ids, lengths, strict=True)]
-            if f.unit_level:
-                unit_level[f.name] = values
-            yield f, values, levels, fn
-
     def learned(self, file: str) -> tuple[LearnedFeature, UnitSet]:
         """(a learned feature of the definition, its run's training-unit set), read once."""
         if file not in self._learned:
@@ -560,73 +657,6 @@ class SpecAdapter:
         return {"run": feature.run_id, "n_overlap": n,
                 "fraction": n / len(unit_ids) if len(unit_ids) else 0.0,
                 "independent": n == 0}
-
-    def features(self, raw: SpecRaw, records: Sequence[UnitRecord],
-                 params: Mapping[str, Any]) -> FeatureSet:
-        """Every feature whose `when` holds, in YAML order: values per kept unit, checked,
-        encoded and placed by role. Features never see counts: hooks get the unit fields."""
-        ids = [r.id for r in records]
-        lengths = [int(r.length) for r in records]
-        out: dict[str, dict[str, Any]] = {"covariate": {}, "hypothesis": {}, "stratum": {}}
-        for f, values, levels, fn in self._values(records, params):
-            out[f.role][f.name] = self._encode(f, values, levels, ids, lengths, fn)
-        return FeatureSet(covariates=out["covariate"], hypotheses=out["hypothesis"],
-                          strata=out["stratum"])
-
-    def feature_values(self, records: Sequence[UnitRecord], params: Mapping[str, Any],
-                       name: str) -> list | None:
-        """The checked values of one feature per record, before encoding (a hook's values as
-        it returned them); None if its `when` does not hold for these params."""
-        needed, f = {name}, self.spec.feature(name)
-        while isinstance(f.source, s.Permute):
-            f = self.spec.feature(f.source.of)
-            needed.add(f.name)
-        return next((values for f, values, _, _ in self._values(records, params, needed)
-                     if f.name == name), None)
-
-    # --- catalog and mechanistic ---------------------------------------------------------------
-
-    def _hook_plant(self, name: str, components: Sequence[str], fn: str,
-                    params: Mapping[str, Any]) -> Callable[[Any, float], dict]:
-        """The plant of a Starlark plant hook p(info): exactly n_columns finite floats per
-        component, scaled to sd delta (featurekit.scale_effect)."""
-        crossed = {f.name: f.crossed for f in self.spec.features}
-        frozen = FrozenMap(dict(params))
-
-        def plant(ds: Any, delta: float) -> dict[str, np.ndarray]:
-            P = ds.units[0].length if ds.units else 1
-            infos = []
-            for c in components:
-                n = ds.feature(c).n_columns
-                infos.append({"hypothesis": name, "component": c, "n_columns": n,
-                              "n_positions": P, "n_codes": n // P if crossed[c] else n})
-            found = self._call(frozen, fn, infos)
-            out = {}
-            for c, info, v in zip(components, infos, found, strict=True):
-                if not (isinstance(v, list) and len(v) == info["n_columns"] and all(
-                        not isinstance(x, bool) and isinstance(x, int | float)
-                        and np.isfinite(x) for x in v)):
-                    raise _contract(fn, None, f"plant of {name} for {c!r} must be "
-                                    f"{info['n_columns']} finite floats")
-                out[c] = fk.scale_effect(ds.feature(c), np.asarray(v, dtype=np.float64), delta)
-            return out
-        return plant
-
-    def catalog(self, params: Mapping[str, Any], available: Any) -> list[HypothesisDef]:
-        """The catalog entries whose components, extra baseline and stratum are all `in`
-        available (any container), in YAML order."""
-        out = []
-        for c in self.spec.catalog:
-            extra = c.extra_baseline or ()
-            needed = [*c.components, *extra, *([c.stratum] if c.stratum else [])]
-            if not all(n in available for n in needed):
-                continue
-            plant = (fk.trend_plant(c.name, c.components) if isinstance(c.plant, s.TrendPlant)
-                     else self._hook_plant(c.name, c.components, c.plant.function, params))
-            out.append(HypothesisDef(name=c.name, components=c.components, stratum=c.stratum,
-                                     extra_baseline=extra, plant=plant,
-                                     description=c.description))
-        return out
 
     def mechanistic(self, raw: SpecRaw, records: Sequence[UnitRecord]) -> dict:
         return {}

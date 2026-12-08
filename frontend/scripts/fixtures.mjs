@@ -1,8 +1,8 @@
 // npm run fixtures: capture the TinyRibo responses of a running service into
 // test/fixtures/tiny_ribo (spec section 9), the adapter builder's responses on the stored MPRA
 // test adapter into test/fixtures/tiny_builder (builder spec 4.4), and feature discovery's on
-// the demo draft of test/data/tiny_discovery into test/fixtures/tiny_discovery
-// (docs/DISCOVERY_SPEC_CHANGES.md). Start the service first, from the repository root, with an
+// a dataset of the demo adapter of test/data/tiny_discovery into test/fixtures/tiny_discovery
+// (docs/DISCOVERY_SPEC_CHANGES.md, DS-24 in docs/DATA_SPEC_CHANGES.md). Start the service first, from the repository root, with an
 // empty adapter home, an empty data root, a database (docs/STORAGE.md) and the discovery test
 // doubles:
 //
@@ -201,6 +201,8 @@ async function builder() {
 
   await keep('published', await call('POST', `${drafts}/${imported.id}/publish`, undefined, 201));
   await keep('adapters', await call('GET', '/adapters', undefined, 200));
+  const embedded = encodeURIComponent(`${STORED}.embedded`);
+  await keep('feature_spec', await call('GET', `/feature-specs/${embedded}`, undefined, 200));
   const taken = { name: STORED, version: '1.0.0' };
   await keep('problem_adapter_exists', await call('POST', drafts, taken, 409));
 
@@ -224,20 +226,27 @@ async function builder() {
 }
 
 /**
- * Feature discovery on the demo draft: its modules, a review run of test_fixed and its review,
- * the run applied (all STRONG) and validated, the draft gone stale, discovery cleared.
+ * Feature discovery on a dataset of the demo adapter (DS-24): its modules, a review run of
+ * test_fixed, its job, the dataset's runs and the review, and a learned set of all STRONG.
  */
 async function discovery() {
   const keep = (name, value) => save(name, value, DISCOVERY_OUT);
-  const route = (rest = '') => `/adapter-drafts/${draft.id}${rest}`;
   await keep('modules', await call('GET', '/discovery/modules', undefined, 200));
   const draft = await call('POST', '/adapter-drafts', { name: 'disc_demo', version: '1.0.0' }, 201);
   rememberId(draft.id, 'draft_');
+  const route = `/adapter-drafts/${draft.id}`;
   const spec = await readFile(path.join(DEMO, 'adapter.yaml'), 'utf8');
-  await call('PUT', route('/files/adapter.yaml'), { text: spec }, 200);
-  await upload(route('/fixture'), await folderForm(path.join(DEMO, 'fixture')), 200);
-  const data = await folderForm(path.join(DEMO, 'data'));
-  await keep('draft_data', await upload(route('/discovery-data'), data, 200, 'PUT'));
+  await call('PUT', `${route}/files/adapter.yaml`, { text: spec }, 200);
+  await upload(`${route}/fixture`, await folderForm(path.join(DEMO, 'fixture')), 200);
+  if (!(await validated(draft.id)).report.ok) throw new Error('the demo adapter is not valid');
+  await call('POST', `${route}/publish`, undefined, 201);
+  await call('DELETE', route, undefined, 204);
+
+  const snapshot = await snapshotOf(path.join(DEMO, 'data'));
+  await call('POST', `/snapshots/${snapshot}/commit`, undefined, 200);
+  const dataset = await call('POST', '/datasets', { snapshot_id: snapshot }, 201);
+  rememberId(dataset.id, 'ds_');
+  await keep('dataset', dataset);
 
   // The fewest units a run allows: the last step's strength subsamples hold 1000 of 1700.
   const scheme = {
@@ -247,35 +256,26 @@ async function discovery() {
     schedule: [0.8],
     strength: { b: 5, subsample: 0.8 },
   };
-  const job = await call('POST', route('/discover'), { module: 'test_fixed', scheme }, 202);
+  const request = { dataset: dataset.id, module: 'test_fixed', scheme };
+  const job = await call('POST', '/discovery/runs', request, 202);
   rememberId(job.job_id, 'job_');
   await keep('job_ref', job);
   const events = parseEvents(await (await fetch(`${BASE}/jobs/${job.job_id}/events`)).text());
   await keep('job_review', events);
+  await keep('job_done', await call('GET', `/jobs/${job.job_id}`, undefined, 200));
   const runId = events.find((e) => e.data.stage === 'run_id').data.run_id;
-  await keep('state_proposed', await call('GET', route('/discovery'), undefined, 200));
-  await keep('run_detail', await call('GET', route(`/discovery/runs/${runId}`), undefined, 200));
-  await keep(
-    'problem_run_not_found',
-    await call('GET', route('/discovery/runs/nope'), undefined, 404),
-  );
+  const runs = `/discovery/runs?dataset=${encodeURIComponent(dataset.id)}`;
+  await keep('runs', await call('GET', runs, undefined, 200));
+  await keep('run_detail', await call('GET', `/discovery/runs/${runId}`, undefined, 200));
+  await keep('problem_run_not_found', await call('GET', '/discovery/runs/nope', undefined, 404));
 
-  const selection = { selection: { kind: 'all_strong' } };
-  const applied = await call('POST', route(`/discovery/runs/${runId}/apply`), selection, 200);
-  await keep('draft_applied', applied);
-  const texts = await draftTexts(applied);
-  await keep('files_applied', texts);
-  await keep('state_applied', await call('GET', route('/discovery'), undefined, 200));
-  const checked = await validated(draft.id);
-  await keep('report_applied', checked.report);
+  const selection = { selection: { kind: 'all_strong' }, name_prefix: 'disc_' };
+  const learnedSet = `/discovery/runs/${runId}/learned-sets`;
+  await keep('learned_set', await call('POST', learnedSet, selection, 201));
 
-  // A data stage changes: the applied run is stale.
-  const stale = texts['adapter.yaml'].replace('    default: 1\n', '    default: 2\n');
-  if (stale === texts['adapter.yaml']) throw new Error('adapter.yaml has no min_reads default');
-  await keep('draft_stale', await call('PUT', route('/files/adapter.yaml'), { text: stale }, 200));
-  await keep('state_stale', await call('GET', route('/discovery'), undefined, 200));
-  await keep('draft_cleared', await call('DELETE', route('/discovery'), undefined, 200));
-  await call('DELETE', route(), undefined, 204);
+  await call('DELETE', `/datasets/${dataset.id}`, undefined, 204);
+  await call('DELETE', `/snapshots/${snapshot}`, undefined, 204);
+  await call('DELETE', '/adapters/disc_demo/1.0.0', undefined, 204);
 }
 
 /**
@@ -345,6 +345,8 @@ async function main() {
   await rm(DISCOVERY_OUT, { recursive: true, force: true });
   await save('health', await call('GET', '/health', undefined, 200));
   await save('adapters', await call('GET', '/adapters', undefined, 200));
+  // The built-in adapters' default features (DS-24: the catalog lives in a feature spec).
+  await save('feature_specs', await call('GET', '/feature-specs', undefined, 200));
 
   const snapshot = await snapshotOf(path.join(DATA, 'tiny_ribo'));
   await call('POST', `/snapshots/${snapshot}/commit`, undefined, 200);

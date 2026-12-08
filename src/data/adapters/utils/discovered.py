@@ -32,7 +32,7 @@ OUTCOME_BLIND_INVALID = "OUTCOME_BLIND_INVALID"
 INSAMPLE_FORBIDDEN = "INSAMPLE_FORBIDDEN"
 UNITS_FILE_MISMATCH = "UNITS_FILE_MISMATCH"
 
-#: run.json keys the block and the checks read (build.discover writes more).
+#: run.json keys the block and the checks read (discovery on drafts, before DS-24, wrote more).
 RUN_KEYS = ("run_id", "module", "params", "scheme", "sequence_field", "data",
             "data_contract_hash", "consumption", "units_sha256", "candidates")
 APPLIED_KEYS = ("keys", "include_weak", "at")

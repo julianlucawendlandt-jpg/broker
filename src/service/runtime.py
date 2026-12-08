@@ -9,7 +9,8 @@ the start-up sequence:
        tmp/ and work/
     2. require database_url; db.migrate; create the engine
     3. read SECRETS_KEY (a malformed key fails here)
-    4. resolve the adapter home; base.use_store(home, hooks=isolated_hooks(limits))
+    4. resolve the adapter, learned set, feature spec and discovery homes; serve them, hooks
+       through isolated_hooks(limits)
     5. janitor.recover()
     6. start the janitor thread and the pull pool
 
@@ -24,8 +25,11 @@ from typing import Any
 
 from sqlalchemy import Engine
 
+from data import discovery_runs, learned
 from data.adapters import base
 from data.adapters.build.drafts import DraftRepository
+from data.features import build as feature_build
+from data.features import load as feature_load
 from storage import db, paths
 from storage.blobs import LocalBlobStore
 from storage.locks import RootLock
@@ -34,14 +38,15 @@ from storage.snapshots import SnapshotStore
 
 from . import convert, janitor
 from .config import ServiceConfig
-from .jobs import BuilderJobs, WorkerLimits, isolated_hooks
+from .jobs import BuilderJobs, DatasetJobs, WorkerLimits, homes, isolated_hooks
 from .pulls import Pulls
 from .registry import Registry
 from .secrets import SecretBox
 from .snapshots import DATA_ROOT_LABEL, Snapshots, hide
 
 log = logging.getLogger(__name__)
-SERVICES = ("root", "engine", "box", "drafts", "builder", "snapshots", "pulls", "janitor")
+SERVICES = ("root", "engine", "box", "drafts", "builder", "feature_drafts", "feature_builder",
+            "dataset_jobs", "snapshots", "pulls", "janitor")
 
 
 class Runtime:
@@ -50,6 +55,9 @@ class Runtime:
     box: SecretBox
     drafts: DraftRepository
     builder: BuilderJobs
+    feature_drafts: feature_build.FeatureSpecDrafts
+    feature_builder: BuilderJobs
+    dataset_jobs: DatasetJobs
     snapshots: Snapshots
     pulls: Pulls
     janitor: janitor.Janitor
@@ -88,12 +96,23 @@ class Runtime:
             self.engine = db.connect(config.database_url)
             self.box = SecretBox.from_env()
             home = config.resolved_adapter_home()
-            base.use_store(home, hooks=isolated_hooks(self.limits))
+            hooks = isolated_hooks(self.limits)
+            base.use_store(home, hooks=hooks)
+            learned.use_home(config.resolved_learned_home())
+            feature_home = config.resolved_featurespec_home()
+            feature_load.use_store(feature_home, hooks=hooks)
+            discovery_runs.use_home(config.resolved_discovery_home())
             self.drafts = DraftRepository(home, reserved=base.builtins())
             self.builder = BuilderJobs(self.registry, self.drafts, home, self.limits)
+            self.feature_drafts = feature_build.FeatureSpecDrafts(feature_home)
+            self.feature_builder = BuilderJobs(self.registry, self.feature_drafts, home,
+                                               self.limits, task="validate_features",
+                                               payload=homes())
             blobs = LocalBlobStore(self.root, verify=config.verify_blobs)
             store = SnapshotStore(self.engine, self.root, blobs, describe_error=self._describe)
             self.snapshots = Snapshots(config, self.registry, self.root, store, self.limits)
+            self.dataset_jobs = DatasetJobs(self.registry, self.limits, homes(),
+                                            self.snapshots.manifest_for)
             sources, pulls = SourceStore(self.engine), PullStore(self.engine)
             janitor.recover(self.snapshots, pulls)
             self.janitor = janitor.Janitor(config, self.engine, self.root, blobs,

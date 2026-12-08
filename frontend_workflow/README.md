@@ -22,9 +22,18 @@ The service itself: `cd src && uv run python -m service` from the repository roo
 |---|---|
 | `/` | The workflows (datasets of `workflow_runs`) and the state of their latest analysis |
 | `/add` | Add a workflow's run folder: upload it, open or delete stored workflow data, or connect an n8n workflow and pull its executions (the service needs `SECRETS_KEY` to store the API key) |
-| `/workflows/:id` | The data in workflow terms, the marker picker, the analysis settings, past analyses |
+| `/workflows/:id` | The data in workflow terms, step patterns (find them, choose which searches to test), the marker picker, the analysis settings, past analyses |
 | `/analyses/:id` | Progress while it runs; then the findings, grouped by outcome |
 | `/guide` | How to read the results, every term in plain words and, from “Detailed” on, exactly |
+
+## Step patterns
+
+Step patterns are found on the service (`POST /datasets/{id}/step-discovery`, a job) and kept
+as learned sets (DS-24 in `docs/DATA_SPEC_CHANGES.md`). A workflow's page offers the sets found
+on it (on this data first, then on earlier pulls of the same workflow); the chosen ones go into
+the preview and the analysis as `features.learned_sets`, which adds their patterns as markers
+and leaves out the runs of the cases they were found on. By default the sets of the latest
+analysis stay chosen.
 
 ## Levels of detail
 
@@ -58,4 +67,5 @@ Every level shows the same outcomes; nothing is re-decided by the app.
 
 - Whether runs with a marker fail more or less often, and the failure rates with and without
   it. The verdicts do not carry a direction; these are counts over the test runs.
-- The discovery details from `patterns.json` (score, support, module, split).
+- A pattern's score and module: the learned set has them, the app shows only its support (at
+  Statistician level).

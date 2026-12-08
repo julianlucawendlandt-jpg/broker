@@ -6,7 +6,7 @@
 [--http-timeout-seconds 60] [--http-max-response-mb 256] [--allow-private-hosts]
 [--allow-insecure-http] [--adapter-home DIR] [--worker-cpu-seconds 600]
 [--worker-memory-mb 4096] [--worker-wall-seconds 900] [--worker-max-result-mb 2048]
-[--discovery-max-mb 4096] [--discovery-test-modules]`.
+[--discovery-test-modules]`.
 
 Runs the API with uvicorn until interrupted. The data root defaults to $DATA_ROOT, the database
 URL to $DATABASE_URL; the key for source secrets comes only from $SECRETS_KEY (docs/STORAGE.md).
@@ -65,6 +65,16 @@ def parse_args(argv: Sequence[str] | None = None) -> ServiceConfig:
                              "API on the local network)")
     parser.add_argument("--allow-insecure-http", action="store_true",
                         help="let pulls use http (development only)")
+    parser.add_argument("--learned-home", default=defaults.learned_home, metavar="DIR",
+                        help="the learned sets (default: $LEARNED_HOME, else learned/ in "
+                             "the data root)")
+    parser.add_argument("--discovery-home", default=defaults.discovery_home, metavar="DIR",
+                        help="the discovery runs (default: $DISCOVERY_HOME, else discovery/ "
+                             "in the data root)")
+    parser.add_argument("--featurespec-home", default=defaults.featurespec_home,
+                        metavar="DIR",
+                        help="the stored feature specs (default: $FEATURESPEC_HOME, else "
+                             "featurespecs/ in the data root)")
     parser.add_argument("--adapter-home", default=defaults.adapter_home, metavar="DIR",
                         help="the stored adapters (default: $ADAPTER_HOME, else adapters/ in "
                              "the data root)")
@@ -72,8 +82,6 @@ def parse_args(argv: Sequence[str] | None = None) -> ServiceConfig:
         parser.add_argument(f"--worker-{name.replace('_', '-')}", type=float,
                             default=getattr(defaults, f"worker_{name}"),
                             help="a limit of the workers that run stored adapters")
-    parser.add_argument("--discovery-max-mb", type=float, default=defaults.discovery_max_mb,
-                        help="the size limit of a draft's discovery data")
     parser.add_argument("--discovery-test-modules", action="store_true",
                         help="offer the discovery test doubles (test_fixed, test_random_kmer, "
                              "test_planted_oracle)")
@@ -86,12 +94,13 @@ def parse_args(argv: Sequence[str] | None = None) -> ServiceConfig:
                          verify_blobs=not args.no_verify_blobs,
                          allow_private_hosts=args.allow_private_hosts,
                          allow_insecure_http=args.allow_insecure_http,
-                         adapter_home=args.adapter_home,
+                         adapter_home=args.adapter_home, learned_home=args.learned_home,
+                         discovery_home=args.discovery_home,
+                         featurespec_home=args.featurespec_home,
                          worker_cpu_seconds=args.worker_cpu_seconds,
                          worker_memory_mb=args.worker_memory_mb,
                          worker_wall_seconds=args.worker_wall_seconds,
                          worker_max_result_mb=args.worker_max_result_mb,
-                         discovery_max_mb=args.discovery_max_mb,
                          discovery_test_modules=args.discovery_test_modules)
 
 

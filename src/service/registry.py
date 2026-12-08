@@ -11,6 +11,7 @@ from __future__ import annotations
 import collections
 import secrets
 import threading
+from collections import OrderedDict
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -75,6 +76,11 @@ class DatasetEntry:
     build_hit: bool
     snapshot_id: str                    # the COMMITTED snapshot it was built from
     label: str | None = None
+    # builds with other feature selections: selection key -> (BuildResult, hit), least recently
+    # used first, at most MAX_BUILDS (separation spec 8.1)
+    builds: OrderedDict = field(default_factory=OrderedDict)
+    # (data.explore UnitTable, DatasetProfile) of the loaded dataset, made at registration
+    exploration: tuple | None = None
 
 
 @dataclass
@@ -83,6 +89,8 @@ class RunEntry:
     dataset: DatasetEntry
     specs: tuple[AnalysisSpec, ...]
     events: EventLog = field(default_factory=EventLog)
+    build: BuildResult | None = None    # the build it runs on (None: the dataset's)
+    build_hit: bool | None = None
     results: list | None = None         # [(spec_id, ResultSet)] once SUCCEEDED
     tables: dict | None = None          # data.export.run_tables(...) once SUCCEEDED
     record: dict | None = None          # data.export.run_record(...) once SUCCEEDED
@@ -91,12 +99,15 @@ class RunEntry:
 
 @dataclass
 class JobEntry:
-    """A builder job (adapter builder spec section 8.3)."""
+    """A job (adapter builder spec section 8.3; separation spec 9.1): a draft's validation,
+    or a discovery run or step discovery on a dataset."""
     id: str
-    kind: str                           # "validate" or "discover"
-    draft: str
+    kind: str                           # "validate", "discover" or "step_discovery"
+    subject: str                        # the draft or dataset id; one active job each
     status: str = "QUEUED"
     events: EventLog = field(default_factory=EventLog)
+    result: Any = None                  # what a SUCCEEDED job made (a JSON object)
+    problem: Any = None                 # the m.Problem of a FAILED job
 
 
 class Registry:
@@ -235,11 +246,11 @@ class Registry:
             except KeyError:
                 raise NotFound(f"no job {id!r}") from None
 
-    def active_job(self, draft: str) -> JobEntry | None:
-        """The draft's job that has not finished, if any."""
+    def active_job(self, subject: str) -> JobEntry | None:
+        """The job of a draft or dataset that has not finished, if any."""
         with self.lock:
             return next((j for j in self._jobs.values()
-                         if j.draft == draft and j.status not in m.TERMINAL), None)
+                         if j.subject == subject and j.status not in m.TERMINAL), None)
 
     # --- Pull event logs -----------------------------------------------------------------------
 
@@ -259,3 +270,20 @@ class Registry:
         with self.lock:
             return [e.dto.id for e in self._datasets.values()
                     if tuple(e.build.adapter) == (adapter, version)]
+
+    def feature_spec_users(self, name: str, version: str) -> list[str]:
+        """The ids of the registered datasets built with the feature spec (name, version) and
+        of the runs of registered datasets that used it (separation spec 9.1)."""
+        def uses(rec: Any) -> bool:
+            return rec is not None and (rec["name"], str(rec["version"])) == (name, version)
+
+        def features(dto: Any) -> Any:
+            f = getattr(dto, "features", None)
+            return None if f is None else {"name": f.name, "version": f.version}
+
+        with self.lock:
+            found = [e.dto.id for e in self._datasets.values()
+                     if uses(e.build.dataset.provenance.get("features"))]
+            found += [r.dto.id for r in self._runs.values()
+                      if r.dataset.dto.id in self._datasets and uses(features(r.dto))]
+            return found

@@ -1,4 +1,11 @@
-"""`adapter.yaml`, spec_version 1: safe loading, the AdapterSpec model and the fast checks.
+"""`adapter.yaml` (spec_version 1 and 2) and `featurespec.yaml` (spec_version 1): safe
+loading, the AdapterSpec and FeatureSpecDecl models and the fast checks.
+
+spec_version 2 (separation spec 8.1) is version 1 without `features`, `catalog` and
+`discovery` (they moved to feature specs), with `analysis_defaults` limited to the adapter's
+keys and the optional `default_features: {name, version}`. A `featurespec.yaml` (8.2) declares
+params, features (optionally with `roles`), a catalog and the feature-owned analysis defaults
+for one adapter's unit contract; it has no learned sources and no `origin`.
 
 The fast checks need no Starlark (adapter builder spec, section 9.1):
 
@@ -30,7 +37,12 @@ from core.types import FrozenMap
 from ...contracts import REASON, VERSION
 from .errors import SpecError
 
-SPEC_VERSION = 1
+SPEC_VERSION = 1                      # adapter.yaml before the separation
+SPEC_VERSIONS = (1, 2)
+FEATURESPEC_VERSION = 1
+MOVED_TO_FEATURE_SPECS = ("features", "catalog", "discovery")      # not in spec_version 2
+FEATURE_ROLES = ("covariate", "hypothesis")
+FEATURE_SPEC_NAME = re.compile(r"[a-z][a-z0-9_.]{1,60}\Z")         # a preset's name has a dot
 MAX_SPEC_BYTES = 1 << 20              # adapter.yaml + logic/ together (section 3.1)
 MAX_NODES = 1_000_000                 # the loaded document, aliases expanded
 NAME = re.compile(r"[a-z][a-z0-9_]{1,40}\Z")
@@ -258,6 +270,7 @@ class FeatureDecl:
     cross_with_position: bool | None = None
     when: When | None = None
     origin: Origin | None = None
+    roles: tuple | None = None              # featurespec.yaml only: the allowed roles (7.3)
 
     @property
     def crossed(self) -> bool:
@@ -310,6 +323,7 @@ class AdapterSpec:
     drop_reasons: tuple | None = None
     logic: tuple | None = None
     discovery: FrozenMap | None = None           # the applied discovery run (utils.discovered)
+    default_features: FeatureRef | None = None   # spec_version 2: the default feature spec
 
     @property
     def param_decls(self) -> Mapping[str, ParamDecl]:
@@ -341,6 +355,62 @@ class AdapterSpec:
         for k, c in enumerate(self.catalog):
             if isinstance(c.plant, PlantHook):
                 yield f"catalog[{k}].plant.starlark.function", c.plant.function, 1
+
+
+@dataclass(frozen=True)
+class FeatureRef:
+    """`default_features: {name, version}` of a spec_version 2 adapter."""
+    name: str
+    version: str
+
+
+@dataclass(frozen=True)
+class AdapterRef:
+    """`adapter: {name, unit_contract}` of a feature spec: the unit contract
+    (`adapters.base.unit_contract`) of the adapter version it was validated against."""
+    name: str
+    unit_contract: str
+
+
+@dataclass(frozen=True)
+class FeatureSpecDecl:
+    """`featurespec.yaml` (separation spec 8.2)."""
+    spec_version: int
+    name: str
+    version: str
+    description: str
+    adapter: AdapterRef
+    features: tuple
+    catalog: tuple
+    params: FrozenMap | None = None
+    analysis_defaults: FrozenMap | None = None
+    logic: tuple | None = None
+
+    @property
+    def param_decls(self) -> Mapping[str, ParamDecl]:
+        return self.params or {}
+
+    @property
+    def logic_files(self) -> tuple[str, ...]:
+        return self.logic or ()
+
+    def feature(self, name: str) -> FeatureDecl:
+        return next(f for f in self.features if f.name == name)
+
+    def hooks(self) -> Iterator[tuple[str, str, int]]:
+        """(YAML path, function, number of arguments) of every Starlark hook."""
+        for k, f in enumerate(self.features):
+            if isinstance(f.source, FeatureHook):
+                yield f"features[{k}].source.starlark.function", f.source.function, 1
+        for k, c in enumerate(self.catalog):
+            if isinstance(c.plant, PlantHook):
+                yield f"catalog[{k}].plant.starlark.function", c.plant.function, 1
+
+
+def adapter_default_keys() -> frozenset:
+    """The analysis defaults an adapter owns (separation spec 7.2)."""
+    from ..base import ADAPTER_DEFAULT_KEYS
+    return ADAPTER_DEFAULT_KEYS
 
 
 def to_data(obj: Any) -> Any:
@@ -457,9 +527,10 @@ class _Parser:
     """Turns YAML data into the model, collecting every problem (V-02) and the param
     references that V-04 checks."""
 
-    def __init__(self) -> None:
+    def __init__(self, featurespec: bool = False) -> None:
         self.problems: list[str] = []
         self.param_refs: list[tuple[str, str, tuple[str, ...]]] = []   # (path, param, types)
+        self.in_featurespec = featurespec          # parsing featurespec.yaml
 
     def bad(self, path: str, message: str) -> None:
         self.problems.append(f"{path}: {message}" if path else message)
@@ -835,10 +906,30 @@ class _Parser:
             status=self.str(b["status"], _at(path, "status"), choices=ORIGIN_STATUSES))
 
     def feature(self, value: Any, path: str) -> FeatureDecl | None:
-        b = self.map(value, path, ("name", "role", "source", "encode", "doc"),
-                     ("cross_with_position", "when", "origin"))
+        optional = (("cross_with_position", "when", "roles") if self.in_featurespec else
+                    ("cross_with_position", "when", "origin"))
+        if self.in_featurespec and isinstance(value, dict):
+            if "origin" in value:
+                self.bad(_at(path, "origin"), "not allowed in a feature spec (learned features "
+                         "come only from learned sets)")
+                value = {k: v for k, v in value.items() if k != "origin"}
+            source = value.get("source")
+            if isinstance(source, dict) and "learned" in source:
+                self.bad(_at(path, "source.learned"), "not allowed in a feature spec (learned "
+                         "features come only from learned sets)")
+                return None
+        b = self.map(value, path, ("name", "role", "source", "encode", "doc"), optional)
         if b is None or not {"name", "role", "source", "encode", "doc"} <= set(b):
             return None
+        roles = None
+        if "roles" in b:
+            roles = _keep(self.strs(b["roles"], _at(path, "roles"), non_empty=True))
+            if roles is not _FAILED:
+                for k, r in enumerate(roles):
+                    if r not in FEATURE_ROLES:
+                        self.bad(_at(_at(path, "roles"), k), f"{r!r} not in "
+                                 f"{list(FEATURE_ROLES)}")
+                        roles = _FAILED
         return _maybe(
             FeatureDecl, name=self.str(b["name"], _at(path, "name"), IDENTIFIER),
             role=self.str(b["role"], _at(path, "role"), choices=ROLES),
@@ -850,10 +941,12 @@ class _Parser:
                                                  _at(path, "cross_with_position")))),
             when=None if "when" not in b else _keep(self.when(b["when"], _at(path, "when"))),
             origin=(None if "origin" not in b else
-                    _keep(self.origin(b["origin"], _at(path, "origin")))))
+                    _keep(self.origin(b["origin"], _at(path, "origin")))),
+            roles=roles)
 
     def catalog_entry(self, value: Any, path: str) -> CatalogDecl | None:
         b = self.map(value, path, ("name", "components", "description", "plant"),
+                     ("stratum", "extra_baseline", "role") if self.in_featurespec else
                      ("stratum", "extra_baseline", "role", "origin"))
         if b is None or not {"name", "components", "description", "plant"} <= set(b):
             return None
@@ -887,31 +980,63 @@ class _Parser:
         out = tuple(parse(v, _at(path, k)) for k, v in enumerate(value))
         return None if None in out else out
 
+    def params(self, b: Mapping[str, Any]) -> FrozenMap | None:
+        if "params" not in b:
+            return None
+        if not isinstance(b["params"], dict):
+            self.bad("params", "must be a mapping")
+            return None
+        decls = {}
+        for name, decl in b["params"].items():
+            if self.str(name, _at("params", name), IDENTIFIER) is not None:
+                decls[name] = self.param(decl, _at("params", name))
+        return FrozenMap(decls)
+
+    def analysis(self, b: Mapping[str, Any], allowed: Callable[[str], str | None]
+                 ) -> FrozenMap | None:
+        """analysis_defaults; `allowed(key)` is why a key may not be set here (None: it may)."""
+        if "analysis_defaults" not in b:
+            return None
+        if not isinstance(b["analysis_defaults"], dict):
+            self.bad("analysis_defaults", "must be a mapping")
+            return None
+        for key in b["analysis_defaults"]:
+            why = allowed(key)
+            if why is not None:
+                self.bad(_at("analysis_defaults", key), why)
+        return _freeze(b["analysis_defaults"])
+
     def spec(self, data: Any) -> AdapterSpec | None:
+        version = data.get("spec_version") if isinstance(data, dict) else None
+        v2 = version == 2
+        if v2:
+            for key in MOVED_TO_FEATURE_SPECS:
+                if key in data:
+                    self.bad(key, "moved to feature specs in spec_version 2")
+            data = {k: v for k, v in data.items() if k not in MOVED_TO_FEATURE_SPECS}
         required = ("spec_version", "name", "version", "description", "unit", "positions",
-                    "inputs", "units", "features", "catalog")
-        b = self.map(data, "", required, ("params", "analysis_defaults", "channels",
-                                          "drop_reasons", "logic", "discovery"))
+                    "inputs", "units") + (() if v2 else ("features", "catalog"))
+        optional = ("params", "analysis_defaults", "channels", "drop_reasons", "logic") + (
+            ("default_features",) if v2 else ("discovery",))
+        b = self.map(data, "", required, optional)
         if b is None:
             return None
-        if "spec_version" in b and b["spec_version"] != SPEC_VERSION:
-            self.bad("spec_version", f"{b['spec_version']!r} is not {SPEC_VERSION}")
-        params = None
-        if "params" in b:
-            if not isinstance(b["params"], dict):
-                self.bad("params", "must be a mapping")
-            else:
-                decls = {}
-                for name, decl in b["params"].items():
-                    if self.str(name, _at("params", name), IDENTIFIER) is not None:
-                        decls[name] = self.param(decl, _at("params", name))
-                params = FrozenMap(decls)
-        analysis = None
-        if "analysis_defaults" in b:
-            if not isinstance(b["analysis_defaults"], dict):
-                self.bad("analysis_defaults", "must be a mapping")
-            else:
-                analysis = _freeze(b["analysis_defaults"])
+        if "spec_version" in b and b["spec_version"] not in SPEC_VERSIONS:
+            self.bad("spec_version", f"{b['spec_version']!r} is not one of "
+                     f"{list(SPEC_VERSIONS)}")
+        params = self.params(b)
+        keys = adapter_default_keys()
+        analysis = self.analysis(b, (lambda k: None if k in keys else
+                                     "belongs to a feature spec in spec_version 2")
+                                 if v2 else (lambda k: None))
+        default_features = None
+        if "default_features" in b:
+            ref = self.map(b["default_features"], "default_features", ("name", "version"))
+            if ref is not None and len(ref) == 2:
+                default_features = _keep(_maybe(
+                    FeatureRef,
+                    name=self.str(ref["name"], "default_features.name", FEATURE_SPEC_NAME),
+                    version=self.str(ref["version"], "default_features.version", VERSION)))
         discovery = None
         if "discovery" in b:
             if not isinstance(b["discovery"], dict):
@@ -923,7 +1048,7 @@ class _Parser:
             return parse(b[key], key) if key in b else None
 
         out = {
-            "spec_version": SPEC_VERSION,
+            "spec_version": 2 if v2 else SPEC_VERSION,
             "name": get("name", lambda v, p: self.str(v, p, NAME)),
             "version": get("version", lambda v, p: self.str(v, p, VERSION)),
             "description": get("description", self.str),
@@ -931,9 +1056,12 @@ class _Parser:
             "positions": get("positions", self.str),
             "inputs": get("inputs", self.inputs),
             "units": get("units", self.units),
-            "features": get("features", lambda v, p: self.items(v, p, self.feature)),
-            "catalog": get("catalog", lambda v, p: self.items(v, p, self.catalog_entry)),
+            "features": () if v2 else get("features",
+                                             lambda v, p: self.items(v, p, self.feature)),
+            "catalog": () if v2 else get("catalog",
+                                         lambda v, p: self.items(v, p, self.catalog_entry)),
             "params": params, "analysis_defaults": analysis, "discovery": discovery,
+            "default_features": default_features,
             "channels": (None if "channels" not in b else
                          _keep(self.strs(b["channels"], "channels", IDENTIFIER,
                                          non_empty=True))),
@@ -942,9 +1070,51 @@ class _Parser:
             "logic": (None if "logic" not in b else
                       _keep(self.strs(b["logic"], "logic", LOGIC_FILE))),
         }
-        if self.problems:
+        if self.problems or default_features is _FAILED:
             return None
         return AdapterSpec(**out)
+
+    def featurespec(self, data: Any) -> FeatureSpecDecl | None:
+        required = ("spec_version", "name", "version", "description", "adapter", "features",
+                    "catalog")
+        b = self.map(data, "", required, ("params", "analysis_defaults", "logic"))
+        if b is None:
+            return None
+        if "spec_version" in b and b["spec_version"] != FEATURESPEC_VERSION:
+            self.bad("spec_version", f"{b['spec_version']!r} is not {FEATURESPEC_VERSION}")
+        params = self.params(b)
+        keys = adapter_default_keys()
+        analysis = self.analysis(b, lambda k: (
+            "belongs to the adapter" if k in keys else
+            "cannot be set by a feature spec; a request chooses the hypotheses"
+            if k == "hypotheses" else None))
+        adapter = None
+        if "adapter" in b:
+            ref = self.map(b["adapter"], "adapter", ("name", "unit_contract"))
+            if ref is not None and len(ref) == 2:
+                adapter = _maybe(AdapterRef,
+                                 name=self.str(ref["name"], "adapter.name", NAME),
+                                 unit_contract=self.str(ref["unit_contract"],
+                                                        "adapter.unit_contract"))
+
+        def get(key: str, parse: Callable[[Any, str], Any]) -> Any:
+            return parse(b[key], key) if key in b else None
+
+        out = {
+            "spec_version": FEATURESPEC_VERSION,
+            "name": get("name", lambda v, p: self.str(v, p, NAME)),
+            "version": get("version", lambda v, p: self.str(v, p, VERSION)),
+            "description": get("description", self.str),
+            "adapter": adapter,
+            "features": get("features", lambda v, p: self.items(v, p, self.feature)),
+            "catalog": get("catalog", lambda v, p: self.items(v, p, self.catalog_entry)),
+            "params": params, "analysis_defaults": analysis,
+            "logic": (None if "logic" not in b else
+                      _keep(self.strs(b["logic"], "logic", LOGIC_FILE))),
+        }
+        if self.problems:
+            return None
+        return FeatureSpecDecl(**out)
 
 
 class _Missing:
@@ -1062,7 +1232,21 @@ def _reference_problems(spec: AdapterSpec, param_refs: Sequence[tuple[str, str, 
             bad(f"{path}.of: unknown unit field {rule.of!r}")
         if isinstance(rule, Subsample) and k != len(units.drop_rules) - 1:
             bad(f"{path}: subsample must be the last drop rule")
+    return problems + _feature_problems(spec, fields)
 
+
+def unit_fields(spec: AdapterSpec) -> list[str]:
+    """The unit fields an adapter's records carry: the counts' unit field and every annotation
+    field."""
+    counts = spec.inputs.counts
+    return [counts.unit_field] + [f for a in spec.inputs.annotations or () for f in a.fields]
+
+
+def _feature_problems(spec: Any, fields: Collection[str] | None) -> list[str]:
+    """V-04 of the features, catalog and analysis defaults of an adapter (v1) or a feature
+    spec; `fields`: the unit fields there are (None: unknown, not checked)."""
+    problems: list[str] = []
+    bad = problems.append
     seen: dict[str, FeatureDecl] = {}
     for k, f in enumerate(spec.features):
         path = f"features[{k}]"
@@ -1079,7 +1263,7 @@ def _reference_problems(spec: AdapterSpec, param_refs: Sequence[tuple[str, str, 
                 f.crossed and type(enc) is MultiCategorical and enc.levels is None):
             bad(f"{path}: a window feature is crossed and encoded as multi_categorical "
                 "without levels (they are derived)")
-        if isinstance(src, Window) and src.of not in fields:
+        if isinstance(src, Window) and fields is not None and src.of not in fields:
             bad(f"{path}.source.window.of: unknown unit field {src.of!r}")
         if isinstance(src, FeatureHook) and isinstance(enc, Categorical | MultiCategorical) and (
                 enc.levels is None):
@@ -1091,7 +1275,7 @@ def _reference_problems(spec: AdapterSpec, param_refs: Sequence[tuple[str, str, 
                     "as continuous with standardize true")
             if src.file != f"learned/{f.name}.json":
                 bad(f"{path}.source.learned.file: must be learned/{f.name}.json")
-            if src.of not in fields:
+            if fields is not None and src.of not in fields:
                 bad(f"{path}.source.learned.of: unknown unit field {src.of!r}")
         if isinstance(src, Permute):
             of = seen.get(src.of)
@@ -1106,6 +1290,9 @@ def _reference_problems(spec: AdapterSpec, param_refs: Sequence[tuple[str, str, 
                 bad(f"{path}.when: a permuted feature has the `when` of {src.of!r}")
         if f.when is not None and f.role != "hypothesis":
             bad(f"{path}.when: only a hypothesis may be conditional")
+        if f.roles is not None and (f.role == "stratum" or f.role not in f.roles):
+            bad(f"{path}.roles: a {f.role} lists its own role"
+                if f.role != "stratum" else f"{path}.roles: a stratum has no roles")
         seen.setdefault(f.name, f)
 
     def role_of(name: str) -> str | None:
@@ -1136,6 +1323,32 @@ def _reference_problems(spec: AdapterSpec, param_refs: Sequence[tuple[str, str, 
     return problems
 
 
+def _featurespec_problems(fs: FeatureSpecDecl, param_refs: Sequence[tuple[str, str, tuple]],
+                          adapter: AdapterSpec | Mapping[str, Any] | None) -> list[str]:
+    """V-04 of a feature spec. The params a reference may name are the adapter's loader
+    params and the spec's own (a feature param may not repeat a loader param); the unit fields
+    are the adapter's. `adapter`: its AdapterSpec, a built-in adapter's param defaults (types
+    and fields unknown, not checked), or None (only the spec's own params are known)."""
+    problems: list[str] = []
+    bad = problems.append
+    if isinstance(adapter, AdapterSpec):
+        loader: dict[str, Any] = dict(adapter.param_decls)
+        fields: list[str] | None = unit_fields(adapter)
+    else:
+        loader, fields = dict.fromkeys(adapter or {}), None
+    for name in fs.param_decls:
+        if name in loader:
+            bad(f"params.{name}: the adapter has a loader param of this name")
+    params = {**loader, **fs.param_decls}
+    for path, name, types in param_refs:
+        if name not in params:
+            bad(f"{path}: unknown param {name!r}")
+        elif params[name] is not None and params[name].type not in types:
+            bad(f"{path}: param {name!r} has type {params[name].type}, not "
+                f"{' or '.join(types)}")
+    return problems + _feature_problems(fs, fields)
+
+
 # --- The fast checks ---------------------------------------------------------------------------
 
 def parse(data: Any, *, reserved: Collection[str] = ()) -> AdapterSpec:
@@ -1157,9 +1370,40 @@ def check(text: str, *, logic_files: Collection[str] | None = None,
     """V-01 to V-05 on the text of `adapter.yaml`. `logic_files`: the `.star` names present
     under logic/ (V-05 is skipped when None)."""
     spec = parse(load_yaml(text), reserved=reserved)
+    _logic_problems(spec, logic_files)
+    return spec
+
+
+def _logic_problems(spec: Any, logic_files: Collection[str] | None) -> None:
     if logic_files is not None:
         missing = [f"logic[{k}]: logic/{name} does not exist"
                    for k, name in enumerate(spec.logic_files) if name not in logic_files]
         if missing:
             raise SpecError(missing)
-    return spec
+
+
+def parse_featurespec(data: Any, adapter: AdapterSpec | Mapping[str, Any] | None = None, *,
+                      references: bool = True) -> FeatureSpecDecl:
+    """The FeatureSpecDecl of featurespec.yaml data; SpecError listing every problem of V-02
+    and V-03, then of V-04 against `adapter` (see `_featurespec_problems`; skipped without
+    `references`)."""
+    parser = _Parser(featurespec=True)
+    fs = parser.featurespec(data)
+    if fs is None:
+        raise SpecError(parser.problems)
+    if not references:
+        return fs
+    problems = _featurespec_problems(fs, parser.param_refs, adapter)
+    if problems:
+        raise SpecError(problems)
+    return fs
+
+
+def check_featurespec(text: str, *, logic_files: Collection[str] | None = None,
+                      adapter: AdapterSpec | Mapping[str, Any] | None = None
+                      ) -> FeatureSpecDecl:
+    """V-01 to V-05 on the text of `featurespec.yaml`; V-04 resolves references against the
+    adapter (see `parse_featurespec`)."""
+    fs = parse_featurespec(load_yaml(text), adapter)
+    _logic_problems(fs, logic_files)
+    return fs

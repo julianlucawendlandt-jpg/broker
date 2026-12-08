@@ -1,6 +1,6 @@
 // The Checks panel (builder spec 7.6): the fast checks of the saved files, run by every save.
 import type { Problem } from '../../api/service';
-import { ProblemList, type OnLocation } from './problems';
+import { ProblemList, type OnLocation } from '../problems';
 
 export const NO_PROBLEMS = 'No problems in the saved files';
 export const FOR_SAVED_TEXT = 'For the saved text: the open file has unsaved changes.';

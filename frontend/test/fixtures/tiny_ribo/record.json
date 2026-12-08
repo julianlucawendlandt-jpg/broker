@@ -1,6 +1,6 @@
 {
   "dataset_id": "tiny_ribo",
-  "data_version": "0.1.0",
+  "data_version": "0.2.0",
   "core_version": "0.1.0",
   "adapter": {
     "name": "ribo",
@@ -8,8 +8,21 @@
     "definition_hash": null
   },
   "manifest_fingerprint": "42c0daf296ca73c0e6fcf216aeb22778",
-  "dataset_hash": "c988fe40a00c34a723326014414652b6",
+  "dataset_hash": "b3ecf7df210228de6418194773eea6e0",
   "build_hit": false,
+  "features": {
+    "name": "ribo.default",
+    "version": "1.0.0",
+    "kind": "builtin",
+    "definition_hash": null,
+    "params": {
+      "stratum_width": 2,
+      "sw_half": 10,
+      "gc_half": 20
+    },
+    "learned_sets": [],
+    "exclusions": {}
+  },
   "specs": {
     "2e20f54240d5": {
       "hypotheses": [
@@ -189,14 +202,21 @@
             -0.14569430909211453
           ]
         }
-      }
+      },
+      "evidence": "REPLICATES",
+      "null": "POSITIONS",
+      "multiplicity": "NONE"
     }
   },
   "results": {
     "2e20f54240d5": {
-      "dataset": "c988fe40a00c34a723326014414652b6",
+      "dataset": "b3ecf7df210228de6418194773eea6e0",
       "spec": "2e20f54240d5f96be6fb936b86ba2d29",
       "core_version": "0.1.0"
     }
+  },
+  "snapshot": {
+    "id": "snap_000000000001",
+    "origin": "UPLOAD"
   }
 }

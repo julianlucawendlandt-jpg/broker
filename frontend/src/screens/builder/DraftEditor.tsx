@@ -34,31 +34,26 @@ import { ProblemPanel } from '../../ui/ProblemPanel';
 import { Tabs } from '../../ui/Tabs';
 import { draftPath, LoadFailure } from '../common';
 import { ChecksPanel } from './ChecksPanel';
-import { DiscoveryPanel, StaleBanner } from './DiscoveryPanel';
 import { FilePanel } from './FilePanel';
 import { Outline } from './Outline';
 import { PreviewPanel } from './PreviewPanel';
 import { PublishBar } from './PublishBar';
 import { ValidationPanel } from './ValidationPanel';
 
-type Panel = 'checks' | 'validation' | 'preview' | 'discovery';
+type Panel = 'checks' | 'validation' | 'preview';
 
+// Discovery runs on registered datasets (DS-24): the dataset page has its panel.
 const PANELS: readonly { id: Panel; title: string }[] = [
   { id: 'checks', title: 'Checks' },
   { id: 'validation', title: 'Validation' },
   { id: 'preview', title: 'Preview' },
-  { id: 'discovery', title: 'Discovery' },
 ];
-
-/** The panels of a hypotheses mode: Manual hides the Discovery panel. */
-const panelsOf = (mode: HypothesesMode) =>
-  mode === 'manual' ? PANELS.filter((p) => p.id !== 'discovery') : PANELS;
 
 /** Statuses whose text the server may not have. */
 const UNSAVED: ReadonlySet<BufferStatus> = new Set(['UNSAVED', 'SAVING', 'ERROR']);
 
 export const LEAVE_TITLE = 'Leave with unsaved changes?';
-export const ALREADY_RUNNING = 'A validation or discovery job is already running.';
+export const ALREADY_RUNNING = 'A validation job is already running.';
 
 /** The lines of the open file that problems point at. */
 function markersOf(path: string, problems: readonly Problem[]): Marker[] {
@@ -84,12 +79,12 @@ function Editor({ draft, path }: { draft: DraftInfo; path: string }) {
   const [params, setParams] = useSearchParams();
   const requestedMode = params.get('hypotheses');
   const mode: HypothesesMode = isHypothesesMode(requestedMode) ? requestedMode : 'both';
-  const panels = panelsOf(mode);
+  const panels = PANELS;
   const panel = panels.find((p) => p.id === params.get('panel'))?.id ?? 'checks';
   const buffer = useEditorBuffer(draft.id, path);
   const validation = useValidation(draft.id);
   const validate = useValidateDraft(draft.id);
-  // The validation followed here; a discovery job's progress shows in its panel.
+  // The validation followed here.
   const active = draft.active_job;
   const jobId = active?.kind === 'validate' ? active.job_id : (validate.data?.job_id ?? null);
   const progress = useJobProgress(draft.id, jobId);
@@ -221,9 +216,6 @@ function Editor({ draft, path }: { draft: DraftInfo; path: string }) {
           <ProblemPanel error={validate.error} />
         )
       ) : null}
-      {draft.discovery?.stale === true ? (
-        <StaleBanner draft={draft} onRerun={() => setParam('panel', 'discovery')} />
-      ) : null}
       <div className="builder">
         <div className="builder-files">
           <FilePanel
@@ -283,7 +275,6 @@ function Editor({ draft, path }: { draft: DraftInfo; path: string }) {
             {panel === 'preview' ? (
               <PreviewPanel draft={draft} features={features} flush={flush} onLocation={goTo} />
             ) : null}
-            {panel === 'discovery' ? <DiscoveryPanel draft={draft} onLocation={goTo} /> : null}
           </div>
         </section>
       </div>

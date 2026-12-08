@@ -265,10 +265,10 @@ def test_d5_concurrent_registrations_build_once(api, tiny, monkeypatch):
     snap = snapshot(api, os.path.dirname(tiny))
     real, calls = assemble.build, []
 
-    def slow_build(loaded):
+    def slow_build(loaded, selection=None):
         calls.append(1)
         time.sleep(0.5)
-        return real(loaded)
+        return real(loaded, selection)
 
     monkeypatch.setattr(assemble, "build", slow_build)
     results = []

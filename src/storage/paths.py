@@ -8,6 +8,9 @@
       work/<work_id>/<relpath>                   a snapshot copied for one build
       builds/<snapshot_id>/<key>/                data.store cache of that snapshot's builds
       adapters/                                  adapter home: published adapters and .drafts/
+      learned/                                   learned sets (data.learned)
+      discovery/                                 discovery runs (data.discovery_runs)
+      featurespecs/                              stored feature specs and their .drafts/
       tmp/                                       temporary files for atomic writes
 
 Everything lies on one filesystem, so every move is an atomic `os.replace`. This module is the
@@ -28,7 +31,8 @@ from .errors import LayoutError, RelpathError
 LAYOUT = 1
 LAYOUT_FILE = ".layout"
 LOCK_FILE = ".lock"
-DIRECTORIES = ("blobs", "staging", "work", "builds", "adapters", "tmp")
+DIRECTORIES = ("blobs", "staging", "work", "builds", "adapters", "learned", "discovery",
+               "featurespecs", "tmp")
 SAME_DEVICE = ("tmp", "staging", "blobs", "work", "builds")
 MANIFEST = "manifest.toml"
 

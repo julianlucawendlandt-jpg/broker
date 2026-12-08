@@ -1,58 +1,81 @@
-// Feature discovery's responses captured by `npm run fixtures` on the demo draft of
-// test/data/tiny_discovery (docs/DISCOVERY_SPEC_CHANGES.md), typed by the contract. Treat them
-// as read-only; `copy` before changing.
+// Feature discovery's responses captured by `npm run fixtures` on a dataset of the demo adapter
+// of test/data/tiny_discovery (docs/DISCOVERY_SPEC_CHANGES.md; DS-24 in
+// docs/DATA_SPEC_CHANGES.md: discovery runs on datasets), typed by the contract. Treat them as
+// read-only; `copy` before changing.
 import type {
+  Dataset,
   DiscoveryModuleInfo,
-  DiscoveryState,
-  DraftInfo,
+  Job,
   JobEvent,
   JobRef,
+  LearnedSetInfo,
   Problem,
   RunDetail,
-  ValidationReport,
+  RunSummary,
 } from '../src/api/service';
-import draftApplied from './fixtures/tiny_discovery/draft_applied.json';
-import draftCleared from './fixtures/tiny_discovery/draft_cleared.json';
-import draftData from './fixtures/tiny_discovery/draft_data.json';
-import draftStale from './fixtures/tiny_discovery/draft_stale.json';
-import filesApplied from './fixtures/tiny_discovery/files_applied.json';
+import dataset from './fixtures/tiny_discovery/dataset.json';
+import jobDone from './fixtures/tiny_discovery/job_done.json';
 import jobRef from './fixtures/tiny_discovery/job_ref.json';
 import jobReview from './fixtures/tiny_discovery/job_review.json';
+import learnedSet from './fixtures/tiny_discovery/learned_set.json';
 import modules from './fixtures/tiny_discovery/modules.json';
 import runNotFound from './fixtures/tiny_discovery/problem_run_not_found.json';
-import reportApplied from './fixtures/tiny_discovery/report_applied.json';
 import runDetail from './fixtures/tiny_discovery/run_detail.json';
-import stateApplied from './fixtures/tiny_discovery/state_applied.json';
-import stateProposed from './fixtures/tiny_discovery/state_proposed.json';
-import stateStale from './fixtures/tiny_discovery/state_stale.json';
-import spec from './data/tiny_discovery/adapter.yaml?raw';
-import type { DraftTexts } from './tiny-builder';
+import runs from './fixtures/tiny_discovery/runs.json';
+
+/** A v1 adapter.yaml as discovery on drafts wrote it: one discovered feature and its entry. */
+const legacyApplied = `spec_version: 1
+name: disc_demo
+version: 1.0.0
+
+features:
+  - name: fraction
+    role: covariate
+    source: {position_index: {}}
+    encode: {categorical: {}}
+    doc: The fraction.
+  - name: disc_kmer_atgat
+    role: hypothesis
+    source:
+      learned: {file: learned/disc_kmer_atgat.json}
+    encode: {binary: {}}
+    doc: k-mer ATGAT
+    origin:
+      run: r_1
+      key: kmer:ATGAT
+      status: STRONG
+
+catalog:
+  - name: KOZAK
+    components: [fraction]
+    description: hand-written
+  - name: DISC_KMER_ATGAT
+    components: [disc_kmer_atgat]
+    description: k-mer ATGAT
+    origin: {run: r_1, key: kmer:ATGAT}
+`;
 
 function as<T>(json: unknown): T {
   return json as T;
 }
 
 export const discovery = {
-  /** The demo draft's adapter.yaml as written, before discovery. */
-  spec,
   /** GET /discovery/modules with the test doubles (test_fixed, test_random_kmer, ...). */
   modules: as<DiscoveryModuleInfo[]>(modules),
-  /** The demo draft (disc_demo 1.0.0) with its fixture and discovery data, no run. */
-  draftData: as<DraftInfo>(draftData),
+  /** The demo dataset (1700 leaders of disc_demo 1.0.0), registered. */
+  dataset: as<Dataset>(dataset),
   jobRef: as<JobRef>(jobRef),
   /** A review run of test_fixed: check, build_data, run_id, step_0, write. */
   jobReview: as<JobEvent[]>(jobReview),
-  stateProposed: as<DiscoveryState>(stateProposed),
+  /** GET /jobs/{id} once it ended: its result names the run. */
+  jobDone: as<Job>(jobDone),
+  /** GET /discovery/runs?dataset=: the one run. */
+  runs: as<RunSummary[]>(runs),
   /** Its review: three STRONG candidates, 80% of the units in one step (CAP). */
   runDetail: as<RunDetail>(runDetail),
   problemRunNotFound: as<Problem>(runNotFound),
-  /** All STRONG applied: adapter.yaml with three discovered features and catalog entries. */
-  draftApplied: as<DraftInfo>(draftApplied),
-  filesApplied: as<DraftTexts>(filesApplied),
-  stateApplied: as<DiscoveryState>(stateApplied),
-  reportApplied: as<ValidationReport>(reportApplied),
-  /** min_reads' default changed after applying: the applied run is stale. */
-  draftStale: as<DraftInfo>(draftStale),
-  stateStale: as<DiscoveryState>(stateStale),
-  draftCleared: as<DraftInfo>(draftCleared),
+  /** All STRONG made into a learned set (prefix disc_). */
+  learnedSet: as<LearnedSetInfo>(learnedSet),
+  /** A v1 adapter.yaml with one discovered feature and catalog entry (before DS-24). */
+  legacyApplied,
 } as const;

@@ -60,7 +60,7 @@ export const GLOSSARY: Record<string, Term> = {
     plain:
       'Step patterns are found automatically on a share of the cases. Those runs are then left out of the analysis, so a pattern is never tested on the runs it was found on.',
     exact:
-      'The split is by case, seeded: sha256("<seed>|discovery-split|<case>") read as a number in [0, 1) is compared with the share. Dropped runs show up as USED_FOR_DISCOVERY.',
+      'The split is by case, seeded: sha256("<seed>|discovery-split|<case>") read as a number in [0, 1) is compared with the share. The search writes a learned set (scorer workflow_strand, exclusion DROP by case); an analysis naming it drops the runs of those cases, counted in the run record under features.exclusions.',
   },
   resolution: {
     term: 'Resolution of the shuffle test',

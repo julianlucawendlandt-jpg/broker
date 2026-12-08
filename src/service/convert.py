@@ -11,31 +11,72 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
+import numpy as np
 from pydantic import BaseModel
 
 from core import planner
-from core.types import (AnalysisSpec, InvalidDataset, InvalidPlan, InvalidSpec, ResultSet,
-                        TaskOutcome)
-from data import export, plans, qc, specs
+from core.types import (
+    AnalysisSpec,
+    InvalidDataset,
+    InvalidPlan,
+    InvalidSpec,
+    ResultSet,
+    TaskOutcome,
+)
+from data import discovery_runs, export, learned, materialize, plans, qc, specs
 from data.adapters.base import Adapter
-from data.adapters.build import discover
 from data.adapters.build.drafts import Draft
 from data.adapters.build.preview import FeaturePreviewResult
 from data.adapters.build.validate import AdapterWarning, ValidationResult
 from data.adapters.utils.definition import LOGIC_DIR
-from data.adapters.utils.discovery import (DISCOVERY_CODES, BudgetExceeded, DiscoveryError,
-                                           DiscoveryModule)
-from data.adapters.utils.errors import (AdapterExists, DefinitionModified, DraftNotFound,
-                                        DraftNotValidated, SpecError, StarlarkError)
-from data.contracts import (BuildResult, ContractViolation, HypothesisDef, Manifest,
-                            ManifestError, QCReport, ReaderError, UnknownAdapter)
+from data.adapters.utils.discovery import (
+    DISCOVERY_CODES,
+    BudgetExceeded,
+    DiscoveryError,
+    DiscoveryModule,
+)
+from data.adapters.utils.errors import (
+    AdapterExists,
+    DefinitionModified,
+    DraftNotFound,
+    DraftNotValidated,
+    FeatureSpecExists,
+    SpecError,
+    StarlarkError,
+)
+from data.contracts import (
+    BuildResult,
+    ContractViolation,
+    DataError,
+    FeatureSelection,
+    HypothesisDef,
+    IncompatibleFeatures,
+    Manifest,
+    ManifestError,
+    QCReport,
+    ReaderError,
+    UnknownAdapter,
+    UnknownFeatureSpec,
+)
 from data.discovery.registry import DiscoveryModuleUnknown
+from data.features import base as feature_specs
 from sources.errors import SourceError
 from storage import pulls as stored_pulls
 from storage import snapshots as stored_snapshots
-from storage.errors import (BlobCorrupted, BlobMissing, LineageChanged, NameTaken, NotFound,
-                            PullActive, RelpathError, SnapshotInUse, SnapshotInvalid,
-                            SnapshotNotCommitted, StatusConflict, TooLarge)
+from storage.errors import (
+    BlobCorrupted,
+    BlobMissing,
+    LineageChanged,
+    NameTaken,
+    NotFound,
+    PullActive,
+    RelpathError,
+    SnapshotInUse,
+    SnapshotInvalid,
+    SnapshotNotCommitted,
+    StatusConflict,
+    TooLarge,
+)
 
 from . import models as m
 from .errors import ApiError, ProblemError
@@ -47,12 +88,17 @@ DOMAIN_ERRORS: tuple[tuple[type[Exception], int, str, str], ...] = (
     (SpecError, 422, "SPEC_INVALID", "Invalid adapter definition"),
     (StarlarkError, 422, "STARLARK_", "Starlark logic failed"),
     (AdapterExists, 409, "ADAPTER_EXISTS", "Adapter exists"),
+    (FeatureSpecExists, 409, "FEATURE_SPEC_EXISTS", "Feature spec exists"),
     (DraftNotValidated, 409, "DRAFT_NOT_VALIDATED", "Draft not validated"),
     (DraftNotFound, 404, "NOT_FOUND", "Not found"),
     (ManifestError, 422, "MANIFEST_INVALID", "Invalid manifest"),
     (ReaderError, 422, "READER_ERROR", "Unreadable input file"),
     (ContractViolation, 422, "CONTRACT_VIOLATION", "Input contract violated"),
     (UnknownAdapter, 422, "UNKNOWN_ADAPTER", "Unknown adapter"),
+    (UnknownFeatureSpec, 404, "UNKNOWN_FEATURE_SPEC", "Unknown feature spec"),
+    (IncompatibleFeatures, 422, "INCOMPATIBLE_FEATURES", "Features do not fit the dataset"),
+    (learned.LearnedSetNotFound, 422, "LEARNED_SET_NOT_FOUND", "Unknown learned set"),
+    (learned.LearnedSetInvalid, 422, "LEARNED_SET_INVALID", "Invalid learned set"),
     (InvalidDataset, 422, "INVALID_DATASET", "Invalid dataset"),
     (InvalidSpec, 422, "INVALID_SPEC", "Invalid analysis spec"),
     (InvalidPlan, 422, "PLAN_INVALID", "Invalid plan"),
@@ -78,11 +124,11 @@ SOURCE_ERRORS: dict[str, tuple[int, str]] = {
     "PULL_TIMEOUT": (504, "Pull timed out"), "PULL_LIMIT": (422, "Pull limit reached"),
     "PULL_TOO_LARGE": (413, "Pull too large"), "PULL_FORMAT": (422, "Unexpected response")}
 # The domain errors whose `problems` are their `.problems`.
-_LISTED = (ManifestError, ContractViolation, SpecError, RelpathError, SnapshotInvalid)
+_LISTED = (ManifestError, ContractViolation, SpecError, RelpathError, SnapshotInvalid,
+           IncompatibleFeatures, learned.LearnedSetInvalid)
 # A DiscoveryError's HTTP status by its code (discovery spec 9.3); 422 for the others.
 DISCOVERY_STATUS: dict[str, int] = {
-    "DISCOVERY_DATA_MISSING": 409, "DATA_STAGES_INVALID": 409, "RUN_STALE": 409,
-    "FILE_OWNED_BY_DISCOVERY": 409, "RUN_NOT_FOUND": 404, "PAYLOAD_TOO_LARGE": 413,
+    "DATA_STAGES_INVALID": 409, "FILE_OWNED_BY_DISCOVERY": 409, "RUN_NOT_FOUND": 404,
     "DISCOVERY_MODULE_FAILED": 500}
 PARAM_TYPES: tuple[tuple[type, str], ...] = (   # bool before int: a bool is an int
     (bool, "bool"), (int, "int"), (float, "float"), (str, "str"), (list, "list"), (tuple, "list"))
@@ -175,15 +221,89 @@ def hypothesis_info(h: HypothesisDef) -> m.HypothesisInfo:
                             extra_baseline=list(h.extra_baseline), description=h.description)
 
 
+def default_catalog(adapter: Adapter) -> tuple[list[HypothesisDef], dict[str, Any]]:
+    """(everything the adapter's default feature spec can offer, the merged settings defaults);
+    an adapter without a default feature spec offers no catalog and its own defaults."""
+    try:
+        spec = feature_specs.default_for(adapter)
+    except DataError:
+        return [], specs.merge_settings(adapter.analysis_defaults, {})
+    catalog = spec.catalog(dict(adapter.param_defaults), dict(spec.param_defaults),
+                           _Everything())
+    return catalog, specs.merge_settings(materialize.defaults(adapter, spec), {})
+
+
+def feature_spec_info(spec: Any, default: bool,
+                      published_at: str | None = None) -> m.FeatureSpecInfo:
+    """A feature spec: identity, params, its own analysis defaults and every catalog entry it
+    can offer (with the adapter's loader params at their defaults)."""
+    from data.adapters import base as adapters
+    try:
+        loader = dict(adapters.get(spec.adapter).param_defaults)
+    except DataError:
+        loader = {}
+    catalog = spec.catalog(loader, dict(spec.param_defaults), _Everything())
+    return m.FeatureSpecInfo(
+        name=spec.name, version=str(spec.version), kind=feature_specs.kind(spec),
+        description=getattr(spec, "description", None) or None, published_at=published_at,
+        adapter=spec.adapter, unit_contract=getattr(spec, "unit_contract", None),
+        definition_hash=feature_specs.definition_hash(spec), default=default,
+        param_defaults=export.jsonable(dict(spec.param_defaults)),
+        analysis_defaults=export.jsonable(dict(spec.analysis_defaults)),
+        catalog=[hypothesis_info(h) for h in catalog])
+
+
+def learned_set_info(ls: learned.LearnedSet) -> m.LearnedSetInfo:
+    keys = m.LearnedFeatureInfo.model_fields
+    return m.LearnedSetInfo(
+        id=ls.id, adapter=ls.adapter["name"], unit_contract=ls.adapter["unit_contract"],
+        scorer=ls.scorer["kind"], exclusion=ls.exclusion, consumption_key=ls.key,
+        n_consumed=int(ls.data["consumption"]["n"]), outcome_blind=ls.outcome_blind,
+        source=export.jsonable(dict(ls.data["source"])),
+        discovery=export.jsonable(dict(ls.data["discovery"])),
+        features=[m.LearnedFeatureInfo(**{k: f[k] for k in keys if k in f})
+                  for f in ls.features])
+
+
+def features_used(build: BuildResult) -> m.FeaturesUsed | None:
+    """The features of a build (from its provenance), with the learned sets' exclusions."""
+    rec = build.dataset.provenance.get("features")
+    if rec is None:
+        return None
+    return m.FeaturesUsed(
+        name=rec["name"], version=str(rec["version"]), kind=rec["kind"],
+        definition_hash=rec.get("definition_hash"), params=export.jsonable(dict(rec["params"])),
+        learned_sets=list(rec["learned_sets"]),
+        exclusions={k: {kk: int(vv) for kk, vv in v.items()}
+                    for k, v in build.exclusions.items()})
+
+
+def feature_selection(body: m.FeatureSelection | None) -> FeatureSelection | None:
+    """The data FeatureSelection of a request's `features` (None when omitted)."""
+    if body is None:
+        return None
+    return FeatureSelection(spec=body.spec, version=body.version, params=dict(body.params),
+                            learned_sets=tuple(body.learned_sets))
+
+
+def default_features(adapter: Adapter) -> m.FeatureSpecRef | None:
+    """The adapter's default feature spec (None if it has none)."""
+    try:
+        spec = feature_specs.default_for(adapter)
+    except DataError:
+        return None
+    return m.FeatureSpecRef(name=spec.name, version=str(spec.version))
+
+
 def stored_adapter_info(adapter: Adapter, published_at: str | None = None) -> m.StoredAdapterInfo:
-    """Params in definition order; the whole catalog; every settable AnalysisSpec field with
-    its default after merging the core's and the adapter's defaults; kind, and for a stored
-    adapter its definition_hash, description, unit, positions and published_at."""
+    """Params in definition order; every settable AnalysisSpec field with its default after
+    merging the core's, the adapter's and its default feature spec's defaults; the default
+    feature spec; kind, and for a stored adapter its definition_hash, description, unit,
+    positions, published_at and spec_version. The catalog is the feature specs' (9.2)."""
     params = [m.ParamInfo(name=k, type=_param_type(k, v),
                           default=export.jsonable(v))
               for k, v in adapter.param_defaults.items()]
-    catalog = adapter.catalog(dict(adapter.param_defaults), _Everything())
-    defaults = specs.merge_settings(adapter.analysis_defaults, {})
+    _, defaults = default_catalog(adapter)
     fields = m.AnalysisSettings.model_fields
     settings = [m.SettingInfo(name=k,
                               type=_setting_type(fields[k].annotation),
@@ -192,9 +312,9 @@ def stored_adapter_info(adapter: Adapter, published_at: str | None = None) -> m.
     stored = getattr(adapter, "kind", None) == "stored"
     spec = adapter.spec if stored else None
     return m.StoredAdapterInfo(
-        name=adapter.name, version=adapter.version, params=params,
-        catalog=[hypothesis_info(h) for h in catalog], settings=settings,
-        kind="stored" if stored else "builtin",
+        name=adapter.name, version=adapter.version, params=params, settings=settings,
+        default_features=default_features(adapter), kind="stored" if stored else "builtin",
+        spec_version=spec.spec_version if stored else None,
         definition_hash=adapter.definition_hash if stored else None,
         description=spec.description if stored else None, unit=spec.unit if stored else None,
         positions=spec.positions if stored else None, published_at=published_at)
@@ -220,7 +340,7 @@ def qc_info(report: QCReport, dataset_id: str) -> m.QCInfo:
 
 
 def dataset(id: str, snapshot: m.SnapshotRef, label: str | None, manifest: Manifest,
-            build: BuildResult, created_at: str) -> m.Dataset:
+            build: BuildResult, created_at: str, table: Any = None) -> m.Dataset:
     ds = build.dataset
     return m.Dataset(
         id=id, dataset_id=manifest.dataset_id,
@@ -233,18 +353,31 @@ def dataset(id: str, snapshot: m.SnapshotRef, label: str | None, manifest: Manif
         channels=list(ds.channels),
         hypotheses=[hypothesis_info(h) for h in build.catalog],
         manifest_analysis=export.jsonable(manifest.analysis),
+        unit_fields=([] if table is None
+                     else [m.UnitField(name=c.name, type=c.type) for c in table.columns]),
         qc=qc_info(build.qc, manifest.dataset_id), warnings=dataset_warnings(manifest, build),
         created_at=created_at, n_runs=0, latest_run=None)   # the registry fills in the runs
 
 
 def dataset_warnings(manifest: Manifest, build: BuildResult) -> list[m.Warning]:
-    """ADAPTER_VERSION_NOT_PINNED for a stored adapter the manifest does not pin."""
-    if build.dataset.provenance.get("adapter_kind") != "stored" or manifest.adapter_pinned:
-        return []
-    name, version = build.adapter
-    return [m.Warning(code="ADAPTER_VERSION_NOT_PINNED", feature=None,
-                      message=f"[dataset] sets no adapter_version; built with the latest "
-                              f"version of {name}, {version}")]
+    """ADAPTER_VERSION_NOT_PINNED for a stored adapter the manifest does not pin;
+    FEATURE_PARAM_IN_PARAMS for each feature param written in [params] (separation spec
+    5.2)."""
+    out = []
+    if build.dataset.provenance.get("adapter_kind") == "stored" and not manifest.adapter_pinned:
+        name, version = build.adapter
+        out.append(m.Warning(code="ADAPTER_VERSION_NOT_PINNED", feature=None,
+                             message=f"[dataset] sets no adapter_version; built with the "
+                                     f"latest version of {name}, {version}"))
+    from data.adapters import base as adapters
+    try:
+        legacy = materialize.legacy_params(manifest, adapters.get(*build.adapter))
+    except DataError:
+        legacy = []
+    out += [m.Warning(code="FEATURE_PARAM_IN_PARAMS", feature=None,
+                      message=f"[params] {k} is a feature param; move it to [features.params]")
+            for k in legacy]
+    return out
 
 
 def effective_settings(manifest: Manifest, settings: m.AnalysisSettings) -> dict[str, Any]:
@@ -358,9 +491,21 @@ def draft_info(d: Draft, active_job: m.JobRef | None) -> m.DraftInfo:
         last_validation=None if last is None else m.ValidationSummary(**last),
         problems=spec_problems(d.problems),
         active_job=active_job,
-        discovery_data=None if d.discovery_data is None else m.DiscoveryDataInfo(
-            **d.discovery_data),
         discovery=None if d.discovery is None else m.AppliedDiscovery(**d.discovery))
+
+
+def featurespec_draft_info(d: Draft, active_job: m.JobRef | None) -> m.FeatureSpecDraftInfo:
+    """The FeatureSpecDraftInfo of a feature spec draft."""
+    last = d.last_validation
+    return m.FeatureSpecDraftInfo(
+        id=d.id, name=d.name, version=d.version,
+        base=None if d.base is None else m.AdapterRef(name=d.base[0], version=d.base[1]),
+        adapter=None if d.adapter is None else m.AdapterRef(name=d.adapter[0],
+                                                            version=d.adapter[1]),
+        created_at=d.created_at, updated_at=d.updated_at,
+        files=[m.FileInfo(path=p, size=n) for p, n in d.files], content_hash=d.content_hash,
+        last_validation=None if last is None else m.ValidationSummary(**last),
+        problems=spec_problems(d.problems), active_job=active_job)
 
 
 def validation_report(r: ValidationResult) -> m.ValidationReport:
@@ -415,25 +560,24 @@ def discovery_module_info(module: DiscoveryModule) -> m.DiscoveryModuleInfo:
         certified_schemes=sorted(info.certified_schemes), allowed_schemes=sorted(allowed))
 
 
-def selection(body: m.SelectKeys | m.SelectTopN | m.SelectAllStrong) -> discover.Selection:
+def selection(body: m.SelectKeys | m.SelectTopN | m.SelectAllStrong
+              ) -> discovery_runs.Selection:
     if isinstance(body, m.SelectKeys):
-        return discover.Keys(keys=tuple(body.keys))
+        return discovery_runs.Keys(keys=tuple(body.keys))
     if isinstance(body, m.SelectTopN):
-        return discover.TopN(n=body.n, include_weak=body.include_weak)
-    return discover.AllStrong(include_weak=body.include_weak)
+        return discovery_runs.TopN(n=body.n, include_weak=body.include_weak)
+    return discovery_runs.AllStrong(include_weak=body.include_weak)
 
 
-def discovery_request(body: m.DiscoveryRequest) -> discover.DiscoveryRequest:
+def discovery_request(body: m.DiscoveryRequest) -> discovery_runs.DiscoveryRequest:
     sc = body.scheme
-    return discover.DiscoveryRequest(
+    return discovery_runs.DiscoveryRequest(
         module=body.module, params=dict(body.params),
-        scheme=discover.SchemeRequest(
+        scheme=discovery_runs.SchemeRequest(
             type=sc.type, seed=sc.seed, cap=sc.cap, schedule=tuple(sc.schedule),
-            strength=discover.StrengthSpec(**sc.strength.model_dump()),
+            strength=discovery_runs.StrengthSpec(**sc.strength.model_dump()),
             saturation_tol=sc.saturation_tol, redundancy_rho=sc.redundancy_rho),
         max_candidates=body.max_candidates, max_seconds_per_call=body.max_seconds_per_call,
-        apply=body.apply,
-        auto_selection=None if body.auto_selection is None else selection(body.auto_selection),
         name_prefix=body.name_prefix, sequence_field=body.sequence_field)
 
 
@@ -442,26 +586,25 @@ def _consumption(c: Mapping[str, Any]) -> m.Consumption:
                          stop=c["stop"])
 
 
-def discovery_state(state: Mapping[str, Any]) -> m.DiscoveryState:
-    """The DiscoveryState of `discover.discovery_state`."""
-    return m.DiscoveryState(
-        data=None if state["data"] is None else m.DiscoveryDataInfo(**state["data"]),
-        applied=None if state["applied"] is None else m.AppliedDiscovery(**state["applied"]),
-        runs=[m.RunSummary(run_id=r["run_id"], module=m.ModuleRef(**r["module"]),
-                           stop=r["stop"], consumption=_consumption(r["consumption"]),
-                           n_candidates=r["n_candidates"], n_strong=r["n_strong"],
-                           applied=r["applied"], stale=r["stale"]) for r in state["runs"]])
+def run_summary(r: Mapping[str, Any]) -> m.RunSummary:
+    """A row of `discovery_runs.list_runs`."""
+    return m.RunSummary(run_id=r["run_id"], dataset_id=r["dataset_id"], adapter=r["adapter"],
+                        module=m.ModuleRef(**r["module"]), stop=r["stop"],
+                        consumption=_consumption(r["consumption"]),
+                        n_candidates=r["n_candidates"], n_strong=r["n_strong"],
+                        created_at=r["created_at"])
 
 
 def run_detail(d: Mapping[str, Any]) -> m.RunDetail:
-    """The RunDetail of `discover.run_detail`: exactly its fields (I-7)."""
+    """The RunDetail of `discovery_runs.run_detail`: exactly its fields (I-7)."""
     rows = [m.CandidateRow(
         key=c["key"], label=c["label"], status=c["status"], drop_reason=c["drop_reason"],
         strength=real(c["strength"]), strength_by_step=[real(x) for x in c["strength_by_step"]],
         first_step=c["first_step"], score=real(c["score"]), support=c["support"],
         feature_name_preview=c["feature_name_preview"]) for c in d["candidates"]]
     return m.RunDetail(
-        run_id=d["run_id"], module=m.ModuleRef(**d["module"]),
+        run_id=d["run_id"], dataset_id=d["dataset_id"], adapter=d["adapter"],
+        module=m.ModuleRef(**d["module"]),
         params=export.jsonable(d["params"]), scheme=export.jsonable(d["scheme"]),
         sequence_field=d["sequence_field"], data=export.jsonable(d["data"]),
         consumption=_consumption(d["consumption"]),
@@ -469,7 +612,7 @@ def run_detail(d: Mapping[str, Any]) -> m.RunDetail:
                          n_units=st["n_units"], n_candidates=st["n_candidates"],
                          n_strong=st["n_strong"]) for st in d["steps"]],
         candidates=rows, diagnostics=export.jsonable(d["diagnostics"]),
-        outcome_blind=d["outcome_blind"], applied=d["applied"], stale=d["stale"])
+        outcome_blind=d["outcome_blind"])
 
 
 # --- Results -----------------------------------------------------------------------------------
@@ -545,3 +688,75 @@ def plan_response(plan_id: str, tables: Mapping[str, Sequence[Sequence[str]]]) -
                           designs=[m.PlanDesign(**r) for r in rows("plan_designs")],
                           assumptions=[m.PlanAssumption(**r)
                                        for r in rows("plan_assumptions", parse=False)])
+
+
+# --- Exploration and feature preview (separation spec 7.1, 7.5) ----------------------------------
+
+def unit_page(table: Any, offset: int, limit: int,
+              columns: Sequence[str] | None) -> m.UnitPage:
+    page = table.page(offset, limit, columns)
+    return m.UnitPage(columns=[m.UnitField(name=c.name, type=c.type) for c in page.columns],
+                      rows=[[_json_value(v) for v in r] for r in page.rows], offset=offset,
+                      limit=limit, total=len(table.rows))
+
+
+def _json_value(v: Any) -> Any:
+    return real(v) if isinstance(v, float) else export.jsonable(v)
+
+
+def dataset_profile(p: Any, dataset_id: str) -> m.DatasetProfile:
+    return m.DatasetProfile(
+        n_units=p.n_units, n_groups=p.n_groups,
+        units_per_group={k: real(v) for k, v in p.units_per_group.items()},
+        replicates=[m.ReplicateInfo(id=i, kind=k, parent=par) for i, k, par in p.replicates],
+        channels=list(p.channels), qc=qc_info(p.qc, dataset_id),
+        columns=[m.ColumnProfile(
+            name=c.name, type=c.type, n_missing=c.n_missing, n_distinct=c.n_distinct,
+            numeric=None if c.numeric is None else {k: real(v) for k, v in c.numeric.items()},
+            text_length=(None if c.text_length is None
+                         else {k: real(v) for k, v in c.text_length.items()}),
+            values=(None if c.values is None
+                    else [m.ValueCount(value=_json_value(v), count=n) for v, n in c.values]))
+            for c in p.columns])
+
+
+def _missing(feature: Any) -> int:
+    """Units whose values are all missing (NaN for CONTINUOUS, -1 for categorical)."""
+    out = 0
+    for v in feature.values:
+        a = np.asarray(v)
+        if a.size and (np.all(np.isnan(a)) if a.dtype.kind == "f" else
+                       feature.kind != "BINARY" and np.all(a < 0)):
+            out += 1
+    return out
+
+
+def _constant(feature: Any) -> bool:
+    first = None
+    for v in feature.values:
+        a = np.asarray(v)
+        if first is None:
+            first = a
+        elif a.shape != first.shape or not np.array_equal(a, first, equal_nan=True):
+            return False
+    return True
+
+
+def features_preview(manifest: Manifest, build: BuildResult) -> m.FeaturesPreview:
+    ds = build.dataset
+    rec = ds.provenance.get("features") or {}
+    learned_of: dict[str, str] = {}
+    for id in rec.get("learned_sets", ()):
+        for f in learned.load(id).features:
+            learned_of[f["name"]] = id
+    spec = f"{rec.get('name')} {rec.get('version')}" if rec else build.adapter[0]
+    roles = dict(build.roles) or specs.default_roles(ds)
+    features = [m.FeatureInfo(name=n, source=learned_of.get(n, spec), kind=f.kind,
+                              n_columns=f.n_columns,
+                              allowed_roles=sorted(roles.get(n, ())),
+                              n_missing=_missing(f), constant=_constant(f))
+                for n, f in [*sorted(ds.covariates.items()), *sorted(ds.hypotheses.items())]]
+    return m.FeaturesPreview(features_used=features_used(build), features=features,
+                             strata=sorted(ds.strata),
+                             catalog=[hypothesis_info(h) for h in build.catalog],
+                             warnings=dataset_warnings(manifest, build))

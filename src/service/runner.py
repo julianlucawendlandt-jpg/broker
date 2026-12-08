@@ -66,14 +66,35 @@ def child(target: Target, ds: ReplicatedCounts, specs: Sequence[AnalysisSpec],
 
 # --- Isolated tasks (stored adapters) ----------------------------------------------------------
 
-def build_task(payload: Mapping[str, Any], emit: Emit) -> tuple:
-    """(dataset, QC report) of `assemble.build` on payload["manifest"] (a loaded Manifest),
-    with the stored adapters of payload["home"]."""
-    from data import assemble
+def use_stores(payload: Mapping[str, Any]) -> None:
+    """The stores of the service in a worker: adapters (payload["home"]), learned sets,
+    feature specs and discovery runs (each None: its default)."""
+    from data import discovery_runs, learned
     from data.adapters import base
+    from data.features import load as features
     base.use_store(payload["home"])
-    result = assemble.build(payload["manifest"])
-    return result.dataset, result.qc
+    learned.use_home(payload.get("learned_home"))
+    features.use_store(payload.get("featurespec_home"))
+    discovery_runs.use_home(payload.get("discovery_home"))
+
+
+def build_task(payload: Mapping[str, Any], emit: Emit) -> tuple:
+    """(dataset, QC report, exclusions) of `assemble.build` on payload["manifest"] (a loaded
+    Manifest) with the feature selection payload["features"] (None: the manifest's), with the
+    stores of `use_stores`."""
+    from data import assemble
+    use_stores(payload)
+    result = assemble.build(payload["manifest"], payload.get("features"))
+    return result.dataset, result.qc, {k: dict(v) for k, v in result.exclusions.items()}
+
+
+def explore_task(payload: Mapping[str, Any], emit: Emit) -> tuple:
+    """(unit table, profile) of `data.explore` on payload["manifest"], with the stored adapters
+    of payload["home"] (separation spec 7.1)."""
+    from data import assemble, explore
+    use_stores(payload)
+    loaded = assemble.load(payload["manifest"])
+    return explore.unit_table(loaded), explore.profile(loaded)
 
 
 def validate_task(payload: Mapping[str, Any], emit: Emit) -> Any:
@@ -95,16 +116,41 @@ def preview_task(payload: Mapping[str, Any], emit: Emit) -> Any:
                                    payload["n_units"], reserved=base.builtins())
 
 
+def validate_features_task(payload: Mapping[str, Any], emit: Emit) -> Any:
+    """`features.build.validate` of the feature spec draft payload["draft_dir"] as (name,
+    version), events to emit; its adapter from the stores of `use_stores`."""
+    from data.features import build
+    use_stores(payload)
+    return build.validate(payload["draft_dir"], name=payload["name"],
+                          version=payload["version"], on_event=emit)
+
+
+def preview_features_task(payload: Mapping[str, Any], emit: Emit) -> Any:
+    """`features.build.preview_feature` of payload["feature"] on a feature spec draft's
+    adapter fixture."""
+    from data.features import build
+    use_stores(payload)
+    return build.preview_feature(payload["draft_dir"], payload["feature"], payload["n_units"])
+
+
 def discover_task(payload: Mapping[str, Any], emit: Emit) -> Any:
-    """`build.discover.run_discovery` of payload["request"] on a draft with the discovery
-    module named payload["module"] (the test doubles too if payload["testing"])."""
-    from data.adapters import base
-    from data.adapters.build import discover
+    """`discovery_runs.run_discovery` of payload["request"] on the dataset of
+    payload["manifest"] with the discovery module named payload["module"] (the test doubles
+    too if payload["testing"]); the RunInfo."""
+    from data import assemble, discovery_runs
     from data.discovery.registry import get_discovery_module
-    base.use_store(payload["home"])
+    use_stores(payload)
     module = get_discovery_module(payload["module"], testing=payload["testing"])
-    return discover.run_discovery(payload["draft_dir"], module, payload["request"],
-                                  on_event=emit)
+    loaded = assemble.load(payload["manifest"])
+    return discovery_runs.run_discovery(loaded, module, payload["request"], on_event=emit)
+
+
+def step_discovery_task(payload: Mapping[str, Any], emit: Emit) -> str:
+    """`stepdiscovery.discover` with payload["spec"] on the workflow_runs dataset of
+    payload["manifest"]; the learned set's id."""
+    from data import assemble, stepdiscovery
+    use_stores(payload)
+    return stepdiscovery.discover(assemble.load(payload["manifest"]), payload["spec"]).id
 
 
 def hooks_task(payload: Mapping[str, Any], emit: Emit) -> list:
@@ -121,8 +167,10 @@ def hooks_task(payload: Mapping[str, Any], emit: Emit) -> list:
 
 
 TASKS: dict[str, Callable[[Mapping[str, Any], Emit], Any]] = {
-    "build": build_task, "validate": validate_task, "preview": preview_task,
-    "discover": discover_task, "hooks": hooks_task}
+    "build": build_task, "explore": explore_task, "validate": validate_task,
+    "preview": preview_task, "validate_features": validate_features_task,
+    "preview_features": preview_features_task, "discover": discover_task,
+    "step_discovery": step_discovery_task, "hooks": hooks_task}
 
 
 def resolve_task(task: str) -> Callable[[Mapping[str, Any], Emit], Any]:

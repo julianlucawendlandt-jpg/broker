@@ -5,8 +5,8 @@ import { http, HttpResponse, type HttpResponseResolver, type JsonBodyType } from
 import {
   toApiError,
   type AnalysisSettings,
-  type ApplyDiscovery,
   type CreateDraft,
+  type CreateLearnedSet,
   type RenameDraft,
   type DiscoveryRequest,
   type PlanRequestBody,
@@ -176,31 +176,27 @@ function builderHandlers(fake: FakeAnalysisService) {
     http.post(`${draft}/publish`, ({ params }) =>
       respond(() => fake.publishDraft(param(params.id)), 201),
     ),
-    // Feature discovery (docs/DISCOVERY_SPEC_CHANGES.md)
+    // Feature discovery on datasets (docs/DISCOVERY_SPEC_CHANGES.md; DS-24)
     http.get(`${BASE}/discovery/modules`, () => respond(() => fake.listDiscoveryModules())),
-    http.put(`${draft}/discovery-data`, async ({ params, request }) => {
-      const files = await filesOf(request, 'files');
-      return respond(() => fake.putDiscoveryData(param(params.id), files));
-    }),
-    http.delete(`${draft}/discovery-data`, ({ params }) =>
-      respond(() => fake.deleteDiscoveryData(param(params.id))),
-    ),
-    http.post(`${draft}/discover`, async ({ params, request }) => {
+    http.post(`${BASE}/discovery/runs`, async ({ request }) => {
       const body = await json<DiscoveryRequest>(request);
-      return respond(() => fake.startDiscovery(param(params.id), body), 202);
+      return respond(() => fake.startDiscovery(body), 202);
     }),
-    http.get(`${draft}/discovery`, ({ params }) =>
-      respond(() => fake.getDiscovery(param(params.id))),
+    http.get(`${BASE}/discovery/runs`, ({ request }) => {
+      const dataset = new URL(request.url).searchParams.get('dataset') ?? '';
+      return respond(() => fake.listDiscoveryRuns(dataset));
+    }),
+    http.get(`${BASE}/discovery/runs/:run`, ({ params }) =>
+      respond(() => fake.getDiscoveryRun(param(params.run))),
     ),
-    http.delete(`${draft}/discovery`, ({ params }) =>
-      respond(() => fake.clearDiscovery(param(params.id))),
-    ),
-    http.get(`${draft}/discovery/runs/:run`, ({ params }) =>
-      respond(() => fake.getDiscoveryRun(param(params.id), param(params.run))),
-    ),
-    http.post(`${draft}/discovery/runs/:run/apply`, async ({ params, request }) => {
-      const body = await json<ApplyDiscovery>(request);
-      return respond(() => fake.applyDiscoveryRun(param(params.id), param(params.run), body));
+    http.post(`${BASE}/discovery/runs/:run/learned-sets`, async ({ params, request }) => {
+      const body = await json<CreateLearnedSet>(request);
+      return respond(() => fake.createLearnedSet(param(params.run), body), 201);
+    }),
+    http.get(`${BASE}/jobs/:job`, ({ params }) => respond(() => fake.getJob(param(params.job)))),
+    http.get(`${BASE}/feature-specs/:name`, ({ params, request }) => {
+      const version = new URL(request.url).searchParams.get('version');
+      return respond(() => fake.getFeatureSpec(param(params.name), version));
     }),
   ];
 }

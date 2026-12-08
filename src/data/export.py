@@ -296,7 +296,11 @@ def run_record(manifest: Manifest, build: BuildResult, specs: Sequence[AnalysisS
                results: Sequence[ResultSet], build_hit: bool | None = None) -> dict[str, Any]:
     """The run record: versions, adapter (name, version, definition_hash: None for a built-in
     adapter), manifest fingerprint, dataset content hash, whether the build came from the
-    cache, every spec by spec_id (its fields) and every ResultSet's provenance by spec_id."""
+    cache, the features (feature spec name, version, kind, definition_hash, params, learned
+    sets and per learned set the units it masked or dropped), every spec by spec_id (its
+    fields) and every ResultSet's provenance by spec_id."""
+    features = dict(build.dataset.provenance.get("features") or {})
+    features["exclusions"] = {k: dict(v) for k, v in build.exclusions.items()}
     return {
         "dataset_id": manifest.dataset_id,
         "data_version": DATA_VERSION,
@@ -306,6 +310,7 @@ def run_record(manifest: Manifest, build: BuildResult, specs: Sequence[AnalysisS
         "manifest_fingerprint": manifest.fingerprint,
         "dataset_hash": build.dataset.content_hash,
         "build_hit": build_hit,
+        "features": jsonable(features),
         "specs": {spec_id(s): spec_record(s) for s in specs},
         "results": {spec_id(s): jsonable(r.provenance)
                     for s, r in zip(specs, results, strict=True)},

@@ -23,17 +23,17 @@
     {
       "stage": "spec",
       "status": "OK",
-      "duration_ms": 29
+      "duration_ms": 32
     },
     {
       "stage": "logic",
       "status": "OK",
-      "duration_ms": 38
+      "duration_ms": 40
     },
     {
       "stage": "build",
       "status": "FAILED",
-      "duration_ms": 32
+      "duration_ms": 46
     },
     {
       "stage": "conformance",

@@ -1,28 +1,27 @@
-"""Layer 3: run an adapter's stages and build the one validated ReplicatedCounts.
+"""Layer 3: load a dataset: run an adapter's read, units and count_tables stages.
 
-`build` is the only place a ReplicatedCounts is constructed, so the contract check cannot be
-skipped. Units without reads are dropped before features are computed, so standardisation and
-quantile edges see exactly the units that reach the core.
+`load` gives a LoadedDataset, before any feature exists (separation spec 2.2). Units without
+reads are dropped here, so feature statistics fitted later see only units that can reach the
+core. `build` loads and materializes with the default features (`data.materialize`).
 """
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 
-from core.types import ReplicatedCounts, Replicate, Unit
-
-from . import __version__ as DATA_VERSION
-from . import counts, qc
+from . import counts
 from .adapters import base
-from .contracts import (BuildResult, ContractViolation, Drop, HypothesisDef, Manifest,
-                        ManifestError, ReadAccount, UnitRecord)
-
-PROVENANCE_KEYS = frozenset({"source", "adapter_version", "data_version", "dataset_id",
-                             "manifest_fingerprint", "files", "params"})
-STORED_KEYS = frozenset({"adapter_kind", "adapter_definition_hash"})     # stored adapters only
+from .contracts import (
+    BuildResult,
+    Drop,
+    LoadedDataset,
+    Manifest,
+    ManifestError,
+    ReadAccount,
+    UnitRecord,
+)
 
 
 def _same_type(default: Any, value: Any) -> bool:
@@ -88,47 +87,6 @@ def _move_dropped(account: ReadAccount, per_unit: Mapping[str, np.ndarray],
                        dropped_unit=account.dropped_unit + moved)
 
 
-def provenance(manifest: Manifest, adapter: Any, params: Mapping[str, Any]) -> dict[str, Any]:
-    """{source, adapter_version, data_version, dataset_id, manifest_fingerprint, files: relpath
-    -> digest, params: resolved}, plus adapter_kind = "stored" and adapter_definition_hash for
-    a stored adapter."""
-    out = {"source": "data." + adapter.name, "adapter_version": str(adapter.version),
-           "data_version": DATA_VERSION, "dataset_id": manifest.dataset_id,
-           "manifest_fingerprint": manifest.fingerprint, "files": dict(manifest.digests),
-           "params": dict(params)}
-    if getattr(adapter, "kind", None) == "stored":
-        out.update(adapter_kind="stored", adapter_definition_hash=adapter.definition_hash)
-    return out
-
-
-def check_contract(ds: ReplicatedCounts, catalog: Sequence[HypothesisDef],
-                   analysis_defaults: Mapping[str, Any]) -> list[str]:
-    """Every contract violation the core cannot see (empty if none)."""
-    problems = []
-    features = set(ds.covariates) | set(ds.hypotheses)
-    for h in catalog:
-        problems += [f"catalog {h.name!r}: component {c!r} is not a hypothesis feature"
-                     for c in h.components if c not in ds.hypotheses]
-        problems += [f"catalog {h.name!r}: extra baseline {c!r} is not a feature"
-                     for c in h.extra_baseline if c not in features]
-        if h.stratum is not None and h.stratum not in ds.strata:
-            problems.append(f"catalog {h.name!r}: stratum {h.stratum!r} is not in strata")
-    problems += [f"default baseline covariate {c!r} is not a feature"
-                 for c in analysis_defaults.get("baseline_covariates", ()) if c not in features]
-    stratum = analysis_defaults.get("strata")
-    if stratum is not None and stratum not in ds.strata:
-        problems.append(f"default stratum {stratum!r} is not in strata")
-    ids = [u.id for u in ds.units]
-    if ids != sorted(ids):
-        problems.append("unit ids are not sorted")
-    keys = set(ds.provenance)
-    expected = PROVENANCE_KEYS | (STORED_KEYS if ds.provenance.get("adapter_kind") == "stored"
-                                  else frozenset())
-    if keys != expected:
-        problems.append(f"provenance keys {sorted(keys)}, expected {sorted(expected)}")
-    return problems
-
-
 def _channels(manifest: Manifest) -> tuple[str, ...]:
     """"main" first, then the other declared channels in order of first appearance."""
     seen = ["main"]
@@ -139,25 +97,19 @@ def _channels(manifest: Manifest) -> tuple[str, ...]:
     return tuple(seen)
 
 
-@dataclass(frozen=True)
-class DataStages:
-    """What the read, units and count_tables stages give, units without reads dropped."""
-    adapter: Any
-    params: Mapping[str, Any]
-    raw: Any
-    records: list                   # UnitRecord, kept units
-    drops: list                     # Drop
-    n_annotated: int
-    channels: tuple
-    arrays: Mapping                 # (replicate, channel) -> {unit id: counts}
-    accounts: Mapping               # (replicate, channel) -> ReadAccount
+def loader_params(adapter: Any, manifest: Manifest) -> dict[str, Any]:
+    """The adapter's params resolved from the manifest's [params]: only the keys the adapter
+    declares; the others are feature params (`materialize.feature_params`)."""
+    return resolve_params(adapter.param_defaults,
+                          {k: v for k, v in manifest.params.items()
+                           if k in adapter.param_defaults})
 
 
-def data_stages(manifest: Manifest) -> DataStages:
+def load(manifest: Manifest) -> LoadedDataset:
     """Run the adapter's read, units and count_tables stages and drop the units without reads
-    (`drop_empty`); the features are not computed."""
+    (`drop_empty`). No feature is computed (separation spec 2.2)."""
     adapter = base.for_manifest(manifest)
-    params = resolve_params(adapter.param_defaults, manifest.params)
+    params = loader_params(adapter, manifest)
     raw = adapter.read(manifest, params)
     records, drops = adapter.units(raw, params)
     records, drops = list(records), list(drops)
@@ -178,32 +130,24 @@ def data_stages(manifest: Manifest) -> DataStages:
     full = arrays
     records, arrays, empty = drop_empty(records, arrays, independent)
     accounts = {key: _move_dropped(acc, full[key], empty) for key, acc in accounts.items()}
-    return DataStages(adapter=adapter, params=params, raw=raw, records=records,
-                      drops=drops + empty, n_annotated=n_annotated, channels=channels,
-                      arrays=arrays, accounts=accounts)
+    return LoadedDataset(manifest=manifest, adapter=adapter, params=params, raw=raw,
+                         records=tuple(records), drops=tuple(drops + empty),
+                         n_annotated=n_annotated, channels=channels, arrays=arrays,
+                         accounts=accounts)
 
 
-def build(manifest: Manifest) -> BuildResult:
-    """Run the adapter's stages in order and build the dataset. The core's InvalidDataset
-    passes through unchanged; ContractViolation if check_contract finds anything."""
-    st = data_stages(manifest)
-    adapter, params, raw, records = st.adapter, st.params, st.raw, st.records
-    channels, arrays = st.channels, st.arrays
-    fs = adapter.features(raw, records, params)
-    catalog = list(adapter.catalog(params, fs.names))
-    ds = ReplicatedCounts(
-        replicates=[Replicate(id=r.id, kind=r.kind, parent=r.parent)
-                    for r in manifest.replicates],
-        units=[Unit(id=r.id, group=r.group, length=int(r.length), anchor=int(r.anchor))
-               for r in records],
-        channels=channels,
-        counts={key: counts.stack(per, records) for key, per in arrays.items()},
-        covariates=dict(fs.covariates), strata=dict(fs.strata),
-        hypotheses=dict(fs.hypotheses), mechanistic=dict(adapter.mechanistic(raw, records)),
-        provenance=provenance(manifest, adapter, params))
-    problems = check_contract(ds, catalog, adapter.analysis_defaults)
-    if problems:
-        raise ContractViolation(problems)
-    report = qc.report(st.n_annotated, st.drops, st.accounts, ds)
-    return BuildResult(dataset=ds, qc=report, catalog=tuple(catalog),
-                       adapter=(adapter.name, str(adapter.version)))
+
+def build(manifest: Manifest, selection: Any = None) -> BuildResult:
+    """Load the dataset and materialize it with the selected features (a FeatureSelection over
+    the manifest's [features] table; None: the table, else the adapter's default feature spec).
+    `materialize.build` is the only place a ReplicatedCounts is constructed (I-6)."""
+    from . import materialize
+    return materialize.build(load(manifest), selection)
+
+
+def __getattr__(name: str) -> Any:
+    """`provenance`, `check_contract` and their key sets moved to `materialize`."""
+    if name in ("provenance", "check_contract", "PROVENANCE_KEYS", "STORED_KEYS"):
+        from . import materialize
+        return getattr(materialize, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

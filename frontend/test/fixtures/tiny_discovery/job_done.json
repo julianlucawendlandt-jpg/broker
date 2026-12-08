@@ -1,0 +1,11 @@
+{
+  "id": "job_000000000004",
+  "kind": "discover",
+  "subject": "ds_000000000002",
+  "status": "SUCCEEDED",
+  "result": {
+    "run_id": "r_5ce7f9f4c620",
+    "reused": false
+  },
+  "problem": null
+}

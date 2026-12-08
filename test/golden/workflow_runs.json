@@ -1,0 +1,940 @@
+{
+ "catalog": [
+  {
+   "components": [
+    "case.language"
+   ],
+   "description": "the case attribute language",
+   "extra_baseline": [],
+   "name": "case.language",
+   "plant": {
+    "case.language": [
+     -0.9000506098049327,
+     0.9000506098049327
+    ]
+   },
+   "stratum": null
+  },
+  {
+   "components": [
+    "case.pages>15"
+   ],
+   "description": "the case attribute pages>15",
+   "extra_baseline": [],
+   "name": "case.pages>15",
+   "plant": {
+    "case.pages>15": [
+     0.5
+    ]
+   },
+   "stratum": null
+  },
+  {
+   "components": [
+    "case.scanned"
+   ],
+   "description": "the case attribute scanned",
+   "extra_baseline": [],
+   "name": "case.scanned",
+   "plant": {
+    "case.scanned": [
+     0.5
+    ]
+   },
+   "stratum": null
+  },
+  {
+   "components": [
+    "step.step: [Tool]"
+   ],
+   "description": "runs that show the step pattern step: [Tool]",
+   "extra_baseline": [],
+   "name": "step.step: [Tool]",
+   "plant": {
+    "step.step: [Tool]": [
+     0.5
+    ]
+   },
+   "stratum": null
+  },
+  {
+   "components": [
+    "version"
+   ],
+   "description": "which version of the workflow ran",
+   "extra_baseline": [],
+   "name": "version",
+   "plant": {
+    "version": [
+     0.5
+    ]
+   },
+   "stratum": null
+  }
+ ],
+ "content_hash": "d978cc282900b9c7bd6bb46e2e13d5ea",
+ "provenance": {
+  "adapter_version": "1.0.0",
+  "data_version": "0.1.0",
+  "dataset_id": "workflow_conformance",
+  "files": {
+   "patterns.json": "034600691903eaf0059a342bfa3cf469",
+   "runs.jsonl": "5b24440f842c8c4307a25e09ce73d714"
+  },
+  "manifest_fingerprint": "83e04b6b70f07704d6edee05030e38f7",
+  "params": {
+   "max_levels": 12,
+   "versions": []
+  },
+  "source": "data.workflow_runs"
+ },
+ "qc": {
+  "depth": {
+   "runs": [
+    1.0,
+    1.0
+   ]
+  },
+  "drops": [
+   [
+    "c00/0",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c00/1",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c00/2",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c05/0",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c05/1",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c05/2",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c17/0",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c17/1",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c17/2",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c18/0",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c18/1",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c18/2",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c21/0",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c21/1",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c21/2",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c27/0",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c27/1",
+    "USED_FOR_DISCOVERY"
+   ],
+   [
+    "c27/2",
+    "USED_FOR_DISCOVERY"
+   ]
+  ],
+  "reads": [
+   [
+    "runs",
+    "main",
+    120,
+    102,
+    0,
+    0,
+    18
+   ]
+  ],
+  "units_annotated": 120,
+  "units_kept": 102
+ },
+ "spec_ids": [
+  "0bf08b934934"
+ ],
+ "tables": {
+  "design": "dataset\tspec_id\thypothesis\tstatus\tR\tm\tcost\tpower\n",
+  "dispersion": "dataset\tspec_id\tbeta\tci_lo\tci_hi\tmultinomial_compatible\tpairs_used\nworkflow_conformance\t0bf08b934934\t51.02000232548555\t2.945194872404198\tinf\tTRUE\t34\n",
+  "forecast": "dataset\tspec_id\thypothesis\tstatus\tpower\ts\tF\tn_eff_max\n",
+  "identifiability": "dataset\tspec_id\thypothesis\tstatus\tcontrast_se\tcontrast_status\tranking\n",
+  "nulls": "dataset\tspec_id\thypothesis\tstratum\tg_obs\tnull_mean\tnull_sd\tn_perm\tp\nworkflow_conformance\t0bf08b934934\tcase.language\t\t-0.02504786775025287\t-0.011140842205898928\t0.015603637819633266\t99\t0.86\nworkflow_conformance\t0bf08b934934\tcase.pages>15\t\t-0.003810464919837432\t-0.004122772855719826\t0.010172482931002116\t99\t0.44\nworkflow_conformance\t0bf08b934934\tcase.scanned\t\t-0.01598794349257524\t-0.004710089191157439\t0.01068238288014429\t99\t0.88\nworkflow_conformance\t0bf08b934934\tstep.step: [Tool]\t\t0.03236426256987933\t0.000777730589990233\t0.011077127385844356\t99\t0.01\nworkflow_conformance\t0bf08b934934\tversion\t\t-0.010222836783641736\t-0.0036170164177398764\t0.007850628982999352\t99\t0.82\n",
+  "power": "dataset\tspec_id\thypothesis\tdelta\tR\tN\tm\tbeta\tpower\tci_lo\tci_hi\tthreshold\tn_sim\nworkflow_conformance\t0bf08b934934\tcase.language\t0.5\t1\t\t1.0\t51.02000232548555\t0.83\t0.7445199523239887\t0.8910643388594006\t0.009780472374338378\t100\nworkflow_conformance\t0bf08b934934\tcase.pages>15\t0.5\t1\t\t1.0\t51.02000232548555\t0.24\t0.16691325556948772\t0.33232336349814473\t0.007551433981934367\t100\nworkflow_conformance\t0bf08b934934\tcase.scanned\t0.5\t1\t\t1.0\t51.02000232548555\t0.11\t0.06254196357064568\t0.18631296503080313\t0.012599576877845986\t100\nworkflow_conformance\t0bf08b934934\tstep.step: [Tool]\t0.5\t1\t\t1.0\t51.02000232548555\t0.17\t0.10893566114059931\t0.25548004767601123\t0.01637251526144459\t100\nworkflow_conformance\t0bf08b934934\tversion\t0.5\t1\t\t1.0\t51.02000232548555\t0.26\t0.18404698464748132\t0.3537098944918718\t0.009508568616152228\t100\n",
+  "qc_reads": "dataset\treplicate\tchannel\ttotal\tassigned\tout_of_window\tunknown_unit\tdropped_unit\tmedian_reads\tmean_reads\nworkflow_conformance\truns\tmain\t120\t102\t0\t0\t18\t1.0\t1.0\n",
+  "qc_units": "dataset\tunit_id\treason\nworkflow_conformance\tc00/0\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc00/1\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc00/2\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc05/0\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc05/1\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc05/2\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc17/0\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc17/1\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc17/2\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc18/0\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc18/1\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc18/2\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc21/0\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc21/1\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc21/2\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc27/0\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc27/1\tUSED_FOR_DISCOVERY\nworkflow_conformance\tc27/2\tUSED_FOR_DISCOVERY\n",
+  "resolution": "dataset\tspec_id\tfraction\tw\tr\tci_lo\tci_hi\teffective_width\n",
+  "run": {
+   "adapter": {
+    "definition_hash": null,
+    "name": "workflow_runs",
+    "version": "1.0.0"
+   },
+   "build_hit": false,
+   "core_version": "0.1.0",
+   "data_version": "0.1.0",
+   "dataset_hash": "d978cc282900b9c7bd6bb46e2e13d5ea",
+   "dataset_id": "workflow_conformance",
+   "manifest_fingerprint": "83e04b6b70f07704d6edee05030e38f7",
+   "results": {
+    "0bf08b934934": {
+     "core_version": "0.1.0",
+     "dataset": "d978cc282900b9c7bd6bb46e2e13d5ea",
+     "spec": "0bf08b934934b9e9f30b06f8af5ea465"
+    }
+   },
+   "specs": {
+    "0bf08b934934": {
+     "agreement_threshold": 0.5,
+     "alpha": 0.05,
+     "baseline_covariates": [
+      "outcome"
+     ],
+     "bin_widths": [
+      1
+     ],
+     "bundles": {
+      "case.language": [
+       "case.language"
+      ],
+      "case.pages>15": [
+       "case.pages>15"
+      ],
+      "case.scanned": [
+       "case.scanned"
+      ],
+      "step.step: [Tool]": [
+       "step.step: [Tool]"
+      ],
+      "version": [
+       "version"
+      ]
+     },
+     "delta_star": 0.5,
+     "depth_fractions": [
+      1.0,
+      0.5,
+      0.25,
+      0.1
+     ],
+     "design_space": {
+      "channels": [],
+      "depth_multipliers": [
+       1,
+       2,
+       4
+      ],
+      "replicates": [
+       2,
+       3,
+       4
+      ]
+     },
+     "evidence": "GROUPS",
+     "hypotheses": [
+      "case.language",
+      "case.pages>15",
+      "case.scanned",
+      "step.step: [Tool]",
+      "version"
+     ],
+     "metric": "loglik",
+     "min_total": 1,
+     "multiplicity": "HOLM",
+     "n_boot": 200,
+     "n_folds": 5,
+     "n_perm": 99,
+     "n_sim": 100,
+     "null": "UNITS",
+     "plants": {
+      "case.language": {
+       "case.language": [
+        -0.9000506098049327,
+        0.9000506098049327
+       ]
+      },
+      "case.pages>15": {
+       "case.pages>15": [
+        0.5
+       ]
+      },
+      "case.scanned": {
+       "case.scanned": [
+        0.5
+       ]
+      },
+      "step.step: [Tool]": {
+       "step.step: [Tool]": [
+        0.5
+       ]
+      },
+      "version": {
+       "version": [
+        0.5
+       ]
+      }
+     },
+     "power_target": 0.8,
+     "prices": {
+      "per_channel": {},
+      "per_library": 0.0,
+      "per_million_reads": 0.0
+     },
+     "prior_sd": 1.0,
+     "se_max": 1.0,
+     "seed": 0,
+     "strata": null
+    }
+   }
+  },
+  "tasks": "dataset\tspec_id\ttask\thypothesis\tstatus\treason\nworkflow_conformance\t0bf08b934934\tT1\t\tRAN\t\nworkflow_conformance\t0bf08b934934\tT2\t\tRAN\t\nworkflow_conformance\t0bf08b934934\tT3\t\tRAN\t\nworkflow_conformance\t0bf08b934934\tT8\t\tSKIPPED\tNO_CROSS_PAIR\nworkflow_conformance\t0bf08b934934\tT4\tcase.language\tRAN\t\nworkflow_conformance\t0bf08b934934\tT4\tcase.pages>15\tRAN\t\nworkflow_conformance\t0bf08b934934\tT4\tcase.scanned\tRAN\t\nworkflow_conformance\t0bf08b934934\tT4\tstep.step: [Tool]\tRAN\t\nworkflow_conformance\t0bf08b934934\tT4\tversion\tRAN\t\nworkflow_conformance\t0bf08b934934\tT5\tcase.language\tRAN\t\nworkflow_conformance\t0bf08b934934\tT5\tcase.pages>15\tRAN\t\nworkflow_conformance\t0bf08b934934\tT5\tcase.scanned\tRAN\t\nworkflow_conformance\t0bf08b934934\tT5\tstep.step: [Tool]\tRAN\t\nworkflow_conformance\t0bf08b934934\tT5\tversion\tRAN\t\nworkflow_conformance\t0bf08b934934\tT6\tcase.language\tSKIPPED\tNOT_APPLICABLE\nworkflow_conformance\t0bf08b934934\tT6\tcase.pages>15\tSKIPPED\tNOT_APPLICABLE\nworkflow_conformance\t0bf08b934934\tT6\tcase.scanned\tSKIPPED\tNOT_APPLICABLE\nworkflow_conformance\t0bf08b934934\tT6\tstep.step: [Tool]\tSKIPPED\tNOT_APPLICABLE\nworkflow_conformance\t0bf08b934934\tT6\tversion\tSKIPPED\tNOT_APPLICABLE\nworkflow_conformance\t0bf08b934934\tT7\tcase.language\tRAN\t\nworkflow_conformance\t0bf08b934934\tT7\tcase.pages>15\tRAN\t\nworkflow_conformance\t0bf08b934934\tT7\tcase.scanned\tRAN\t\nworkflow_conformance\t0bf08b934934\tT7\tstep.step: [Tool]\tRAN\t\nworkflow_conformance\t0bf08b934934\tT7\tversion\tRAN\t\nworkflow_conformance\t0bf08b934934\tT9\tcase.language\tSKIPPED\tNO_MECHANISTIC_MODEL\nworkflow_conformance\t0bf08b934934\tT9\tcase.pages>15\tSKIPPED\tNO_MECHANISTIC_MODEL\nworkflow_conformance\t0bf08b934934\tT9\tcase.scanned\tSKIPPED\tNO_MECHANISTIC_MODEL\nworkflow_conformance\t0bf08b934934\tT9\tstep.step: [Tool]\tSKIPPED\tNO_MECHANISTIC_MODEL\nworkflow_conformance\t0bf08b934934\tT9\tversion\tSKIPPED\tNO_MECHANISTIC_MODEL\nworkflow_conformance\t0bf08b934934\tT10\tcase.language\tRAN\t\nworkflow_conformance\t0bf08b934934\tT10\tcase.pages>15\tRAN\t\nworkflow_conformance\t0bf08b934934\tT10\tcase.scanned\tRAN\t\nworkflow_conformance\t0bf08b934934\tT10\tstep.step: [Tool]\tRAN\t\nworkflow_conformance\t0bf08b934934\tT10\tversion\tRAN\t\nworkflow_conformance\t0bf08b934934\tT11\tcase.language\tSKIPPED\tNOT_APPLICABLE\nworkflow_conformance\t0bf08b934934\tT11\tcase.pages>15\tSKIPPED\tNOT_APPLICABLE\nworkflow_conformance\t0bf08b934934\tT11\tcase.scanned\tSKIPPED\tNOT_APPLICABLE\nworkflow_conformance\t0bf08b934934\tT11\tstep.step: [Tool]\tSKIPPED\tNOT_APPLICABLE\nworkflow_conformance\t0bf08b934934\tT11\tversion\tSKIPPED\tNOT_APPLICABLE\n",
+  "transfer": "dataset\tspec_id\thypothesis\ttrain\ttest\tcross\tg_rw\tg_eu\tci_rw_lo\tci_rw_hi\tn_units\nworkflow_conformance\t0bf08b934934\tcase.language\truns\truns\tFALSE\t-0.02504786775025287\t-0.02504786775025287\t\t\t102\nworkflow_conformance\t0bf08b934934\tcase.language\tCROSS\tCROSS\tTRUE\t-0.02504786775025287\t-0.02504786775025287\t-0.07566868578684925\t0.013057251453012415\t102\nworkflow_conformance\t0bf08b934934\tcase.pages>15\truns\truns\tFALSE\t-0.003810464919837432\t-0.003810464919837432\t\t\t102\nworkflow_conformance\t0bf08b934934\tcase.pages>15\tCROSS\tCROSS\tTRUE\t-0.003810464919837432\t-0.003810464919837432\t-0.007935064402778816\t0.000725669080791653\t102\nworkflow_conformance\t0bf08b934934\tcase.scanned\truns\truns\tFALSE\t-0.01598794349257524\t-0.01598794349257524\t\t\t102\nworkflow_conformance\t0bf08b934934\tcase.scanned\tCROSS\tCROSS\tTRUE\t-0.01598794349257524\t-0.01598794349257524\t-0.044760668956550606\t0.004999736369088955\t102\nworkflow_conformance\t0bf08b934934\tstep.step: [Tool]\truns\truns\tFALSE\t0.03236426256987933\t0.03236426256987933\t\t\t102\nworkflow_conformance\t0bf08b934934\tstep.step: [Tool]\tCROSS\tCROSS\tTRUE\t0.03236426256987933\t0.03236426256987933\t-0.022144432131177137\t0.08374316671744868\t102\nworkflow_conformance\t0bf08b934934\tversion\truns\truns\tFALSE\t-0.010222836783641736\t-0.010222836783641736\t\t\t102\nworkflow_conformance\t0bf08b934934\tversion\tCROSS\tCROSS\tTRUE\t-0.010222836783641736\t-0.010222836783641736\t-0.019540694782660156\t-0.003245615111275563\t102\n",
+  "verdicts": "dataset\tspec_id\thypothesis\tlabel\treason\tmodifiers\tg_rw\tci_rw_lo\tci_rw_hi\tp\tpower\tpower_source\tbeta\nworkflow_conformance\t0bf08b934934\tcase.language\tABSENT_AT_ADEQUATE_POWER\t\tMULTINOMIAL_COMPATIBLE;TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT\t-0.02504786775025287\t-0.07566868578684925\t0.013057251453012415\t0.86\t0.83\tSIMULATION\t51.02000232548555\nworkflow_conformance\t0bf08b934934\tcase.pages>15\tUNDERPOWERED\t\tMULTINOMIAL_COMPATIBLE;TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT\t-0.003810464919837432\t-0.007935064402778816\t0.000725669080791653\t0.44\t0.24\tSIMULATION\t51.02000232548555\nworkflow_conformance\t0bf08b934934\tcase.scanned\tUNDERPOWERED\t\tMULTINOMIAL_COMPATIBLE;TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT\t-0.01598794349257524\t-0.044760668956550606\t0.004999736369088955\t0.88\t0.11\tSIMULATION\t51.02000232548555\nworkflow_conformance\t0bf08b934934\tstep.step: [Tool]\tRECOVERABLE\t\tMULTINOMIAL_COMPATIBLE;TRANSFER_IMPRECISE\t0.03236426256987933\t-0.022144432131177137\t0.08374316671744868\t0.01\t0.17\tSIMULATION\t51.02000232548555\nworkflow_conformance\t0bf08b934934\tversion\tUNDERPOWERED\t\tMULTINOMIAL_COMPATIBLE;TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT\t-0.010222836783641736\t-0.019540694782660156\t-0.003245615111275563\t0.82\t0.26\tSIMULATION\t51.02000232548555\n"
+ },
+ "units": [
+  [
+   "c01/0",
+   "c01",
+   2,
+   0
+  ],
+  [
+   "c01/1",
+   "c01",
+   2,
+   0
+  ],
+  [
+   "c01/2",
+   "c01",
+   2,
+   0
+  ],
+  [
+   "c02/0",
+   "c02",
+   2,
+   0
+  ],
+  [
+   "c02/1",
+   "c02",
+   2,
+   0
+  ],
+  [
+   "c02/2",
+   "c02",
+   2,
+   0
+  ],
+  [
+   "c03/0",
+   "c03",
+   2,
+   0
+  ],
+  [
+   "c03/1",
+   "c03",
+   2,
+   0
+  ],
+  [
+   "c03/2",
+   "c03",
+   2,
+   0
+  ],
+  [
+   "c04/0",
+   "c04",
+   2,
+   0
+  ],
+  [
+   "c04/1",
+   "c04",
+   2,
+   0
+  ],
+  [
+   "c04/2",
+   "c04",
+   2,
+   0
+  ],
+  [
+   "c06/0",
+   "c06",
+   2,
+   0
+  ],
+  [
+   "c06/1",
+   "c06",
+   2,
+   0
+  ],
+  [
+   "c06/2",
+   "c06",
+   2,
+   0
+  ],
+  [
+   "c07/0",
+   "c07",
+   2,
+   0
+  ],
+  [
+   "c07/1",
+   "c07",
+   2,
+   0
+  ],
+  [
+   "c07/2",
+   "c07",
+   2,
+   0
+  ],
+  [
+   "c08/0",
+   "c08",
+   2,
+   0
+  ],
+  [
+   "c08/1",
+   "c08",
+   2,
+   0
+  ],
+  [
+   "c08/2",
+   "c08",
+   2,
+   0
+  ],
+  [
+   "c09/0",
+   "c09",
+   2,
+   0
+  ],
+  [
+   "c09/1",
+   "c09",
+   2,
+   0
+  ],
+  [
+   "c09/2",
+   "c09",
+   2,
+   0
+  ],
+  [
+   "c10/0",
+   "c10",
+   2,
+   0
+  ],
+  [
+   "c10/1",
+   "c10",
+   2,
+   0
+  ],
+  [
+   "c10/2",
+   "c10",
+   2,
+   0
+  ],
+  [
+   "c11/0",
+   "c11",
+   2,
+   0
+  ],
+  [
+   "c11/1",
+   "c11",
+   2,
+   0
+  ],
+  [
+   "c11/2",
+   "c11",
+   2,
+   0
+  ],
+  [
+   "c12/0",
+   "c12",
+   2,
+   0
+  ],
+  [
+   "c12/1",
+   "c12",
+   2,
+   0
+  ],
+  [
+   "c12/2",
+   "c12",
+   2,
+   0
+  ],
+  [
+   "c13/0",
+   "c13",
+   2,
+   0
+  ],
+  [
+   "c13/1",
+   "c13",
+   2,
+   0
+  ],
+  [
+   "c13/2",
+   "c13",
+   2,
+   0
+  ],
+  [
+   "c14/0",
+   "c14",
+   2,
+   0
+  ],
+  [
+   "c14/1",
+   "c14",
+   2,
+   0
+  ],
+  [
+   "c14/2",
+   "c14",
+   2,
+   0
+  ],
+  [
+   "c15/0",
+   "c15",
+   2,
+   0
+  ],
+  [
+   "c15/1",
+   "c15",
+   2,
+   0
+  ],
+  [
+   "c15/2",
+   "c15",
+   2,
+   0
+  ],
+  [
+   "c16/0",
+   "c16",
+   2,
+   0
+  ],
+  [
+   "c16/1",
+   "c16",
+   2,
+   0
+  ],
+  [
+   "c16/2",
+   "c16",
+   2,
+   0
+  ],
+  [
+   "c19/0",
+   "c19",
+   2,
+   0
+  ],
+  [
+   "c19/1",
+   "c19",
+   2,
+   0
+  ],
+  [
+   "c19/2",
+   "c19",
+   2,
+   0
+  ],
+  [
+   "c20/0",
+   "c20",
+   2,
+   0
+  ],
+  [
+   "c20/1",
+   "c20",
+   2,
+   0
+  ],
+  [
+   "c20/2",
+   "c20",
+   2,
+   0
+  ],
+  [
+   "c22/0",
+   "c22",
+   2,
+   0
+  ],
+  [
+   "c22/1",
+   "c22",
+   2,
+   0
+  ],
+  [
+   "c22/2",
+   "c22",
+   2,
+   0
+  ],
+  [
+   "c23/0",
+   "c23",
+   2,
+   0
+  ],
+  [
+   "c23/1",
+   "c23",
+   2,
+   0
+  ],
+  [
+   "c23/2",
+   "c23",
+   2,
+   0
+  ],
+  [
+   "c24/0",
+   "c24",
+   2,
+   0
+  ],
+  [
+   "c24/1",
+   "c24",
+   2,
+   0
+  ],
+  [
+   "c24/2",
+   "c24",
+   2,
+   0
+  ],
+  [
+   "c25/0",
+   "c25",
+   2,
+   0
+  ],
+  [
+   "c25/1",
+   "c25",
+   2,
+   0
+  ],
+  [
+   "c25/2",
+   "c25",
+   2,
+   0
+  ],
+  [
+   "c26/0",
+   "c26",
+   2,
+   0
+  ],
+  [
+   "c26/1",
+   "c26",
+   2,
+   0
+  ],
+  [
+   "c26/2",
+   "c26",
+   2,
+   0
+  ],
+  [
+   "c28/0",
+   "c28",
+   2,
+   0
+  ],
+  [
+   "c28/1",
+   "c28",
+   2,
+   0
+  ],
+  [
+   "c28/2",
+   "c28",
+   2,
+   0
+  ],
+  [
+   "c29/0",
+   "c29",
+   2,
+   0
+  ],
+  [
+   "c29/1",
+   "c29",
+   2,
+   0
+  ],
+  [
+   "c29/2",
+   "c29",
+   2,
+   0
+  ],
+  [
+   "c30/0",
+   "c30",
+   2,
+   0
+  ],
+  [
+   "c30/1",
+   "c30",
+   2,
+   0
+  ],
+  [
+   "c30/2",
+   "c30",
+   2,
+   0
+  ],
+  [
+   "c31/0",
+   "c31",
+   2,
+   0
+  ],
+  [
+   "c31/1",
+   "c31",
+   2,
+   0
+  ],
+  [
+   "c31/2",
+   "c31",
+   2,
+   0
+  ],
+  [
+   "c32/0",
+   "c32",
+   2,
+   0
+  ],
+  [
+   "c32/1",
+   "c32",
+   2,
+   0
+  ],
+  [
+   "c32/2",
+   "c32",
+   2,
+   0
+  ],
+  [
+   "c33/0",
+   "c33",
+   2,
+   0
+  ],
+  [
+   "c33/1",
+   "c33",
+   2,
+   0
+  ],
+  [
+   "c33/2",
+   "c33",
+   2,
+   0
+  ],
+  [
+   "c34/0",
+   "c34",
+   2,
+   0
+  ],
+  [
+   "c34/1",
+   "c34",
+   2,
+   0
+  ],
+  [
+   "c34/2",
+   "c34",
+   2,
+   0
+  ],
+  [
+   "c35/0",
+   "c35",
+   2,
+   0
+  ],
+  [
+   "c35/1",
+   "c35",
+   2,
+   0
+  ],
+  [
+   "c35/2",
+   "c35",
+   2,
+   0
+  ],
+  [
+   "c36/0",
+   "c36",
+   2,
+   0
+  ],
+  [
+   "c36/1",
+   "c36",
+   2,
+   0
+  ],
+  [
+   "c36/2",
+   "c36",
+   2,
+   0
+  ],
+  [
+   "c37/0",
+   "c37",
+   2,
+   0
+  ],
+  [
+   "c37/1",
+   "c37",
+   2,
+   0
+  ],
+  [
+   "c37/2",
+   "c37",
+   2,
+   0
+  ],
+  [
+   "c38/0",
+   "c38",
+   2,
+   0
+  ],
+  [
+   "c38/1",
+   "c38",
+   2,
+   0
+  ],
+  [
+   "c38/2",
+   "c38",
+   2,
+   0
+  ],
+  [
+   "c39/0",
+   "c39",
+   2,
+   0
+  ],
+  [
+   "c39/1",
+   "c39",
+   2,
+   0
+  ],
+  [
+   "c39/2",
+   "c39",
+   2,
+   0
+  ]
+ ]
+}

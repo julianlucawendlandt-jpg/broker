@@ -19,7 +19,7 @@ import numpy as np
 
 from core.types import AnalysisSpec, InvalidSpec, content_hash, values_equal
 
-from . import assemble, manifest
+from . import assemble, manifest, materialize
 from .adapters import base
 from .adapters.load.adapter import SpecAdapter
 from .adapters.utils.spec import Learned
@@ -123,10 +123,9 @@ def cf06_contract(fixture: Fixture, work: str) -> list[str]:
     """check_contract finds nothing, and every catalog entry becomes a valid AnalysisSpec
     (bundle, plant names and plant lengths)."""
     path = fixture(os.path.join(work, "cf06"))
-    m = manifest.load(path)
     b = _build(path)
     ds = b.dataset
-    out = list(assemble.check_contract(ds, b.catalog, base.for_manifest(m).analysis_defaults))
+    out = list(materialize.check_contract(ds, b.catalog, materialize.build_defaults(b)))
     for h in b.catalog:
         plants = {} if h.plant is None else {h.name: h.plant(ds, 0.5)}
         try:

@@ -13,7 +13,7 @@ load_panel(key) must return (records, meta):
         local_dG       1-D float  per-nt local folding energy (len(seq))
         counts         {replicate: 1-D array of footprint counts per nt (len(seq))}
     meta: dict with at least "replicates": list of replicate names
-data.features._fold_tracks(seq, window) computes paired/local_dG with ViennaRNA if you only have sequences.
+data.legacy_features._fold_tracks(seq, window) computes paired/local_dG with ViennaRNA if you only have sequences.
 """
 
 

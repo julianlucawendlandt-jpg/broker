@@ -1,20 +1,22 @@
-"""Discovery runs on a draft (discovery spec section 7): the request, the seeded unit order, the
-run with its strength measurement and stop rule, and applying or clearing a run.
+"""Layer 4: discovery runs on a dataset (separation spec 6.4; discovery spec section 7): the
+request, the seeded unit order, the run with its strength measurement and stop rule, and a
+learned set made of a selection of a run's candidates.
 
-A draft's discovery lives beside its directory, never inside the definition:
+A run reads a LoadedDataset (its outcomes included) and writes a folder, once and atomically:
 
-    <drafts>/<id>.discovery/data/            the discovery data: manifest.toml and its files
-    <drafts>/<id>.discovery/runs/<run_id>/   candidates.json, run.json, units.u64
+    <DISCOVERY_HOME>/runs/<run_id>/   candidates.json, run.json, units.u64
 
-`run_discovery` reads the definition and the discovery data and writes a run folder (once,
-atomically); it never touches the definition, so it runs in a worker while the draft is edited.
-`apply_run` and `clear_discovery` change the definition, under the drafts' lock.
+`DISCOVERY_HOME` defaults to `discovery_store/` at the repository root. A run never changes an
+adapter, a feature spec or a dataset; `create_learned_set` turns a selection of its candidates
+into an immutable learned set (scorer `sequence`, exclusion MASK, the run's units consumed),
+which a feature selection then names. The package `data.discovery` holds only the discovery
+modules.
 """
 from __future__ import annotations
 
 import dataclasses
-import datetime as dt
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -24,27 +26,15 @@ import shutil
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, BinaryIO, Literal
+from typing import Any, Literal
 
 import numpy as np
-import yaml
 
-from ... import assemble, manifest
-from ...contracts import DataError
-from .. import base
-from ..load.adapter import SpecAdapter
-from ..utils import spec as s
-from ..utils.definition import FIXTURE_MANIFEST, SPEC_FILE, path_problems, read_definition
-from ..utils.discovered import (
-    canonical_json,
-    data_contract_hash,
-    feature_file,
-    render_block,
-    render_catalog,
-    render_feature,
-    run_dir,
-)
-from ..utils.discovery import (
+from . import learned
+from .adapters import base
+from .adapters.utils import spec as s
+from .adapters.utils.discovered import canonical_json
+from .adapters.utils.discovery import (
     Candidate,
     CandidateSet,
     DiscoveryData,
@@ -60,21 +50,9 @@ from ..utils.discovery import (
     params_problems,
     screen,
 )
-from ..utils.errors import SpecError
-from ..utils.learned import (
-    ALPHABET,
-    LearnedFeature,
-)
-from ..utils.unitset import UnitSet, unit_ids64
-from .drafts import (
-    DATA_DIR,
-    Draft,
-    DraftRepository,
-    data_dir,
-    data_summary,
-    discovery_dir,
-    forget_data_summary,
-)
+from .adapters.utils.learned import ALPHABET
+from .adapters.utils.unitset import UnitSet, unit_ids64
+from .contracts import LoadedDataset
 
 RUNS_DIR = "runs"
 CANDIDATES_FILE = "candidates.json"
@@ -86,6 +64,26 @@ DROP_REASONS = ("INVALID_ARTIFACT", "NON_FINITE", "CONSTANT",      # EC-03 .. EC
                 "REDUNDANT")                                        # EC-08
 STOPS = ("SATURATED", "CAP", "EMPTY")
 Event = Callable[[str, Mapping[str, Any]], None]      # (event type, data)
+DEFAULT_HOME = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__)))), "discovery_store")
+
+_served: list[str | None] = [None]
+
+
+def use_home(path: str | None) -> None:
+    """Keep discovery runs in `path` (None: DISCOVERY_HOME, else the default); the service sets
+    it from its config, and worker processes from their payload."""
+    _served[0] = path
+
+
+def home(path: str | None = None) -> str:
+    """The discovery store: `path`, else the one `use_home` set, else DISCOVERY_HOME, else
+    discovery_store/ at the repository root."""
+    return path or _served[0] or os.environ.get("DISCOVERY_HOME") or DEFAULT_HOME
+
+
+def runs_dir(root: str | None = None) -> str:
+    return os.path.join(home(root), RUNS_DIR)
 
 
 # --- Request (7.1) -----------------------------------------------------------------------------
@@ -135,8 +133,6 @@ class DiscoveryRequest:
     scheme: SchemeRequest
     max_candidates: int = 200       # 1 .. 2000
     max_seconds_per_call: float = 600.0
-    apply: Literal["review", "auto"] = "review"
-    auto_selection: Selection | None = None       # required with apply "auto"
     name_prefix: str = "disc_"
     sequence_field: str | None = None             # unit field of the sequences; None: the
     #                                               counts' unit_field
@@ -163,9 +159,6 @@ def request_problems(request: DiscoveryRequest) -> list[str]:
         (_in(request.max_candidates, 1, 2000, True), "max_candidates: an integer in 1 .. 2000"),
         (number(request.max_seconds_per_call) and request.max_seconds_per_call > 0,
          "max_seconds_per_call: a positive number"),
-        (request.apply in ("review", "auto"), "apply: review or auto"),
-        (request.apply == "review" or request.auto_selection is not None,
-         "auto_selection: required with apply auto"),
         (isinstance(request.name_prefix, str) and NAME_PREFIX.match(request.name_prefix)
          is not None, f"name_prefix: must match {NAME_PREFIX.pattern[:-2]}"),
         (request.sequence_field is None or (isinstance(request.sequence_field, str) and
@@ -178,7 +171,7 @@ def request_problems(request: DiscoveryRequest) -> list[str]:
             and all(number(f) for f in schedule)):
         problems.append("scheme.schedule: 1 .. 10 fractions")
     elif number(sc.cap) and not (all(0 < f <= sc.cap for f in schedule)
-                                  and all(a < b for a, b in zip(schedule, schedule[1:]))):
+                                  and all(a < b for a, b in itertools.pairwise(schedule))):
         problems.append("scheme.schedule: strictly increasing fractions in (0, cap]")
     return problems
 
@@ -201,56 +194,8 @@ def scheme_record(scheme: SchemeRequest) -> dict[str, Any]:
             "saturation_tol": scheme.saturation_tol, "redundancy_rho": scheme.redundancy_rho}
 
 
-# --- Discovery data and the unit order (7.2) ---------------------------------------------------
 
-def runs_dir(draft_dir: str) -> str:
-    return os.path.join(discovery_dir(draft_dir), RUNS_DIR)
-
-
-def replace_data(drafts: DraftRepository, draft_id: str,
-                 files: Sequence[tuple[str, bytes | BinaryIO]], max_bytes: int) -> Draft:
-    """Replace the draft's discovery data by the files ((relative path, bytes or a binary
-    file), manifest.toml at the root, as for a fixture). SpecError for a bad path or a missing
-    manifest.toml, DiscoveryError PAYLOAD_TOO_LARGE above `max_bytes`; nothing changes then."""
-    problems = [p for rel, _ in files for p in path_problems(rel)]
-    if FIXTURE_MANIFEST not in {rel for rel, _ in files}:
-        problems.append(f"no {FIXTURE_MANIFEST} at the root of the discovery data")
-    if problems:
-        raise SpecError(problems)
-    with drafts.staging() as tmp:
-        new, total = os.path.join(tmp, DATA_DIR), 0
-        for rel, source in files:
-            path = os.path.join(new, *rel.split("/"))
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            chunks = [source] if isinstance(source, bytes) else iter(
-                lambda source=source: source.read(1 << 20), b"")
-            with open(path, "wb") as fh:
-                for chunk in chunks:
-                    total += len(chunk)
-                    if total > max_bytes:
-                        raise DiscoveryError("PAYLOAD_TOO_LARGE", [
-                            f"the discovery data exceed {max_bytes} bytes"])
-                    fh.write(chunk)
-        with drafts.lock:
-            root = drafts.path(draft_id)
-            target = data_dir(root)
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            forget_data_summary(root)
-            if os.path.exists(target):
-                os.replace(target, os.path.join(tmp, "old"))
-            os.replace(new, target)
-            data_summary(root)
-            return drafts.get(draft_id)
-
-
-def delete_data(drafts: DraftRepository, draft_id: str) -> Draft:
-    """Remove the draft's discovery data; applied features and runs stay."""
-    with drafts.lock:
-        root = drafts.path(draft_id)
-        forget_data_summary(root)
-        shutil.rmtree(data_dir(root), ignore_errors=True)
-        return drafts.get(draft_id)
-
+# --- The unit order (7.2) ---------------------------------------------------------------------
 
 def order_units(unit_ids: np.ndarray, seed: int) -> np.ndarray:
     """The consumption order (I-9): the unit indices sorted by BLAKE2b (8 bytes) of the seed and
@@ -264,53 +209,6 @@ def order_units(unit_ids: np.ndarray, seed: int) -> np.ndarray:
 def prefix_size(fraction: float, n: int) -> int:
     return math.ceil(fraction * n)
 
-
-def _data_adapter(draft_dir: str) -> SpecAdapter:
-    """The draft's adapter for its data stages: V-01 .. V-05 only, so stale or edited applied
-    discovery never blocks a new run."""
-    definition = read_definition(draft_dir)
-    try:
-        spec = s.check(definition.spec_text, logic_files=set(definition.logic),
-                       reserved=base.builtins())
-    except SpecError as err:
-        raise DiscoveryError("DATA_STAGES_INVALID", err.problems) from None
-    return SpecAdapter(definition, spec)
-
-
-def build_data(adapter: SpecAdapter, folder: str, sequence_field: str
-               ) -> tuple[DiscoveryData, int]:
-    """(DiscoveryData of every unit, number of independent replicates) of the discovery data in
-    `folder`, read by the adapter's own data stages; units in id order, counts of the
-    INDEPENDENT replicates' main channel, zero-padded to the longest unit."""
-    try:
-        with base.override(adapter):
-            m = manifest.load(os.path.join(folder, FIXTURE_MANIFEST))
-            m = dataclasses.replace(m, adapter=adapter.name, adapter_version=str(adapter.version))
-            st = assemble.data_stages(m)
-    except (DataError, OSError) as err:
-        problems = getattr(err, "problems", None) or [f"{type(err).__name__}: {err}"]
-        raise DiscoveryError("DATA_STAGES_INVALID", problems) from None
-    records = st.records
-    bad = [r.id for r in records if not isinstance(r.meta.get(sequence_field), str)]
-    if bad:
-        raise DiscoveryError("DATA_STAGES_INVALID", [
-            f"unit {u}: no text field {sequence_field!r}" for u in bad[:20]])
-    independent = [r.id for r in m.replicates if r.kind == "INDEPENDENT"]
-    width = max((int(r.length) for r in records), default=0)
-    counts = np.zeros((len(independent), len(records), width), dtype=np.int64)
-    for i, rep in enumerate(independent):
-        per = st.arrays[(rep, "main")]
-        for j, r in enumerate(records):
-            row = np.asarray(per[r.id])
-            counts[i, j, :len(row)] = row
-    data = DiscoveryData(unit_keys=np.array([r.id for r in records], dtype=str),
-                         sequences=tuple(r.meta[sequence_field] for r in records),
-                         alphabet=ALPHABET, counts=counts,
-                         bin_labels=tuple(str(k) for k in range(width)),
-                         replicate_ids=tuple(independent))
-    return data, len(independent)
-
-
 # --- Output checks (4.5) -----------------------------------------------------------------------
 
 def merged_problems(merged: Any, sets: Sequence[CandidateSet]) -> list[str]:
@@ -321,8 +219,8 @@ def merged_problems(merged: Any, sets: Sequence[CandidateSet]) -> list[str]:
         members = dict(mc.members)
         if tuple(sorted(members)) != tuple(mc.found_in) or len(set(mc.found_in)) != len(
                 mc.found_in):
-            return [f"EC-07: {mc.canonical_key}: found_in must list each member's set once, "
-                    "in order"]
+            return [(f"EC-07: {mc.canonical_key}: found_in must list each member's set once, "
+                    "in order")]
         if any(not (isinstance(j, int) and 0 <= j < len(sets)
                     and any(c is m for c in sets[j].candidates)) for j, m in members.items()):
             return [f"EC-07: {mc.canonical_key}: a member is not a candidate of its set"]
@@ -437,66 +335,108 @@ class _Step:
     diagnostics: Mapping = field(default_factory=dict)
 
 
-def check_request(draft_dir: str, module: DiscoveryModule, request: DiscoveryRequest
-                  ) -> tuple[dict[str, Any], SpecAdapter, str]:
-    """The `check` stage: (the params merged over the module's defaults, the draft's adapter for
-    its data stages, the sequence field). DiscoveryError: DISCOVERY_MODULE_CONTRACT_VIOLATION
-    for a module whose info breaks 4.1, PARAMS_INVALID, SCHEME_NOT_ALLOWED (blind with a module
-    that sees profiles), SCHEME_NOT_CERTIFIED, DISCOVERY_DATA_MISSING, DATA_STAGES_INVALID."""
+
+# --- The discovery data (7.2) -----------------------------------------------------------------
+
+def default_sequence_field(adapter: Any) -> str | None:
+    """The unit field a stored adapter keys its counts by (its sequences); None for a built-in
+    adapter, whose request must name the field."""
+    spec = getattr(adapter, "spec", None)
+    inputs = getattr(spec, "inputs", None)
+    return None if inputs is None else inputs.counts.unit_field
+
+
+def data_of(loaded: LoadedDataset, sequence_field: str) -> tuple[DiscoveryData, int]:
+    """(DiscoveryData of every loaded unit, number of independent replicates): units in id
+    order, the text field `sequence_field` of each, counts of the INDEPENDENT replicates' main
+    channel, zero-padded to the longest unit. DATA_STAGES_INVALID for a unit without the
+    field."""
+    records = loaded.records
+    bad = [r.id for r in records if not isinstance(r.meta.get(sequence_field), str)]
+    if bad:
+        raise DiscoveryError("DATA_STAGES_INVALID", [
+            f"unit {u}: no text field {sequence_field!r}" for u in bad[:20]])
+    independent = [r.id for r in loaded.manifest.replicates if r.kind == "INDEPENDENT"]
+    width = max((int(r.length) for r in records), default=0)
+    counts = np.zeros((len(independent), len(records), width), dtype=np.int64)
+    for i, rep in enumerate(independent):
+        per = loaded.arrays[(rep, "main")]
+        for j, r in enumerate(records):
+            row = np.asarray(per[r.id])
+            counts[i, j, :len(row)] = row
+    data = DiscoveryData(unit_keys=np.array([r.id for r in records], dtype=str),
+                         sequences=tuple(r.meta[sequence_field] for r in records),
+                         alphabet=ALPHABET, counts=counts,
+                         bin_labels=tuple(str(k) for k in range(width)),
+                         replicate_ids=tuple(independent))
+    return data, len(independent)
+
+
+def check_request(module: DiscoveryModule, request: DiscoveryRequest,
+                  adapter: Any) -> tuple[dict[str, Any], str]:
+    """The `check` stage: (the params merged over the module's defaults, the sequence field).
+    DiscoveryError: DISCOVERY_MODULE_CONTRACT_VIOLATION for a module whose info breaks 4.1,
+    PARAMS_INVALID, SCHEME_NOT_ALLOWED (blind with a module that sees profiles),
+    SCHEME_NOT_CERTIFIED."""
     info = module.info
     problems = info_problems(info)
     if problems:
         raise DiscoveryError("DISCOVERY_MODULE_CONTRACT_VIOLATION", problems)
     params = {**info.defaults, **request.params}
     problems = request_problems(request) + params_problems(info.params_schema, params)
+    field_name = request.sequence_field or default_sequence_field(adapter)
+    if field_name is None:
+        problems.append(f"sequence_field: required with the adapter {adapter.name} (name the "
+                        "unit field that holds the sequences)")
     if problems:
         raise DiscoveryError("PARAMS_INVALID", problems)
     scheme = request.scheme
     if scheme.type == "blind" and info.uses_profiles:
-        raise DiscoveryError("SCHEME_NOT_ALLOWED", [f"{info.name} sees profiles; blind needs a "
-                                                    "module that never does"])
+        raise DiscoveryError("SCHEME_NOT_ALLOWED", [(f"{info.name} sees profiles; blind needs a "
+                                                    "module that never does")])
     if scheme.type not in {"adaptive", "blind", "insample"} | set(info.certified_schemes):
-        raise DiscoveryError("SCHEME_NOT_CERTIFIED", [f"{scheme.type} is not certified for "
-                                                      f"{info.name} {info.version}"])
-    if data_summary(draft_dir) is None:
-        raise DiscoveryError("DISCOVERY_DATA_MISSING", ["the draft has no discovery data"])
-    adapter = _data_adapter(draft_dir)
-    return params, adapter, request.sequence_field or adapter.spec.inputs.counts.unit_field
+        raise DiscoveryError("SCHEME_NOT_CERTIFIED", [(f"{scheme.type} is not certified for "
+                                                      f"{info.name} {info.version}")])
+    return params, field_name
 
 
-def run_discovery(draft_dir: str, module: DiscoveryModule, request: DiscoveryRequest,
-                  on_event: Event | None = None, *,
+# --- run_discovery (7.3) -----------------------------------------------------------------------
+
+def run_discovery(loaded: LoadedDataset, module: DiscoveryModule, request: DiscoveryRequest,
+                  on_event: Event | None = None, *, root: str | None = None,
                   min_subsample_units: int = MIN_SUBSAMPLE_UNITS) -> RunInfo:
-    """Run discovery on the draft's discovery data and write the run folder (status PROPOSED);
-    an existing complete run with the same id is returned unchanged. Stages emit
-    ("stage.finished", {stage, status, duration_ms, ...}): check, build_data, run_id, step_<i>
-    (with fraction, n_units, n_candidates, n_strong), write. A step whose strength subsamples
-    would hold fewer than `min_subsample_units` units is skipped; the last step may not be.
-    DiscoveryError (`check_request`'s, and PARAMS_INVALID for too few discovery units) or
-    BudgetExceeded on failure."""
+    """Run discovery on a loaded dataset and write the run folder under the discovery store
+    (`root`, else `home()`); an existing complete run with the same id is returned unchanged.
+    The run id is a hash of the manifest's fingerprint, the adapter's unit contract, the
+    module, its params, the scheme and the limits. Stages emit ("stage.finished", {stage,
+    status, duration_ms, ...}): check, build_data, run_id, step_<i> (with fraction, n_units,
+    n_candidates, n_strong), write. A step whose strength subsamples would hold fewer than
+    `min_subsample_units` units is skipped; the last step may not be. DiscoveryError
+    (`check_request`'s, and PARAMS_INVALID for too few units) or BudgetExceeded on failure."""
     clock = _Clock(on_event or (lambda kind, data: None))
     info, scheme = module.info, request.scheme
-    params, adapter, sequence_field = check_request(draft_dir, module, request)
-    data_info = data_summary(draft_dir)
+    params, sequence_field = check_request(module, request, loaded.adapter)
     clock.done("check")
 
-    full, n_replicates = build_data(adapter, data_dir(draft_dir), sequence_field)
+    full, n_replicates = data_of(loaded, sequence_field)
     n = len(full.unit_keys)
     steps = steps_of(scheme)
     if round(scheme.strength.subsample * prefix_size(steps[-1], n)) < min_subsample_units:
         raise DiscoveryError("PARAMS_INVALID", [
-            f"the last step's strength subsamples hold fewer than {min_subsample_units} units "
-            f"({n} discovery units)"])
-    contract = data_contract_hash(adapter.spec, adapter.definition.logic)
+            (f"the last step's strength subsamples hold fewer than {min_subsample_units} units "
+            f"({n} units in the dataset)")])
+    contract = base.unit_contract(loaded.adapter)
     order = order_units(unit_ids64(full.unit_keys.tolist()), scheme.seed)
     clock.done("build_data", n_units=n)
 
     recorded = scheme_record(scheme)
-    data = {"sha256": data_info["sha256"], "n_units": n, "n_replicates": n_replicates}
-    identity = [data["sha256"], contract, info.name, info.version, params, recorded,
+    m = loaded.manifest
+    data = {"dataset_id": m.dataset_id, "manifest_fingerprint": m.fingerprint, "n_units": n,
+            "n_replicates": n_replicates}
+    identity = [m.fingerprint, contract, info.name, info.version, params, recorded,
                 request.max_candidates, sequence_field, min_subsample_units]
     run_id = "r_" + hashlib.sha256(canonical_json(identity)).hexdigest()[:12]
-    folder = os.path.join(runs_dir(draft_dir), run_id)
+    folder = os.path.join(runs_dir(root), run_id)
     clock.done("run_id", run_id=run_id)
     if os.path.isfile(os.path.join(folder, RUN_FILE)):
         return run_info(read_json(os.path.join(folder, RUN_FILE)), reused=True)
@@ -533,15 +473,16 @@ def run_discovery(draft_dir: str, module: DiscoveryModule, request: DiscoveryReq
             stop = found
             break
 
-    _write_run(folder, run_id, history, scheme, info, params, recorded, request, data, contract,
-               sequence_field, min_subsample_units, stop, full)
+    _write_run(folder, run_id, history, scheme, info, params, recorded, request, data,
+               {"name": loaded.adapter.name, "unit_contract": contract}, sequence_field,
+               min_subsample_units, stop, full)
     clock.done("write")
     return run_info(read_json(os.path.join(folder, RUN_FILE)), reused=False)
 
 
 def _write_run(folder: str, run_id: str, history: Sequence[_Step], scheme: SchemeRequest,
                info: Any, params: Mapping[str, Any], recorded: Mapping[str, Any],
-               request: DiscoveryRequest, data: Mapping[str, Any], contract: str,
+               request: DiscoveryRequest, data: Mapping[str, Any], adapter: Mapping[str, str],
                sequence_field: str, min_subsample_units: int, stop: str,
                full: DiscoveryData) -> None:
     """candidates.json, run.json and units.u64 into a temporary folder, renamed to `folder`."""
@@ -570,12 +511,12 @@ def _write_run(folder: str, run_id: str, history: Sequence[_Step], scheme: Schem
               "n_candidates": len(st.valid), "n_dropped": len(st.dropped),
               "n_strong": sum(v >= threshold for v in st.strength.values()),
               "strength": st.strength} for st in history]
-    run = {"run_id": run_id,
+    run = {"run_id": run_id, "created_at": _now(),
            "module": {"name": info.name, "version": info.version,
                       "uses_profiles": info.uses_profiles},
            "params": dict(params), "scheme": dict(recorded),
            "max_candidates": request.max_candidates, "min_subsample_units": min_subsample_units,
-           "sequence_field": sequence_field, "data": dict(data), "data_contract_hash": contract,
+           "sequence_field": sequence_field, "data": dict(data), "adapter": dict(adapter),
            "consumption": consumption, "steps": steps,
            "units_sha256": hashlib.sha256(units_bytes).hexdigest(),
            "outcome_blind": scheme.type == "blind",
@@ -601,93 +542,12 @@ def _write_run(folder: str, run_id: str, history: Sequence[_Step], scheme: Schem
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-# --- Editing adapter.yaml (7.5) ----------------------------------------------------------------
-
-def owned_item(item: Any, catalog: bool = False) -> bool:
-    """Whether a raw features (or catalog) item is owned by discovery: it has `origin`, or (a
-    feature) a learned source."""
-    if not isinstance(item, dict):
-        return False
-    source = item.get("source")
-    return "origin" in item or (not catalog and isinstance(source, dict) and "learned" in source)
+def _now() -> str:
+    import datetime as dt
+    return dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _content_end(node: yaml.Node) -> yaml.Mark:
-    """Where a node's own text ends (a block collection's end mark lies past what follows)."""
-    if isinstance(node, yaml.ScalarNode) or node.flow_style or not node.value:
-        return node.end_mark
-    last = node.value[-1]
-    return _content_end(last[1] if isinstance(last, tuple) else last)
-
-
-def _dump(data: Any, indent: str, first: str) -> list[str]:
-    """The YAML lines of `data`, the first prefixed by `first`, the others by `indent`."""
-    text = yaml.safe_dump(data, sort_keys=False, default_flow_style=False, allow_unicode=True,
-                          width=4096)
-    lines = text.splitlines()
-    return [first + lines[0]] + [indent + line for line in lines[1:]]
-
-
-def _item_line(lines: Sequence[str], node: yaml.Node) -> int:
-    """The line of the "- " indicator of a block sequence item."""
-    line, column = node.start_mark.line, node.start_mark.column
-    while not lines[line][:column].lstrip().startswith("-"):
-        line, column = line - 1, None
-    return line
-
-
-def edit_yaml(text: str, features: Sequence[Mapping[str, Any]],
-              catalog: Sequence[Mapping[str, Any]], block: Mapping[str, Any] | None) -> str:
-    """adapter.yaml with every owned features and catalog item and the discovery block removed,
-    and `features`, `catalog` and `block` (if not None) added: items after each sequence's
-    last item, the block at the end. Every other line is kept byte for byte (I-5).
-    DiscoveryError YAML_NOT_EDITABLE for a non-empty flow sequence that would change."""
-    lines = text.splitlines(keepends=True)
-    if lines and not lines[-1].endswith("\n"):
-        lines[-1] += "\n"
-    root = yaml.compose(text, Loader=yaml.SafeLoader)
-    data = s.load_yaml(text)
-    keys = {k.value: (k, v) for k, v in root.value}
-    edits: list[tuple[int, int, list[str]]] = []          # [start, end) lines -> lines
-    for name, new in (("features", features), ("catalog", catalog)):
-        key, seq = keys[name]
-        items = data[name]
-        owned = [owned_item(x, name == "catalog") for x in items]
-        if not any(owned) and not new:
-            continue
-        if seq.flow_style:
-            if items:
-                raise DiscoveryError("YAML_NOT_EDITABLE", [
-                    f"{name}: write the list in block style (one '- ' item per line) so "
-                    "discovered entries can be added and removed"])
-            line = seq.start_mark.line
-            row = lines[line]
-            head = row[:seq.start_mark.column].rstrip() + row[seq.end_mark.column:]
-            edits.append((line, line + 1, [head] + [
-                x + "\n" for item in new for x in _dump(dict(item), "    ", "  - ")]))
-            continue
-        starts = [_item_line(lines, node) for node in seq.value]
-        ends = [_content_end(node).line + 1 for node in seq.value]
-        indent = " " * lines[starts[0]].index("-")
-        if all(owned) and not new:
-            edits.append((key.start_mark.line, ends[-1], [
-                " " * key.start_mark.column + f"{name}: []\n"]))
-            continue
-        edits += [(a, b, []) for a, b, gone in zip(starts, ends, owned, strict=True) if gone]
-        if new:
-            edits.append((ends[-1], ends[-1], [x + "\n" for item in new for x in _dump(
-                dict(item), indent + "  ", indent + "- ")]))
-    if "discovery" in keys:
-        key, value = keys["discovery"]
-        edits.append((key.start_mark.line, _content_end(value).line + 1, []))
-    for start, end, new_lines in sorted(edits, key=lambda e: (e[0], e[1]), reverse=True):
-        lines[start:end] = new_lines
-    if block is not None:
-        lines += [x + "\n" for x in _dump({"discovery": dict(block)}, "", "")]
-    return "".join(lines)
-
-
-# --- apply_run and clear_discovery (7.5) -------------------------------------------------------
+# --- Learned sets of a run (7.5, separation spec 6.4) -----------------------------------------
 
 def slug(key: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", key.lower()).strip("_") or "x"
@@ -698,11 +558,11 @@ def feature_names(keys: Sequence[str], prefix: str) -> dict[str, str]:
     cut to 63 characters; a name taken by an earlier key gets the suffix _2, _3, ..."""
     out: dict[str, str] = {}
     for key in keys:
-        base = (prefix + slug(key))[:63].rstrip("_")
-        name, n = base, 1
+        stem = (prefix + slug(key))[:63].rstrip("_")
+        name, n = stem, 1
         while name in out.values():
             n += 1
-            name = f"{base[:63 - len(str(n)) - 1].rstrip('_')}_{n}"
+            name = f"{stem[:63 - len(str(n)) - 1].rstrip('_')}_{n}"
         out[key] = name
     return out
 
@@ -728,8 +588,8 @@ def select(rows: Sequence[Mapping[str, Any]], dropped: Sequence[Mapping[str, Any
         keys, weak = [r["key"] for r in rows[:selection.n]], selection.include_weak
         if not weak and any(status[k] == "WEAK" for k in keys):
             raise DiscoveryError("CANDIDATE_UNKNOWN", [
-                f"the top {selection.n} include WEAK candidates; set include_weak or choose "
-                "fewer"])
+                (f"the top {selection.n} include WEAK candidates; set include_weak or choose "
+                "fewer")])
     elif isinstance(selection, AllStrong):
         weak = selection.include_weak
         keys = [r["key"] for r in rows if weak or r["status"] == "STRONG"]
@@ -740,133 +600,97 @@ def select(rows: Sequence[Mapping[str, Any]], dropped: Sequence[Mapping[str, Any
     return keys, bool(weak)
 
 
-def _now() -> str:
-    return dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def run_folder(draft_dir: str, run_id: str) -> str:
-    """The folder of a complete run of the draft; DiscoveryError RUN_NOT_FOUND otherwise."""
-    folder = os.path.join(runs_dir(draft_dir), str(run_id))
+def run_folder(run_id: str, root: str | None = None) -> str:
+    """The folder of a complete run; DiscoveryError RUN_NOT_FOUND otherwise."""
+    folder = os.path.join(runs_dir(root), str(run_id))
     if not (isinstance(run_id, str) and s.RUN_ID.match(run_id)
             and os.path.isfile(os.path.join(folder, RUN_FILE))):
-        raise DiscoveryError("RUN_NOT_FOUND", [f"no run {run_id!r}"])
+        raise DiscoveryError("RUN_NOT_FOUND", [f"no discovery run {run_id!r}"])
     return folder
 
 
-def apply_run(drafts: DraftRepository, draft_id: str, run_id: str, selection: Selection,
-              name_prefix: str = "disc_") -> Draft:
-    """Write the selected candidates of a run into the draft (one atomic step, under the
-    drafts' lock): learned/<feature>.json each, the run's units.u64 and run.json, the owned
-    features and catalog entries and the discovery block, replacing those of an earlier run;
-    then delete the other runs. DiscoveryError RUN_NOT_FOUND, RUN_STALE, CANDIDATE_UNKNOWN,
-    FEATURE_NAME_CLASH or YAML_NOT_EDITABLE (SpecError for an invalid adapter.yaml) with
-    nothing changed."""
+def read_run(run_id: str, root: str | None = None) -> tuple[dict, dict, bytes]:
+    """(run.json, candidates.json, units.u64 bytes) of a complete run."""
+    folder = run_folder(run_id, root)
+    with open(os.path.join(folder, UNITS_FILE), "rb") as fh:
+        units = fh.read()
+    return (read_json(os.path.join(folder, RUN_FILE)),
+            read_json(os.path.join(folder, CANDIDATES_FILE)), units)
+
+
+def create_learned_set(run_id: str, selection: Selection, name_prefix: str = "disc_", *,
+                       root: str | None = None, learned_root: str | None = None
+                       ) -> learned.LearnedSet:
+    """The learned set of the selected candidates of a run: scorer `sequence` on the run's
+    sequence field, exclusion MASK, the run's units consumed (key "unit"), each candidate a
+    feature named by `feature_names`. The same selection of the same run gives the same set
+    (content addressed). DiscoveryError RUN_NOT_FOUND, CANDIDATE_UNKNOWN or PARAMS_INVALID;
+    learned.LearnedSetInvalid for a run that cannot become one (insample)."""
     if not (isinstance(name_prefix, str) and NAME_PREFIX.match(name_prefix)):
         raise DiscoveryError("PARAMS_INVALID", [
             f"name_prefix: must match {NAME_PREFIX.pattern[:-2]}"])
-    with drafts.lock:
-        root = drafts.path(draft_id)
-        folder = run_folder(root, run_id)
-        run = read_json(os.path.join(folder, RUN_FILE))
-        found = read_json(os.path.join(folder, CANDIDATES_FILE))
-        definition = read_definition(root)
-        spec = s.check(definition.spec_text, logic_files=set(definition.logic),
-                       reserved=drafts.reserved)
-        if run["data_contract_hash"] != data_contract_hash(spec, definition.logic):
-            raise DiscoveryError("RUN_STALE", [
-                f"run {run_id} read the data stages as they were before the last change of "
-                "the inputs, units, channels, drop reasons or params; run discovery again"])
-        keys, weak = select(found["candidates"], found["dropped"], selection)
-        names = feature_names(keys, name_prefix)
-        data = s.load_yaml(definition.spec_text)
-        taken = {x.get("name") for x in data["features"] if not owned_item(x)}
-        taken_catalog = {x.get("name") for x in data["catalog"] if not owned_item(x, True)}
-        clash = [n for n in names.values() if n in taken or n.upper() in taken_catalog]
-        if clash:
-            raise DiscoveryError("FEATURE_NAME_CLASH", [
-                f"{n}: a hand-written feature or catalog entry has this name; choose another "
-                "name_prefix" for n in clash])
-        rows = {r["key"]: r for r in found["candidates"]}
-        learned = [LearnedFeature(feature=names[k], run_id=run_id, canonical_key=k,
-                                  label=rows[k]["label"], status=rows[k]["status"],
-                                  strength=rows[k]["strength"],
-                                  outcome_blind=run["outcome_blind"],
-                                  artifact=rows[k]["artifact"]) for k in keys]
-        block = render_block(run, {"keys": keys, "include_weak": weak, "at": _now()})
-        text = edit_yaml(definition.spec_text,
-                         [s.to_data(render_feature(lf, run["sequence_field"]))
-                          for lf in learned],
-                         [s.to_data(render_catalog(lf)) for lf in learned], block)
-        files = {feature_file(lf.feature): json.dumps(lf.to_data(), indent=2, sort_keys=True
-                                                      ).encode("utf-8") + b"\n"
-                 for lf in learned}
-        for name in (UNITS_FILE, RUN_FILE):
-            with open(os.path.join(folder, name), "rb") as fh:
-                files[f"{run_dir(run_id)}/{name}"] = fh.read()
-        draft = drafts.replace_discovered(draft_id, text, files)
-        for other in os.listdir(runs_dir(root)):
-            if other != run_id and not other.startswith("."):    # ".tmp-*": a run being written
-                shutil.rmtree(os.path.join(runs_dir(root), other), ignore_errors=True)
-        return draft
+    run, found, units_bytes = read_run(run_id, root)
+    keys, weak = select(found["candidates"], found["dropped"], selection)
+    names = feature_names(keys, name_prefix)
+    rows = {r["key"]: r for r in found["candidates"]}
+    consumed = UnitSet.from_bytes(units_bytes)
+    features = [{"name": names[k], "canonical_key": k, "label": rows[k]["label"],
+                 "status": rows[k]["status"], "strength": rows[k]["strength"],
+                 "artifact": rows[k]["artifact"]} for k in keys]
+    data = run["data"]
+    return learned.create(learned.document(
+        adapter=run["adapter"]["name"], unit_contract=run["adapter"]["unit_contract"],
+        source={"dataset_id": data["dataset_id"],
+                "manifest_fingerprint": data["manifest_fingerprint"]},
+        discovery={"run_id": run_id, "module": {"name": run["module"]["name"],
+                                                "version": run["module"]["version"]},
+                   "params": run["params"], "scheme": run["scheme"],
+                   "outcome_blind": run["outcome_blind"],
+                   "selection": {"keys": keys, "include_weak": weak}},
+        scorer={"kind": "sequence", "field": run["sequence_field"], "alphabet": ALPHABET},
+        exclusion="MASK", key="unit", n=len(consumed),
+        consumed_sha256=hashlib.sha256(units_bytes).hexdigest(), features=features),
+        consumed, learned_root)
 
 
-def clear_discovery(drafts: DraftRepository, draft_id: str) -> Draft:
-    """Remove every owned features and catalog entry, the discovery block and learned/; the
-    discovery data and the runs stay."""
-    with drafts.lock:
-        root = drafts.path(draft_id)
-        with open(os.path.join(root, SPEC_FILE), encoding="utf-8") as fh:
-            text = fh.read()
-        return drafts.replace_discovered(draft_id, edit_yaml(text, [], [], None), {})
+# --- Reading runs (service 9.1) ----------------------------------------------------------------
+
+def list_runs(root: str | None = None, dataset_id: str | None = None,
+              fingerprint: str | None = None) -> list[dict[str, Any]]:
+    """Every complete run, newest first ({run_id, dataset_id, manifest_fingerprint, adapter,
+    module, stop, consumption, n_candidates, n_strong, created_at}), of the manifest
+    `dataset_id` and the manifest `fingerprint` if given."""
+    folder = runs_dir(root)
+    found = []
+    for name in os.listdir(folder) if os.path.isdir(folder) else []:
+        path = os.path.join(folder, name, RUN_FILE)
+        if s.RUN_ID.match(name) and os.path.isfile(path):
+            run = read_json(path)
+            data = run["data"]
+            if dataset_id not in (None, data.get("dataset_id")):
+                continue
+            if fingerprint not in (None, data.get("manifest_fingerprint")):
+                continue
+            found.append((os.path.getmtime(path), run))
+    out = []
+    for _, run in sorted(found, key=lambda x: (-x[0], x[1]["run_id"])):
+        row = dataclasses.asdict(run_info(run, reused=False))
+        del row["reused"]
+        row.update(dataset_id=run["data"].get("dataset_id"),
+                   manifest_fingerprint=run["data"].get("manifest_fingerprint"),
+                   adapter=run["adapter"]["name"],
+                   module={"name": run["module"]["name"], "version": run["module"]["version"]},
+                   created_at=run.get("created_at"))
+        out.append(row)
+    return out
 
 
-# --- Reading runs (service section 9.1) --------------------------------------------------------
-
-def _contract_now(draft_dir: str) -> str | None:
-    """The draft's data-contract hash now; None while adapter.yaml fails V-01 .. V-05."""
-    try:
-        return data_contract_hash(_data_adapter(draft_dir).spec, read_definition(draft_dir).logic)
-    except (DiscoveryError, SpecError):
-        return None
-
-
-def discovery_state(drafts: DraftRepository, draft_id: str) -> dict[str, Any]:
-    """{data, applied, runs}: the discovery data's summary, the applied run ({run,
-    applied_keys, stale}) and every complete run, newest first ({run_id, module, stop,
-    consumption, n_candidates, n_strong, applied, stale})."""
-    with drafts.lock:
-        draft = drafts.get(draft_id)
-        root = drafts.path(draft_id)
-        contract = _contract_now(root)
-        folder = runs_dir(root)
-        found = []
-        for name in os.listdir(folder) if os.path.isdir(folder) else []:
-            path = os.path.join(folder, name, RUN_FILE)
-            if s.RUN_ID.match(name) and os.path.isfile(path):
-                found.append((os.path.getmtime(path), read_json(path)))
-    applied = None if draft.discovery is None else draft.discovery["run"]
-    runs = [{**dataclasses.asdict(run_info(run, reused=False)),
-             "module": {"name": run["module"]["name"], "version": run["module"]["version"]},
-             "applied": run["run_id"] == applied,
-             "stale": run["data_contract_hash"] != contract}
-            for _, run in sorted(found, key=lambda x: (-x[0], x[1]["run_id"]))]
-    for run in runs:
-        del run["reused"]
-    return {"data": draft.discovery_data, "applied": draft.discovery, "runs": runs}
-
-
-def run_detail(drafts: DraftRepository, draft_id: str, run_id: str,
-               name_prefix: str = "disc_") -> dict[str, Any]:
+def run_detail(run_id: str, name_prefix: str = "disc_", root: str | None = None
+               ) -> dict[str, Any]:
     """What a run's review shows, computed on consumed units only (I-7): its inputs, steps and
     consumption, and a row per candidate (the kept ones in final order, then the dropped
-    ones) with the feature name applying it would give. RUN_NOT_FOUND for an unknown run."""
-    with drafts.lock:
-        root = drafts.path(draft_id)
-        folder = run_folder(root, run_id)
-        run = read_json(os.path.join(folder, RUN_FILE))
-        found = read_json(os.path.join(folder, CANDIDATES_FILE))
-        contract = _contract_now(root)
-        applied = drafts.get(draft_id).discovery
+    ones) with the feature name a learned set would give it. RUN_NOT_FOUND for an unknown run."""
+    run, found, _ = read_run(run_id, root)
     names = feature_names([c["key"] for c in found["candidates"]], name_prefix)
     rows = [{"key": c["key"], "label": c["label"], "status": c["status"], "drop_reason": None,
              "strength": c["strength"], "strength_by_step": c["strength_by_step"],
@@ -878,11 +702,10 @@ def run_detail(drafts: DraftRepository, draft_id: str, run_id: str,
               "feature_name_preview": None} for d in found["dropped"]]
     steps = [{k: st[k] for k in ("index", "fraction", "n_units", "n_candidates", "n_strong")}
              for st in run["steps"]]
-    return {"run_id": run_id, "module": {"name": run["module"]["name"],
-                                         "version": run["module"]["version"]},
+    return {"run_id": run_id, "dataset_id": run["data"].get("dataset_id"),
+            "adapter": run["adapter"]["name"],
+            "module": {"name": run["module"]["name"], "version": run["module"]["version"]},
             "params": run["params"], "scheme": run["scheme"],
             "sequence_field": run["sequence_field"], "data": run["data"],
             "consumption": run["consumption"], "steps": steps, "candidates": rows,
-            "diagnostics": found["diagnostics"], "outcome_blind": run["outcome_blind"],
-            "applied": applied is not None and applied["run"] == run_id,
-            "stale": run["data_contract_hash"] != contract}
+            "diagnostics": found["diagnostics"], "outcome_blind": run["outcome_blind"]}

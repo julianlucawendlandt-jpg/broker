@@ -21,7 +21,7 @@ from typing import Any, BinaryIO
 
 from data import manifest, store
 from data.adapters import base
-from data.contracts import BuildResult, Manifest, ManifestError
+from data.contracts import BuildResult, FeatureSelection, Manifest, ManifestError
 from storage import db
 from storage.errors import BlobCorrupted, StatusConflict, StorageError, TooLarge
 from storage.paths import MANIFEST, DataRoot, check_relpaths, remove_file
@@ -31,8 +31,10 @@ from . import convert
 from . import models as m
 from .config import ServiceConfig
 from .errors import ProblemError
-from .jobs import WorkerLimits, run_isolated
+from .jobs import WorkerLimits, homes, run_isolated
 from .registry import DatasetEntry, Registry, now
+
+MAX_BUILDS = 8                  # builds with other feature selections kept per dataset
 
 log = logging.getLogger(__name__)
 CHUNK = 1 << 20
@@ -211,22 +213,25 @@ class Snapshots:
 
     # --- Registering ---------------------------------------------------------------------------
 
-    def build_cached(self, loaded: Manifest, snapshot_id: str) -> tuple[BuildResult, bool]:
-        """(BuildResult, hit) through the cache in DATA_ROOT/builds/<snapshot_id>/. Stored
-        adapters build in a worker; a dataset that cannot be serialised is not cached. Builds
-        of one (snapshot, key) are serialised, so identical registrations build once."""
+    def build_cached(self, loaded: Manifest, snapshot_id: str,
+                     selection: FeatureSelection | None = None) -> tuple[BuildResult, bool]:
+        """(BuildResult, hit) through the cache in DATA_ROOT/builds/<snapshot_id>/, with the
+        feature selection (None: the manifest's [features]). Stored adapters build in a worker;
+        a dataset that cannot be serialised is not cached. Builds of one (snapshot, key) are
+        serialised, so identical registrations build once."""
         adapter = base.for_manifest(loaded)
         folder = self.root.builds_for(snapshot_id)
-        key = store.key(loaded, adapter)
+        key = store.key(loaded, adapter, selection)
         with self._builds.hold((snapshot_id, key)):
             if getattr(adapter, "kind", None) != "stored":
-                return store.cached_build(loaded, folder)
+                return store.cached_build(loaded, folder, selection)
             found = store.load(key, folder)
             if found is not None:
                 return found, True
-            ds, report = run_isolated("build", {"manifest": loaded,
-                                                "home": base.repository().home}, self.limits)
-            build = store.with_catalog(ds, report, adapter.name, adapter.version)
+            ds, report, exclusions = run_isolated(
+                "build", {**homes(), "manifest": loaded, "features": selection}, self.limits)
+            build = store.with_catalog(ds, report, adapter.name, adapter.version,
+                                       exclusions=exclusions)
             with contextlib.suppress(TypeError):        # mechanistic models: not cached
                 store.save(build, key, folder)
             return build, False
@@ -244,6 +249,7 @@ class Snapshots:
                     loaded = manifest.load(os.path.join(folder, MANIFEST))
                     self._check_integrity(snap, loaded, folder)
                     build, hit = self.build_cached(loaded, snapshot_id)
+                    exploration = self.explore(loaded)
             except (ProblemError, StorageError):        # they name no server path
                 raise
             except Exception as exc:
@@ -252,12 +258,93 @@ class Snapshots:
                     problem = hide(problem, folder, f"snapshot:{snapshot_id}")
                 raise ProblemError(hide(problem, self.root.path, DATA_ROOT_LABEL)) from exc
             dto = convert.dataset(self.registry.new_id("ds_"), convert.snapshot_ref(snap), label,
-                                  loaded, build, now())
+                                  loaded, build, now(), exploration[0])
             return self.registry.add_dataset(DatasetEntry(
                 dto=dto, manifest=loaded, build=build, build_hit=hit, snapshot_id=snapshot_id,
-                label=label))
+                label=label, exploration=exploration))
         finally:
             self.registry.end_registration(snapshot_id)
+
+    def explore(self, loaded: Manifest) -> tuple:
+        """(UnitTable, DatasetProfile) of a manifest's loaded dataset (`data.explore`);
+        stored adapters load in a worker."""
+        adapter = base.for_manifest(loaded)
+        if getattr(adapter, "kind", None) != "stored":
+            from data import assemble, explore
+            found = assemble.load(loaded)
+            return explore.unit_table(found), explore.profile(found)
+        return run_isolated("explore", {**homes(), "manifest": loaded}, self.limits)
+
+    def build_for(self, entry: DatasetEntry,
+                  selection: FeatureSelection | None) -> tuple[BuildResult, bool]:
+        """(BuildResult, hit) of a registered dataset with a feature selection: the dataset's
+        own build when the selection is the default; else the dataset's recent builds (at most
+        MAX_BUILDS, least recently used dropped), the build cache, or a build of the snapshot
+        materialized again. Errors name `snapshot:<id>`, never a server path."""
+        if selection is None or selection.is_default:
+            return entry.build, entry.build_hit
+        adapter = base.for_manifest(entry.manifest)
+        try:
+            k = store.key(entry.manifest, adapter, selection)
+        except Exception as exc:
+            raise ProblemError(convert.problem(exc)) from exc
+        with self.registry.lock:
+            found = entry.builds.get(k)
+            if found is not None:
+                entry.builds.move_to_end(k)
+                return found
+        folder = None
+        try:
+            with self.store.materialize(entry.snapshot_id) as folder:
+                loaded = manifest.load(os.path.join(folder, MANIFEST))
+                result = self.build_cached(loaded, entry.snapshot_id, selection)
+        except (ProblemError, StorageError):
+            raise
+        except Exception as exc:
+            problem = convert.problem(exc)
+            if folder is not None:
+                problem = hide(problem, folder, f"snapshot:{entry.snapshot_id}")
+            raise ProblemError(hide(problem, self.root.path, DATA_ROOT_LABEL)) from exc
+        with self.registry.lock:
+            entry.builds[k] = result
+            entry.builds.move_to_end(k)
+            while len(entry.builds) > MAX_BUILDS:
+                entry.builds.popitem(last=False)
+        return result
+
+    @contextlib.contextmanager
+    def manifest_for(self, entry: DatasetEntry) -> Iterator[Manifest]:
+        """The loaded Manifest of a registered dataset, its snapshot materialized for the
+        duration (a worker loads it). Errors name `snapshot:<id>`."""
+        folder = None
+        try:
+            with self.store.materialize(entry.snapshot_id) as folder:
+                yield manifest.load(os.path.join(folder, MANIFEST))
+        except (ProblemError, StorageError):
+            raise
+        except Exception as exc:
+            problem = convert.problem(exc)
+            if folder is not None:
+                problem = hide(problem, folder, f"snapshot:{entry.snapshot_id}")
+            raise ProblemError(hide(problem, self.root.path, DATA_ROOT_LABEL)) from exc
+
+    @contextlib.contextmanager
+    def loaded_for(self, entry: DatasetEntry) -> Iterator[Any]:
+        """The LoadedDataset of a registered dataset (`data.assemble.load` on its snapshot,
+        materialized for the duration). Errors name `snapshot:<id>`."""
+        from data import assemble
+        folder = None
+        try:
+            with self.store.materialize(entry.snapshot_id) as folder:
+                loaded = assemble.load(manifest.load(os.path.join(folder, MANIFEST)))
+                yield loaded
+        except (ProblemError, StorageError):
+            raise
+        except Exception as exc:
+            problem = convert.problem(exc)
+            if folder is not None:
+                problem = hide(problem, folder, f"snapshot:{entry.snapshot_id}")
+            raise ProblemError(hide(problem, self.root.path, DATA_ROOT_LABEL)) from exc
 
     @staticmethod
     def _check_integrity(snap: Snapshot, loaded: Manifest, folder: str) -> None:

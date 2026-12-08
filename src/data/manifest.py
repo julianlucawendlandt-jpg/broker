@@ -3,9 +3,12 @@
 A manifest is a TOML file. Paths in it are relative to its folder. Tables:
 
     [dataset]       id, adapter, optional adapter_version (X.Y.Z; stored adapters)
-    [params]        adapter parameters
+    [params]        adapter (loader) parameters; feature params are still accepted here, with
+                    the dataset warning FEATURE_PARAM_IN_PARAMS (separation spec 5.2)
     [annotation]    role -> path (or {path, checksum})
     [[replicates]]  id, kind, optional parent, files = [{path, channel?, checksum?}, ...]
+    [features]      optional: spec, version, learned_sets and the subtable params (the feature
+                    selection, separation spec 5.3)
     [analysis]      AnalysisSpec overrides plus `hypotheses`
 """
 from __future__ import annotations
@@ -20,7 +23,8 @@ from core.types import content_hash
 from .contracts import (REPLICATE_KINDS, VERSION, FileDecl, Manifest, ManifestError,
                         ReplicateDecl, UnknownAdapter)
 
-TABLES = ("dataset", "params", "annotation", "replicates", "analysis")
+TABLES = ("dataset", "params", "annotation", "replicates", "features", "analysis")
+FEATURE_KEYS = ("spec", "version", "learned_sets", "params")
 CHUNK = 1 << 20
 
 
@@ -82,9 +86,10 @@ def validate(raw: Mapping, root: str, known_adapters: Iterable[str]) -> list[str
     version = dataset.get("adapter_version") if isinstance(dataset, Mapping) else None
     if version is not None and not (isinstance(version, str) and VERSION.match(version)):
         problems.append(f"[dataset] adapter_version {version!r} is not a version X.Y.Z")
-    for table in ("params", "annotation", "analysis"):
+    for table in ("params", "annotation", "analysis", "features"):
         if not isinstance(raw.get(table, {}), Mapping):
             problems.append(f"[{table}] is not a table")
+    problems += features_problems(raw.get("features", {}))
 
     reps = raw.get("replicates", [])
     if not isinstance(reps, list) or not reps:
@@ -120,6 +125,26 @@ def validate(raw: Mapping, root: str, known_adapters: Iterable[str]) -> list[str
         elif entry.get("checksum") and file_digest(path) != str(entry["checksum"]).lower():
             problems.append(f"{where}: checksum mismatch for {rel!r}")
     return problems
+
+
+def features_problems(table: object) -> list[str]:
+    """Every problem of the [features] table (empty if none, or if it is not a table)."""
+    if not isinstance(table, Mapping):
+        return []
+    out = [f"[features] {k!r} is not a key (keys: {', '.join(FEATURE_KEYS)})"
+           for k in table if k not in FEATURE_KEYS]
+    spec = table.get("spec")
+    if spec is not None and not (isinstance(spec, str) and spec):
+        out.append("[features] spec must be a feature spec name")
+    version = table.get("version")
+    if version is not None and not (isinstance(version, str) and VERSION.match(version)):
+        out.append(f"[features] version {version!r} is not a version X.Y.Z")
+    sets = table.get("learned_sets", [])
+    if not (isinstance(sets, list) and all(isinstance(x, str) and x for x in sets)):
+        out.append("[features] learned_sets must be a list of learned set ids")
+    if not isinstance(table.get("params", {}), Mapping):
+        out.append("[features.params] is not a table")
+    return out
 
 
 def fingerprint(raw: Mapping, digests: Mapping[str, str],
@@ -189,6 +214,7 @@ def load(path: str, known_adapters: Iterable[str] | None = None) -> Manifest:
     return Manifest(dataset_id=str(raw["dataset"]["id"]), adapter=name,
                     params=dict(raw.get("params", {})), annotation=annotation,
                     replicates=replicates, analysis=dict(raw.get("analysis", {})), root=root,
+                    features=dict(raw.get("features", {})),
                     digests=digests, fingerprint=fingerprint(raw, digests, stored),
                     adapter_version=version, adapter_pinned=pinned is not None)
 

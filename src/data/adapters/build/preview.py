@@ -16,7 +16,7 @@ from ... import assemble
 from ...contracts import UnitRecord
 from ..utils import spec as s
 from ..utils.errors import SpecError
-from .validate import AdapterWarning, build_fixture, load_draft, warnings_of
+from .validate import AdapterWarning, analysis_defaults, build_fixture, load_draft, warnings_of
 
 MAX_PREVIEW_UNITS = 200
 
@@ -81,7 +81,7 @@ def preview_feature(draft_dir: str, feature: str, n_units: int, *,
     decl = adapter.spec.feature(feature)
     m, build = build_fixture(adapter)
     ds = build.dataset
-    params = assemble.resolve_params(adapter.param_defaults, m.params)
+    params = assemble.loader_params(adapter, m)
     raw = adapter.read(m, params)
     records = [UnitRecord(id=u.id, group=u.group, length=u.length, anchor=u.anchor,
                           meta=raw.units[u.id]) for u in ds.units]
@@ -98,7 +98,7 @@ def preview_feature(draft_dir: str, feature: str, n_units: int, *,
         kind, n_columns = built.kind, built.n_columns
     units = tuple(PreviewUnit(id=r.id, fields=dict(r.meta), value=_plain(v))
                   for r, v in zip(records[:n_units], values[:n_units], strict=True))
-    warnings = tuple(w for w in warnings_of(adapter.spec, build, adapter.analysis_defaults)
+    warnings = tuple(w for w in warnings_of(adapter.spec, build, analysis_defaults(adapter))
                      if w.feature == feature)
     return FeaturePreviewResult(feature=feature, role=decl.role, kind=kind,
                                 n_columns=n_columns, units=units,

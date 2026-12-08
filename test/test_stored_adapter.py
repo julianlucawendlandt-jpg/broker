@@ -17,7 +17,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from data import assemble, conformance, manifest, store
+from data import assemble, conformance, manifest, materialize, store
 from data import featurekit as fk
 from data.adapters import base, mpra
 from data.adapters.build import publish
@@ -28,6 +28,7 @@ from data.adapters.utils.definition import HASH_FILE, read_definition
 from data.adapters.utils.errors import (AdapterExists, DefinitionModified, SpecError,
                                         StarlarkError)
 from data.contracts import Drop, ReaderError, UnknownAdapter
+from data.features.presets import mpra as mpra_fs
 from service import convert
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -102,7 +103,13 @@ def assert_same_build(stored: assemble.BuildResult, ref: assemble.BuildResult) -
         same(getattr(ds, f), getattr(rs, f), f)
     same(stored.qc, ref.qc, "qc")
     p, q = dict(ds.provenance), dict(rs.provenance)
-    assert {k for k in p.keys() | q.keys() if p.get(k) != q.get(k)} <= ADAPTER_KEYS
+    # a v1 stored adapter's params hold its feature params and its feature spec is the
+    # embedded one: the params differ in where they are recorded, not in what they are
+    assert {k for k in p.keys() | q.keys() if p.get(k) != q.get(k)} <= ADAPTER_KEYS | {
+        "params", "features"}
+    assert ({**p["params"], **p["features"]["params"]}
+            == {**q["params"], **q["features"]["params"]})
+    assert p["features"]["learned_sets"] == q["features"]["learned_sets"]
     assert [h.name for h in stored.catalog] == [h.name for h in ref.catalog]
     for h, g in zip(stored.catalog, ref.catalog, strict=True):
         assert (h.components, h.stratum, h.extra_baseline, h.description) == (
@@ -119,7 +126,8 @@ def fx(tmp_path_factory):
         m = manifest.load(adapter.conformance_fixture(str(work / "stored")))
         built = assemble.build(m)
     ref_m = manifest.load(mpra.conformance_fixture(str(work / "ref")))
-    params = assemble.resolve_params(mpra.PARAM_DEFAULTS, ref_m.params)
+    # the stored (v1) adapter's params: mpra's loader params and its feature param nt_window
+    params = assemble.loader_params(adapter, m)
     return SimpleNamespace(adapter=adapter, m=m, built=built, ref_m=ref_m, params=params,
                            ref=assemble.build(ref_m), raw=adapter.read(m, params),
                            ref_raw=mpra.read(ref_m, params))
@@ -276,7 +284,7 @@ def test_da08_catalog_and_plants(fx, tmp_path):
     everything = {f.name for f in fx.adapter.spec.features}
     reordered = adapter_of(definition_copy(tmp_path / "order", yaml=[
         (SHUFFLED, ""), ("catalog:\n", "catalog:\n" + SHUFFLED)]))
-    names = [name for name, _, _ in mpra.CATALOG]
+    names = [name for name, _, _ in mpra_fs.CATALOG]
     assert [h.name for h in reordered.catalog(fx.params, everything)] == [
         "SHUFFLED", *[n for n in names if n != "SHUFFLED"]]
     bad = adapter_of(definition_copy(tmp_path / "plant", yaml=[
@@ -356,15 +364,17 @@ def test_st05_version_pinning(tmp_path, home):
 
 def test_st06_provenance_of_a_stored_build(tmp_path, home, fx):
     ref = publish_copy(tmp_path, home)
-    adapter = base.get(NAME)
+    base.get(NAME)                          # served by the store
     built = assemble.build(stored_manifest(tmp_path / "fx"))
     p = built.dataset.provenance
     assert (p["adapter_kind"], p["adapter_version"], p["adapter_definition_hash"]) == (
         "stored", "1.0.0", ref.definition_hash)
-    assert assemble.check_contract(built.dataset, built.catalog, adapter.analysis_defaults) == []
+    assert assemble.check_contract(built.dataset, built.catalog,
+                                   materialize.build_defaults(built)) == []
     builtin = dataclasses.replace(fx.ref.dataset, provenance={**fx.ref.dataset.provenance,
                                                               "adapter_kind": "stored"})
-    assert assemble.check_contract(builtin, fx.ref.catalog, mpra.ANALYSIS_DEFAULTS)
+    assert assemble.check_contract(builtin, fx.ref.catalog,
+                                   materialize.build_defaults(fx.ref))
 
 
 def test_st07_a_changed_definition_misses_the_cache(tmp_path, home):
