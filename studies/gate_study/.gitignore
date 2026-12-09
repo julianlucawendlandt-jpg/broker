@@ -1,0 +1,7 @@
+# Study outputs and the study's own environment (isolation rule 1).
+cache/
+results/
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/

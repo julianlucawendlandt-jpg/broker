@@ -1,0 +1,10 @@
+stage	task	family	replicate	id	arm	measure	bin	n	value
+SMOKE	*	*	*	X6	*	COPY_095: copy linked to its source		9	0.0
+SMOKE	*	*	*	X6	*	COPY_0999: copy linked to its source		9	1.0
+SMOKE	*	*	*	X6	*	COPY_EXACT: copy linked to its source		9	1.0
+SMOKE	*	*	*	X6	VERDICT@5	COPY_095: copy and source both dropped		9	0.1111111111111111
+SMOKE	*	*	*	X6	VERDICT@5	COPY_0999: copy and source both dropped		9	0.1111111111111111
+SMOKE	*	*	*	X6	VERDICT@5	COPY_EXACT: copy and source both dropped		9	0.0
+SMOKE	*	*	*	X6	VERDICT_NOID@5	COPY_095: copy and source both dropped		9	0.1111111111111111
+SMOKE	*	*	*	X6	VERDICT_NOID@5	COPY_0999: copy and source both dropped		9	0.2222222222222222
+SMOKE	*	*	*	X6	VERDICT_NOID@5	COPY_EXACT: copy and source both dropped		9	0.5555555555555556

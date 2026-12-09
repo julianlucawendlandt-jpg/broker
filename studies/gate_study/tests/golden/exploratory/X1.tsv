@@ -1,0 +1,17 @@
+stage	task	family	replicate	id	arm	measure	bin	n	value
+SMOKE	*	*	*	X1	NI@5	P(choose X)	(-inf, 0.0]	87	0.6206896551724138
+SMOKE	*	*	*	X1	NI@5	P(choose X)	(0.0, 0.5]	16	0.6875
+SMOKE	*	*	*	X1	NI@5	P(choose X)	(0.5, 1.0]	10	0.8
+SMOKE	*	*	*	X1	NI@5	P(choose X)	(1.0, 1.5]	4	1.0
+SMOKE	*	*	*	X1	NI@5	P(choose X)	(1.5, 2.0]	4	1.0
+SMOKE	*	*	*	X1	NI@5	P(choose X)	(2.0, inf]	38	0.9210526315789473
+SMOKE	*	*	*	X1	NI@5	retained null rate (X chosen, mu <= 0)		87	0.6206896551724138
+SMOKE	*	*	*	X1	NI@5	wrong drop rate (Y chosen, mu >= delta_star)		46	0.06521739130434782
+SMOKE	*	*	*	X1	VERDICT@5	P(choose X)	(-inf, 0.0]	87	0.7241379310344828
+SMOKE	*	*	*	X1	VERDICT@5	P(choose X)	(0.0, 0.5]	16	0.75
+SMOKE	*	*	*	X1	VERDICT@5	P(choose X)	(0.5, 1.0]	10	0.8
+SMOKE	*	*	*	X1	VERDICT@5	P(choose X)	(1.0, 1.5]	4	1.0
+SMOKE	*	*	*	X1	VERDICT@5	P(choose X)	(1.5, 2.0]	4	1.0
+SMOKE	*	*	*	X1	VERDICT@5	P(choose X)	(2.0, inf]	38	0.9736842105263158
+SMOKE	*	*	*	X1	VERDICT@5	retained null rate (X chosen, mu <= 0)		87	0.7241379310344828
+SMOKE	*	*	*	X1	VERDICT@5	wrong drop rate (Y chosen, mu >= delta_star)		46	0.021739130434782608

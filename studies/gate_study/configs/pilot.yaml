@@ -1,0 +1,38 @@
+# Pilot stage (SPEC 8.1 step 3): the main stage's design at R = 5 per cell, stage key PILOT.
+# delta_star is left null: it is computed from the pilot's own units (0.01 x median U(full)).
+# kappa is the pilot's starting value; analyse on PILOT estimates the value to lock.
+study: gate_study
+stage: PILOT
+root_seed: 20261208
+alpha: 0.05
+power_target: 0.8
+delta_star_rel: 0.01
+delta_star: {}
+kappa: {T1: 0.25, T2: 0.25}      # starting value; the locked value comes from the pilot
+replicates: 5
+seeds: {decision: 20, oracle: 20, aa: 20, s0: 5, looks: [5, 10, 15, 20]}
+futility_power: 0.4
+tasks:
+  T1: {source: synthetic, kind: classification, train: 10000, shards: 20, shard_size: 2000, audit: 200000}
+  T2: {source: synthetic, kind: regression, train: 10000, shards: 20, shard_size: 2000, audit: 200000}
+  T3: {source: covtype, kind: classification, train: 20000, shards: 20, shard_size: 2000, audit: 200000, null: 6}
+  T4: {source: california_housing, kind: regression, train: 5000, shards: 20, shard_size: 300, audit: rest, null: 4}
+redundant: {exact: 1, rho: [0.999, 0.95]}
+families: [M1, M2, M3]
+d3: {families: [M2, M3], k: 16}
+identifiability: {inflation_max: 10.0, link_corr: 0.9, null_loading: 1.0e-6}
+oracle: {ambiguity_se: 2.0}
+analysis:
+  n_flip: 10000
+  n_boot: 10000
+  ni_margin: 0.02
+  seed_cap_h3: 12
+  validity_tol: 0.025
+  v2_tol: 0.05
+  calib_tau: 0.10
+  se_target: 0.01
+  max_replicates: 50
+data_home: ~/scikit_learn_data
+download: false
+sklearn_version: null
+compute: {workers: 32, cpu_hours_max: null}

@@ -1,0 +1,31 @@
+stage	task	family	replicate	id	arm	measure	bin	n	value
+SMOKE	*	*	*	X4	NAIVE@1	error rate at 0.5x		286	0.4405594405594406
+SMOKE	*	*	*	X4	NAIVE@1	error rate at 2.0x		250	0.448
+SMOKE	*	*	*	X4	NAIVE@20	error rate at 0.5x		286	0.32167832167832167
+SMOKE	*	*	*	X4	NAIVE@20	error rate at 2.0x		250	0.304
+SMOKE	*	*	*	X4	NAIVE@5	error rate at 0.5x		286	0.34265734265734266
+SMOKE	*	*	*	X4	NAIVE@5	error rate at 2.0x		250	0.336
+SMOKE	*	*	*	X4	NAIVE@SBAR	error rate at 0.5x		286	0.32167832167832167
+SMOKE	*	*	*	X4	NAIVE@SBAR	error rate at 2.0x		250	0.336
+SMOKE	*	*	*	X4	NI@5	error rate at 0.5x		286	0.44755244755244755
+SMOKE	*	*	*	X4	NI@5	error rate at 2.0x		250	0.448
+SMOKE	*	*	*	X4	ONE_SE@5	error rate at 0.5x		286	0.2517482517482518
+SMOKE	*	*	*	X4	ONE_SE@5	error rate at 2.0x		250	0.2
+SMOKE	*	*	*	X4	SIG@5	error rate at 0.5x		286	0.2937062937062937
+SMOKE	*	*	*	X4	SIG@5	error rate at 2.0x		250	0.2
+SMOKE	*	*	*	X4	SIG@SBAR	error rate at 0.5x		286	0.2867132867132867
+SMOKE	*	*	*	X4	SIG@SBAR	error rate at 2.0x		250	0.2
+SMOKE	*	*	*	X4	VERDICT@20	error rate at 0.5x		286	0.3321678321678322
+SMOKE	*	*	*	X4	VERDICT@20	error rate at 2.0x		250	0.268
+SMOKE	*	*	*	X4	VERDICT@5	error rate at 0.5x		286	0.38461538461538464
+SMOKE	*	*	*	X4	VERDICT@5	error rate at 2.0x		250	0.32
+SMOKE	*	*	*	X4	VERDICT_SEQ	error rate at 0.5x		286	0.3986013986013986
+SMOKE	*	*	*	X4	VERDICT_SEQ	error rate at 2.0x		250	0.328
+SMOKE	*	*	*	X4	VERDICT_SEQ - NAIVE@SBAR	H1 estimate at 0.5x		0	0.07692307692307693
+SMOKE	*	*	*	X4	VERDICT_SEQ - NAIVE@SBAR	H1 estimate at 2.0x		0	-0.008
+SMOKE	*	*	*	X4	VERDICT_SEQ - NAIVE@SBAR	H1 p at 0.5x		0	0.24747525247475252
+SMOKE	*	*	*	X4	VERDICT_SEQ - NAIVE@SBAR	H1 p at 2.0x		0	1.0
+SMOKE	*	*	*	X4	VERDICT_SEQ - SIG@SBAR	H2 estimate at 0.5x		0	0.11188811188811189
+SMOKE	*	*	*	X4	VERDICT_SEQ - SIG@SBAR	H2 estimate at 2.0x		0	0.128
+SMOKE	*	*	*	X4	VERDICT_SEQ - SIG@SBAR	H2 p at 0.5x		0	0.2532746725327467
+SMOKE	*	*	*	X4	VERDICT_SEQ - SIG@SBAR	H2 p at 2.0x		0	0.25007499250074994

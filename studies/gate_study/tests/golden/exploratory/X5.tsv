@@ -1,0 +1,27 @@
+stage	task	family	replicate	id	arm	measure	bin	n	value
+SMOKE	*	*	*	X5	NAIVE@1	cost-weighted error, missed gain x0.5		266	0.39473684210526316
+SMOKE	*	*	*	X5	NAIVE@1	cost-weighted error, missed gain x2.0		266	0.5413533834586466
+SMOKE	*	*	*	X5	NAIVE@20	cost-weighted error, missed gain x0.5		266	0.2819548872180451
+SMOKE	*	*	*	X5	NAIVE@20	cost-weighted error, missed gain x2.0		266	0.3383458646616541
+SMOKE	*	*	*	X5	NAIVE@5	cost-weighted error, missed gain x0.5		266	0.3007518796992481
+SMOKE	*	*	*	X5	NAIVE@5	cost-weighted error, missed gain x2.0		266	0.39097744360902253
+SMOKE	*	*	*	X5	NAIVE@SBAR	cost-weighted error, missed gain x0.5		266	0.2781954887218045
+SMOKE	*	*	*	X5	NAIVE@SBAR	cost-weighted error, missed gain x2.0		266	0.3684210526315789
+SMOKE	*	*	*	X5	NI@5	cost-weighted error, missed gain x0.5		266	0.41729323308270677
+SMOKE	*	*	*	X5	NI@5	cost-weighted error, missed gain x2.0		266	0.45112781954887216
+SMOKE	*	*	*	X5	ONE_SE@5	cost-weighted error, missed gain x0.5		266	0.15037593984962405
+SMOKE	*	*	*	X5	ONE_SE@5	cost-weighted error, missed gain x2.0		266	0.3308270676691729
+SMOKE	*	*	*	X5	SIG@5	cost-weighted error, missed gain x0.5		266	0.13533834586466165
+SMOKE	*	*	*	X5	SIG@5	cost-weighted error, missed gain x2.0		266	0.45112781954887216
+SMOKE	*	*	*	X5	SIG@SBAR	cost-weighted error, missed gain x0.5		266	0.12406015037593984
+SMOKE	*	*	*	X5	SIG@SBAR	cost-weighted error, missed gain x2.0		266	0.42857142857142855
+SMOKE	*	*	*	X5	VERDICT@20	cost-weighted error, missed gain x0.5		266	0.2631578947368421
+SMOKE	*	*	*	X5	VERDICT@20	cost-weighted error, missed gain x2.0		266	0.3533834586466165
+SMOKE	*	*	*	X5	VERDICT@5	cost-weighted error, missed gain x0.5		266	0.30639097744360905
+SMOKE	*	*	*	X5	VERDICT@5	cost-weighted error, missed gain x2.0		266	0.4699248120300752
+SMOKE	*	*	*	X5	VERDICT_SEQ	cost-weighted error, missed gain x0.5		266	0.27631578947368424
+SMOKE	*	*	*	X5	VERDICT_SEQ	cost-weighted error, missed gain x2.0		266	0.49624060150375937
+SMOKE	*	*	*	X5	VERDICT_SEQ - NAIVE@SBAR	estimate, missed gain x0.5		0	-0.0018796992481203006
+SMOKE	*	*	*	X5	VERDICT_SEQ - NAIVE@SBAR	estimate, missed gain x2.0		0	0.12781954887218044
+SMOKE	*	*	*	X5	VERDICT_SEQ - NAIVE@SBAR	p, missed gain x0.5		0	1.0
+SMOKE	*	*	*	X5	VERDICT_SEQ - NAIVE@SBAR	p, missed gain x2.0		0	0.24767523247675233

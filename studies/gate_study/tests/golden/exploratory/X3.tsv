@@ -1,0 +1,7 @@
+stage	task	family	replicate	id	arm	measure	bin	n	value
+SMOKE	*	M1	*	X3	evalcore.compare.evidence	share of A/A pairs p <= alpha		1	0.0
+SMOKE	*	M2	*	X3	evalcore.compare.evidence	share of A/A pairs p <= alpha		1	1.0
+SMOKE	*	M3	*	X3	evalcore.compare.evidence	share of A/A pairs p <= alpha		1	0.0
+SMOKE	T1	M1	*	X3	evalcore.compare.evidence	share of A/A pairs p <= alpha		1	0.0
+SMOKE	T1	M2	*	X3	evalcore.compare.evidence	share of A/A pairs p <= alpha		1	1.0
+SMOKE	T1	M3	*	X3	evalcore.compare.evidence	share of A/A pairs p <= alpha		1	0.0

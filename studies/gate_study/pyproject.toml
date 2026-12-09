@@ -1,0 +1,42 @@
+[project]
+name = "gatestudy"
+dynamic = ["version"]
+description = "Calibrated verdicts as decision gates in ML model selection (studies/gate_study/SPEC.md)"
+# The spec (section 6.2) asks for >= 3.11. The framework's own pyproject requires >= 3.12, and the
+# study imports the framework, so 3.12 is the real floor.
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.2,<2.3",          # the framework's pins (repository pyproject.toml)
+    "scipy>=1.16,<1.17",
+    "scikit-learn>=1.4",        # the exact version is pinned in configs/main.yaml at lock (O-3)
+    "pyyaml>=6",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/gatestudy/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gatestudy"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "-m", "not slow"]
+markers = ["slow: runs the smoke stage end to end (minutes); deselected by default"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+extend-select = ["I", "C4", "PIE", "RUF", "FURB"]
+ignore = ["RUF005"]          # tuple concatenation reads better than unpacking for column lists
+
+[tool.ruff.lint.isort]
+known-first-party = ["gatestudy", "gate_helpers"]
