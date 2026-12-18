@@ -1,0 +1,37 @@
+pass	task	hypothese	status	grund
+POSITIONS/ohne Schichten	T1		RAN	
+POSITIONS/ohne Schichten	T2		RAN	
+POSITIONS/ohne Schichten	T3		RAN	
+POSITIONS/ohne Schichten	T8		SKIPPED	NO_CROSS_PAIR
+POSITIONS/ohne Schichten	T4	nacht	RAN	
+POSITIONS/ohne Schichten	T5	nacht	RAN	
+POSITIONS/ohne Schichten	T6	nacht	SKIPPED	NOT_APPLICABLE
+POSITIONS/ohne Schichten	T7	nacht	RAN	
+POSITIONS/ohne Schichten	T9	nacht	SKIPPED	NO_MECHANISTIC_MODEL
+POSITIONS/ohne Schichten	T10	nacht	RAN	
+POSITIONS/ohne Schichten	T11	nacht	SKIPPED	NOT_APPLICABLE
+UNITS/ohne Schichten	T1		RAN	
+UNITS/ohne Schichten	T2		RAN	
+UNITS/ohne Schichten	T3		RAN	
+UNITS/ohne Schichten	T8		SKIPPED	NO_CROSS_PAIR
+UNITS/ohne Schichten	T4	dunkel_anteil	RAN	
+UNITS/ohne Schichten	T4	dunkelheit	RAN	
+UNITS/ohne Schichten	T4	daemmerung	RAN	
+UNITS/ohne Schichten	T5	dunkel_anteil	RAN	
+UNITS/ohne Schichten	T5	dunkelheit	RAN	
+UNITS/ohne Schichten	T5	daemmerung	RAN	
+UNITS/ohne Schichten	T6	dunkel_anteil	SKIPPED	NOT_APPLICABLE
+UNITS/ohne Schichten	T6	dunkelheit	SKIPPED	NOT_APPLICABLE
+UNITS/ohne Schichten	T6	daemmerung	SKIPPED	NOT_APPLICABLE
+UNITS/ohne Schichten	T7	dunkel_anteil	RAN	
+UNITS/ohne Schichten	T7	dunkelheit	RAN	
+UNITS/ohne Schichten	T7	daemmerung	RAN	
+UNITS/ohne Schichten	T9	dunkel_anteil	SKIPPED	NO_MECHANISTIC_MODEL
+UNITS/ohne Schichten	T9	dunkelheit	SKIPPED	NO_MECHANISTIC_MODEL
+UNITS/ohne Schichten	T9	daemmerung	SKIPPED	NO_MECHANISTIC_MODEL
+UNITS/ohne Schichten	T10	dunkel_anteil	RAN	
+UNITS/ohne Schichten	T10	dunkelheit	RAN	
+UNITS/ohne Schichten	T10	daemmerung	RAN	
+UNITS/ohne Schichten	T11	dunkel_anteil	SKIPPED	NOT_APPLICABLE
+UNITS/ohne Schichten	T11	dunkelheit	SKIPPED	NOT_APPLICABLE
+UNITS/ohne Schichten	T11	daemmerung	SKIPPED	NOT_APPLICABLE

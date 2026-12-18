@@ -1,0 +1,89 @@
+Altersprofile der Berliner Planungsräume, Stichtag 31.12.2025
+=============================================================
+
+[++] bandbreite: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Vorhersagegewinn +2.148e-02 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0050; Trennschärfe 1.00; Streuung beta = 201
+
+[++] nachbarprofil: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Vorhersagegewinn +8.802e-02 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0150; Trennschärfe 1.00; Streuung beta = 201
+
+[++] fremdprofil: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Vorhersagegewinn +4.377e-02 nats/Zählung; Zufallstest p = 0.0250; p (Holm-korrigiert) = 0.0500; Trennschärfe 1.00; Streuung beta = 201
+
+[--] fremdprofil_im_bezirk: sicher nicht vorhanden
+    Der vermutete Effekt kommt in diesen Daten nicht vor – und die Datenmenge hätte gereicht, um ihn zu finden, wenn es ihn gäbe.
+    Vorhersagegewinn +6.297e-02 nats/Zählung; Zufallstest p = 0.7600; p (Holm-korrigiert) = 0.7600; Trennschärfe 1.00; Streuung beta = 201
+
+Datenlage
+---------
+Gelesen wurden 3.913.644 Einwohnerinnen und Einwohner in 540 Planungsräumen, verteilt auf 32 feine Altersklassen; dieselben Menschen sind zusätzlich in 9 groben Klassen veröffentlicht.
+Der Entwurf RAEUME prüft 537 Planungsräume aus 12 Bezirken.
+Der Entwurf REGIONEN prüft 135 Bezirksregionen, deren Planungsräume in zwei Hälften geteilt sind.
+Der Verweis https://www.statistik-berlin-brandenburg.de/opendata/EWR_L21_202512E_Matrix.csv antwortet mit 200 (text/html) und liefert HTML: der Link ist als CSV katalogisiert, liefert aber eine Webseite.
+Der Verweis https://download.statistik-berlin-brandenburg.de/c9771e49e9b212b3/f6a9c1df6163/EWR_L21_202512E_Matrix.csv antwortet mit 200 (text/csv) und liefert CSV: der Link liefert die Datei.
+
+Was die feine Alterseinteilung hergibt
+--------------------------------------
+Jede Hypothese musste die grobe Altersklasse schlagen – die zweite Einteilung derselben Menschen, die das Amt selbst veröffentlicht. Der Vorhersagegewinn sagt, wie viel die feinere Angabe darüber hinaus trägt:
+- bandbreite: nachweisbar, Vorhersagegewinn 0,0215 nats je Zählung
+- fremdprofil: nachweisbar, Vorhersagegewinn 0,0438 nats je Zählung
+- fremdprofil_im_bezirk: sicher nicht vorhanden, Vorhersagegewinn 0,0630 nats je Zählung
+- nachbarprofil: nachweisbar, Vorhersagegewinn 0,0880 nats je Zählung
+Der Vergleich, auf den es ankommt, ist nachbarprofil gegen seine beiden Gegenproben: fremdprofil_im_bezirk stammt aus derselben zurückgehaltenen Gruppe, nur vom falschen Ort, und fremdprofil aus einem anderen Bezirk. Was nachbarprofil darüber hinaus erklärt, ist die Zuordnung zwischen einem Ort und seiner Umgebung.
+
+Dieselbe Frage, zwei Hälften derselben Region
+---------------------------------------------
+Dieselben Hypothesen, aber die Belege kommen aus der jeweils anderen Hälfte derselben Bezirksregion statt aus einem zurückgehaltenen Bezirk:
+- bandbreite: nachweisbar, Vorhersagegewinn 0,0215 nats je Zählung
+- fremdprofil: sicher nicht vorhanden, Vorhersagegewinn 0,0448 nats je Zählung
+- fremdprofil_im_bezirk: sicher nicht vorhanden, Vorhersagegewinn 0,0705 nats je Zählung
+- nachbarprofil: nachweisbar, Vorhersagegewinn 0,0876 nats je Zählung
+Die Streuung zwischen den beiden Hälften ist beta = 1.134,7 (Vertrauensbereich 896,6 bis 1.428,7, 135 Paare). Weil keine Person in beiden Hälften gezählt ist, misst diese Zahl keine Messungenauigkeit, sondern wie stark die Planungsräume einer Bezirksregion in ihrem Altersaufbau voneinander abweichen.
+Die beiden Hälften stimmen über die Lage der Zählungen zu 88,2 % überein, und zwar schon bei Klassenbreite 1: Die Altersachse wiederholt sich in voller Feinheit, die feine Einteilung ist also keine Scheingenauigkeit.
+
+Wie weit die Ähnlichkeit reicht
+-------------------------------
+Dieselbe Analyse, nur die Umgebung wird weiter gefasst:
+- Bezirksregion: bandbreite: ++ 0,0215, fremdprofil: ++ 0,0438, fremdprofil_im_bezirk: -- 0,0630, nachbarprofil: ++ 0,0880
+- Prognoseraum: bandbreite: ++ 0,0215, fremdprofil: ++ 0,0471, fremdprofil_im_bezirk: -- 0,0682, nachbarprofil: ++ 0,0901
+- Bezirk: bandbreite: ++ 0,0215, fremdprofil: -- 0,0528, fremdprofil_im_bezirk: -- 0,0815, nachbarprofil: -- 0,0798
+Die Zahl hinter dem Zeichen ist der Vorhersagegewinn in nats je Zählung. Auf den Vorhersagegewinn allein kommt es dabei nicht an: Er bleibt über die Ebenen hinweg fast gleich. Entscheidend ist, ob der Zufallstest standhält – also ob die Umgebung noch etwas über *diesen* Ort sagt oder nur noch über den Bezirk, in dem er liegt.
+Auf der Ebene „Bezirk“ ist die Ähnlichkeit nicht mehr nachweisbar, auf den engeren Ebenen schon. Genau diesen Verlust nimmt eine Auswertung in Kauf, die Altersdaten über ganze Bezirke mittelt.
+
+Hinweise und Quellen
+--------------------
+- 2 Planungsräume sind mit 'NA' veröffentlicht, also ohne jede Zahl: 03400831, 06200418
+- Alle 540 veröffentlichten Zeilen sind in sich stimmig: feine Altersklassen, grobe Altersklassen und Geschlechter summieren sich jeweils auf die Einwohnerzahl, und die groben Klassen sind genau die Summe ihrer feinen
+- 3 Planungsräume haben weniger als 100 Einwohner und sind nicht gezählt
+- 2 Planungsräume sind ohne Zahlen veröffentlicht und bleiben leer – sie werden nicht mit Null und nicht mit einem Mittelwert gefüllt
+- 8 von 537 Einheiten haben keine Nachbarn unter demselben übergeordneten Raum; für sie ist kein Nachbarprofil definiert (NaN), der Kern lässt sie bei diesen Aufgaben außen vor
+- Grundlage jeder Hypothese ist die grobe Altersklasse, also die zweite Einteilung derselben Menschen, die das Amt selbst veröffentlicht (9 Klassen gegen 32 feine)
+- fremdprofil ist die Gegenprobe: dasselbe Nachbarprofil, aber aus einem anderen Bezirk – es darf nicht nachweisbar sein
+- fremdprofil_im_bezirk ist die zweite Gegenprobe: ein Nachbarprofil aus demselben Bezirk, also aus derselben zurückgehaltenen Gruppe, aber vom falschen Ort – nur die Zuordnung ist zerstört
+- 8 Bezirksregionen bestehen aus einem einzigen Planungsraum und lassen sich nicht in zwei Hälften teilen
+- Quelle: Einwohnerinnen und Einwohner in Berlin in LOR-Planungsräumen am 31.12.2025: Amt für Statistik Berlin-Brandenburg, Creative Commons Namensnennung (CC BY), https://daten.berlin.de/datensaetze/einwohnerinnen-und-einwohner-in-berlin-in-lor-planungsraumen-am-31-12-2025; Daten unverändert übernommen und je Planungsraum zu Altersprofilen zusammengefasst.
+- Katalogeintrag: https://daten.berlin.de/datensaetze/einwohnerinnen-und-einwohner-in-berlin-in-lor-planungsraumen-am-31-12-2025
+- katalogisierte Datei: https://www.statistik-berlin-brandenburg.de/opendata/EWR_L21_202512E_Matrix.csv
+- tatsächlich gelesen: https://download.statistik-berlin-brandenburg.de/c9771e49e9b212b3/f6a9c1df6163/EWR_L21_202512E_Matrix.csv
+- Datensatzbeschreibung: https://www.statistik-berlin-brandenburg.de/opendata/Beschreibung_EWR_Datenpool_202311.pdf
+
+Begriffe
+--------
+- Einheit: das, worin gezählt wird (Zählstelle und Woche, Bezirk und Jahr)
+- Position: wo innerhalb der Einheit gezählt wird (Stunde, Tag, Altersjahr)
+- Wiederholung: eine zweite, unabhängige Messung derselben Einheit
+- Teilmessung: zwei Hälften derselben Messung, keine Wiederholung
+- Vorhersagegewinn: wie viel besser die Hypothese zurückgehaltene Zählungen vorhersagt, in nats je Zählung
+- Zufallstest: dieselbe Rechnung mit absichtlich vertauschter Hypothese
+- Schichten: innerhalb welcher Gruppen der Zufallstest vertauschen darf
+- Trennschärfe: die Chance, einen Effekt dieser Größe zu finden, wenn es ihn gibt
+- Streuung: wie stark sich zwei Wiederholungen über den reinen Zählzufall hinaus unterscheiden
+- Ausdünnung: dieselbe Rechnung mit künstlich weniger Zählungen
+- kleinster nachweisbarer Effekt: alles Kleinere bliebe in diesen Daten unsichtbar
+- Einheit hier: ein Planungsraum (RAEUME) bzw. eine Bezirksregion, deren Planungsräume in zwei Hälften geteilt sind (REGIONEN)
+- Position hier: eine der 32 feinen Altersklassen, von 0 bis unter 1 bis 95 bis unter 110
+- Grobe Altersklasse: die zweite, neunteilige Einteilung derselben Menschen, die das Amt selbst veröffentlicht – sie ist die Grundlage, die jede Hypothese schlagen muss
+- Nachbarprofil: das Altersprofil der übrigen Einheiten unter demselben übergeordneten Raum (Bezirksregion, Prognoseraum oder Bezirk), ohne die Einheit selbst

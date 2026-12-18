@@ -1,0 +1,5 @@
+hypothese	null	beweglichkeit_in_schichten	beweglichkeit_in_einheiten	beweglichkeit_zwischen_einheiten	massgeblich	testbar
+dunkel_anteil	UNITS	0.0	1.0	0.9576923076923077	0.9576923076923077	TRUE
+daemmerung_anteil	UNITS	0.0	1.0	0.9576923076923077	0.9576923076923077	TRUE
+nachtstunden	POSITIONS	0.0	1.0	0.0	1.0	TRUE
+polizei_dunkelheit	UNITS	0.0	1.0	0.9576923076923077	0.9576923076923077	TRUE

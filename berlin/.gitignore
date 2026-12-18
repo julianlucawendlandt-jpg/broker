@@ -1,0 +1,3 @@
+# Downloaded open data (untrusted input, never committed) and analysis outputs.
+cache/
+out/

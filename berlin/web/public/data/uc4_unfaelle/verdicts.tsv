@@ -1,0 +1,5 @@
+hypothese	verdict	symbol	ampel	grund	hinweise	vorhersagegewinn	p	p_holm	trennschaerfe
+dunkel_anteil	RECOVERABLE	++	nachweisbar			0.018256755246342404	0.005	0.01	1.0
+daemmerung_anteil	RECOVERABLE	++	nachweisbar		TRANSFER_IMPRECISE	0.00016082426797453837	0.005	0.01	1.0
+nachtstunden	RECOVERABLE	++	nachweisbar			0.01625563350645929	0.005	0.005	0.6
+polizei_dunkelheit	UNDERPOWERED	?	zu wenig Daten		TRANSFER_IMPRECISE	0.000369853412276491	1.0	1.0	0.45

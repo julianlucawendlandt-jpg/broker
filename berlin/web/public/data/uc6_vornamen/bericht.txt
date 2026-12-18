@@ -1,0 +1,69 @@
+Was verrät ein Vorname über den Bezirk? – Berlin 2017–2023
+==========================================================
+
+[++] vorjahresprofil: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Vorhersagegewinn +1.112e-02 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0100; Trennschärfe 1.00; Streuung beta = 566
+
+[--] fremdprofil: sicher nicht vorhanden
+    Der vermutete Effekt kommt in diesen Daten nicht vor – und die Datenmenge hätte gereicht, um ihn zu finden, wenn es ihn gäbe.
+    Hinweis: Der Schätzbereich des Vorhersagegewinns schließt die Null ein.
+    Hinweis: Der Effekt zeigt sich nicht in jeder zurückgehaltenen Teilmenge.
+    Vorhersagegewinn -7.527e-05 nats/Zählung; Zufallstest p = 0.6000; p (Holm-korrigiert) = 0.6000; Trennschärfe 1.00; Streuung beta = 566
+
+[++] selten_x_vorjahresprofil: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Hinweis: Der Schätzbereich des Vorhersagegewinns schließt die Null ein.
+    Vorhersagegewinn +3.879e-04 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0050; Trennschärfe 1.00; Streuung beta = 755
+
+Datenlage
+---------
+KOHORTE 2023: 383 Namen aus 24 Anfangsbuchstaben, 31.812 Namensnennungen
+Über die Jahrgänge 2017–2023 sind 177.602 von 449.722 Namensnennungen (39.5%) auf Bezirksebene unsichtbar: entweder nur berlinweit mit Namen oder nur als Zahl ohne Namen.
+Im Jahrgang 2023 beurkundete das Standesamt Tempelhof-Schöneberg 6.178 Namensnennungen, das von Reinickendorf 251 – ein Verhältnis, das Geburtskliniken abbildet und keine Wohnorte.
+Streuung desselben Namens zwischen den Jahrgängen: beta = 149.2 (95 %: 131.3 … 172.5, 6258 Paare). Zwei Jahrgänge streuen nachweislich stärker als reiner Zählzufall.
+
+Kann der Zufallstest die Hypothese überhaupt bewegen?
+-----------------------------------------------------
+- vorjahresprofil unter UNITS: maßgebliche Beweglichkeit 100% (100% innerhalb der Einheiten, 100% zwischen ihnen)
+- fremdprofil unter UNITS: maßgebliche Beweglichkeit 100% (100% innerhalb der Einheiten, 100% zwischen ihnen)
+- selten_x_vorjahresprofil unter UNITS: maßgebliche Beweglichkeit 100% (100% innerhalb der Einheiten, 100% zwischen ihnen)
+
+Jede Einheit trägt ein eigenes Array, geprüft wird die Ausrichtung zwischen einem Namen und seiner eigenen Vergangenheit. Der UNITS-Zufallstest vertauscht ganze Profile zwischen Namen und zerstört genau diese Ausrichtung.
+
+Hängt der Befund daran, wie die entfernten Zellen gelesen werden?
+-----------------------------------------------------------------
+- IGNORIEREN (+0 Nennungen verteilt, 0 nicht platzierbar, 383 Namen): fremdprofil ABSENT_AT_ADEQUATE_POWER, selten_x_vorjahresprofil RECOVERABLE, vorjahresprofil RECOVERABLE
+- PROPORTIONAL (+12.034 Nennungen verteilt, 83 nicht platzierbar, 479 Namen): fremdprofil RECOVERABLE, selten_x_vorjahresprofil ABSENT_AT_ADEQUATE_POWER, vorjahresprofil RECOVERABLE
+- KLEINSTE (+12.034 Nennungen verteilt, 83 nicht platzierbar, 479 Namen): fremdprofil RECOVERABLE, selten_x_vorjahresprofil RECOVERABLE, vorjahresprofil RECOVERABLE
+- GROESSTE (+12.034 Nennungen verteilt, 83 nicht platzierbar, 479 Namen): fremdprofil RECOVERABLE, selten_x_vorjahresprofil ABSENT_AT_ADEQUATE_POWER, vorjahresprofil RECOVERABLE
+
+Kein Szenario ist die Wahrheit. Ein Befund, der unter allen vieren gleich ausfällt, hängt nicht an der Unterdrückung; einer, der wechselt, ist eine Aussage über die Unterdrückung.
+
+Hinweise und Quellen
+--------------------
+- Bezirk ist das Standesamt der Beurkundung, also faktisch der Bezirk der Geburtsklinik, nicht der Wohnort der Familie
+- Gezählt werden Namensnennungen, nicht Kinder: ab 2017 zählt die Datei jede Namensstelle, ein Kind mit drei Vornamen also dreimal
+- Gelesen wie veröffentlicht: die 24.093 Namensnennungen aus Zellen mit höchstens einem Kind (43.1% aller Nennungen) bleiben unberücksichtigt
+- Referenzjahrgang ist 2022: alle drei Hypothesen sind Aussagen über das Profil eines Namens im vorherigen Jahrgang
+- fremdprofil ist die Gegenprobe: dasselbe Profil, aber von einem anderen, nahezu gleich häufigen Namen – es darf nicht nachweisbar sein
+- Liste der häufigen Vornamen in Berlin: BerlinOnline GmbH, auf Basis von Daten des Berliner Landesamtes für Bürger- und Ordnungsangelegenheiten (Standesämter), Creative Commons Namensnennung 3.0 Deutschland (CC BY 3.0 DE), https://github.com/berlin/haeufige-vornamen-berlin; Daten unverändert übernommen und je Name, Geschlecht und Standesamt über die Namensstellen aufsummiert.
+
+Begriffe
+--------
+- Einheit: das, worin gezählt wird (Zählstelle und Woche, Bezirk und Jahr)
+- Position: wo innerhalb der Einheit gezählt wird (Stunde, Tag, Altersjahr)
+- Wiederholung: eine zweite, unabhängige Messung derselben Einheit
+- Teilmessung: zwei Hälften derselben Messung, keine Wiederholung
+- Vorhersagegewinn: wie viel besser die Hypothese zurückgehaltene Zählungen vorhersagt, in nats je Zählung
+- Zufallstest: dieselbe Rechnung mit absichtlich vertauschter Hypothese
+- Schichten: innerhalb welcher Gruppen der Zufallstest vertauschen darf
+- Trennschärfe: die Chance, einen Effekt dieser Größe zu finden, wenn es ihn gibt
+- Streuung: wie stark sich zwei Wiederholungen über den reinen Zählzufall hinaus unterscheiden
+- Ausdünnung: dieselbe Rechnung mit künstlich weniger Zählungen
+- kleinster nachweisbarer Effekt: alles Kleinere bliebe in diesen Daten unsichtbar
+- Einheit hier: ein Vorname mit einem Geschlecht, zum Beispiel Marie/w
+- Position hier: eines der zwölf Standesämter, in denen die Geburt beurkundet wurde
+- Gruppe hier: der Anfangsbuchstabe des Namens – zurückgehaltene Evidenz sind Buchstaben, die die Anpassung nie gesehen hat
+- Namensnennung: eine Nennung eines Vornamens; ein Kind mit drei Vornamen ergibt ab 2017 drei
+- Zensur hier: Zellen mit höchstens einem Kind sind aus den Bezirkslisten entfernt; ihre Summe ist berlinweit bekannt, ihr Ort nicht

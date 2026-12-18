@@ -1,0 +1,7 @@
+# Lint settings for the Berlin use cases. Same line length as the repository root, plus the
+# packages that live only here. The root configuration is untouched.
+line-length = 100
+
+[lint.isort]
+known-first-party = ["core", "evalcore", "data", "berlinlib", "uc1_radverkehr", "uc2_feuerwehr",
+                     "uc3_fahrraddiebstahl", "uc4_unfaelle", "uc5_einwohner", "uc6_vornamen"]

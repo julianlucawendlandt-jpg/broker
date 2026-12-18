@@ -1,0 +1,79 @@
+Wie lange muss Berlin zählen? – Radverkehr 2024
+===============================================
+
+[++] regen: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Vorhersagegewinn +2.230e-03 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0100; Trennschärfe 1.00; Streuung beta = 1.58e+03
+
+[++] feiertag: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Vorhersagegewinn +1.939e-03 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0100; Trennschärfe 1.00; Streuung beta = 1.58e+03
+
+[++] dunkelheit: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Vorhersagegewinn +2.212e-04 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0100; Trennschärfe 1.00; Streuung beta = 1.58e+03
+
+[++] ferientag: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Vorhersagegewinn +3.691e-04 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0100; Trennschärfe 1.00; Streuung beta = 1.58e+03
+
+Datenlage
+---------
+WEATHER: 1001 Einheiten aus 24 Zählstellen, 1006 von 1215 Wochen vollständig (82.8 %), 22.356.625 Fahrräder gezählt
+Die Daten selbst entsprechen 24 Zählstellen über im Mittel 41.7 Wochen (1001 Einheiten).
+Streuung zwischen Wiederholungen: beta = 1749 (Jahresvergleich (zwei unabhängige Wiederholungen)). Je größer beta, desto ähnlicher sind zwei Wiederholungen derselben Einheit.
+
+Kann der Zufallstest die Hypothese überhaupt bewegen?
+-----------------------------------------------------
+- regen unter POSITIONS: 41% der Schichten sind beweglich, 98% der Einheiten unterscheiden sich
+- dunkelheit unter UNITS: 0% der Schichten sind beweglich, 79% der Einheiten unterscheiden sich
+- feiertag unter POSITIONS: 18% der Schichten sind beweglich, 94% der Einheiten unterscheiden sich
+- ferientag unter UNITS: 0% der Schichten sind beweglich, 93% der Einheiten unterscheiden sich
+
+Eine Hypothese, die sich innerhalb einer Woche zu jeder Uhrzeit kaum ändert (Dunkelheit, Ferien), kann der Schichten-Zufallstest nicht bewegen; sie wird deshalb zwischen ganzen Wochen derselben Zählstelle vertauscht (UNITS).
+
+Wie viel Zählen braucht es?
+---------------------------
+Geplanter Effekt: Log-Verhältnis 0.25 zwischen einer markierten und einer nicht markierten Stunde.
+Trennschärfe mit den vorhandenen 1001 Zählstellenwochen: 1.00.
+Kleinster nachweisbarer Effekt bei dieser Datenmenge: 0.012 (Faktor 1.01).
+Benötigte Datenmenge für Trennschärfe 80%: 10 Zählstellenwochen.
+Auch beliebig langes Zählen an denselben Stellen erreicht höchstens 1.00 – das Ziel ist damit erreichbar.
+
+Kosten und Trennschärfe
+-----------------------
+6 Zählstellen über 1 Woche erreichen die Trennschärfe 80% (erreicht 0.97) und kosten 8.100 EUR.
+
+- 6 Zählstellen über 1 Woche: Trennschärfe 0.97, nachweisbar ab 0.160, 8.100 EUR
+- 6 Zählstellen über 2 Wochen: Trennschärfe 1.00, nachweisbar ab 0.113, 9.000 EUR
+- 6 Zählstellen über 4 Wochen: Trennschärfe 1.00, nachweisbar ab 0.080, 10.800 EUR
+- 8 Zählstellen über 1 Woche: Trennschärfe 0.99, nachweisbar ab 0.139, 10.800 EUR
+- 8 Zählstellen über 2 Wochen: Trennschärfe 1.00, nachweisbar ab 0.098, 12.000 EUR
+- 6 Zählstellen über 8 Wochen: Trennschärfe 1.00, nachweisbar ab 0.057, 14.400 EUR
+- 8 Zählstellen über 4 Wochen: Trennschärfe 1.00, nachweisbar ab 0.069, 14.400 EUR
+- 12 Zählstellen über 1 Woche: Trennschärfe 1.00, nachweisbar ab 0.113, 16.200 EUR
+- 12 Zählstellen über 2 Wochen: Trennschärfe 1.00, nachweisbar ab 0.080, 18.000 EUR
+- 6 Zählstellen über 13 Wochen: Trennschärfe 1.00, nachweisbar ab 0.044, 18.900 EUR
+
+Hinweise und Quellen
+--------------------
+- Niederschlag: Deutscher Wetterdienst (DWD), Climate Data Center, Station Berlin-Tempelhof (00433); frei nutzbar mit Quellenangabe
+- Schulferien: OpenHolidays API (openholidaysapi.org), amtlicher Ferienkalender der Länder
+
+Begriffe
+--------
+- Einheit: das, worin gezählt wird (Zählstelle und Woche, Bezirk und Jahr)
+- Position: wo innerhalb der Einheit gezählt wird (Stunde, Tag, Altersjahr)
+- Wiederholung: eine zweite, unabhängige Messung derselben Einheit
+- Teilmessung: zwei Hälften derselben Messung, keine Wiederholung
+- Vorhersagegewinn: wie viel besser die Hypothese zurückgehaltene Zählungen vorhersagt, in nats je Zählung
+- Zufallstest: dieselbe Rechnung mit absichtlich vertauschter Hypothese
+- Schichten: innerhalb welcher Gruppen der Zufallstest vertauschen darf
+- Trennschärfe: die Chance, einen Effekt dieser Größe zu finden, wenn es ihn gibt
+- Streuung: wie stark sich zwei Wiederholungen über den reinen Zählzufall hinaus unterscheiden
+- Ausdünnung: dieselbe Rechnung mit künstlich weniger Zählungen
+- kleinster nachweisbarer Effekt: alles Kleinere bliebe in diesen Daten unsichtbar
+- Einheit hier: eine Zählstelle in einer Kalenderwoche
+- Position hier: eine der 168 Stunden dieser Woche
+- Schichten hier: nur Stunden derselben Uhrzeit derselben Woche
+- Teilmessung hier: die zwei Fahrtrichtungen derselben Zählstelle

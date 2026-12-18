@@ -1,0 +1,392 @@
+Wann und wo die Feuerwehr gebraucht wird – Berlin 2024/2025
+===========================================================
+
+[++] hitzetag: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Vorhersagegewinn +1.390e-04 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0300; Trennschärfe 1.00; Streuung beta = 8.8e+04
+
+[++] hoechsttemperatur: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Vorhersagegewinn +4.523e-04 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0300; Trennschärfe 1.00; Streuung beta = 8.8e+04
+
+[--] niederschlag_mm: sicher nicht vorhanden
+    Der vermutete Effekt kommt in diesen Daten nicht vor – und die Datenmenge hätte gereicht, um ihn zu finden, wenn es ihn gäbe.
+    Hinweis: Der Schätzbereich des Vorhersagegewinns schließt die Null ein.
+    Hinweis: Der Effekt zeigt sich nicht in jeder zurückgehaltenen Teilmenge.
+    Vorhersagegewinn -3.578e-07 nats/Zählung; Zufallstest p = 0.4350; p (Holm-korrigiert) = 0.8700; Trennschärfe 1.00; Streuung beta = 8.8e+04
+
+[++] jahreswechsel: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Vorhersagegewinn +2.903e-04 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0300; Trennschärfe 1.00; Streuung beta = 8.8e+04
+
+[--] feiertag: sicher nicht vorhanden
+    Der vermutete Effekt kommt in diesen Daten nicht vor – und die Datenmenge hätte gereicht, um ihn zu finden, wenn es ihn gäbe.
+    Hinweis: Der Schätzbereich des Vorhersagegewinns schließt die Null ein.
+    Hinweis: Der Effekt zeigt sich nicht in jeder zurückgehaltenen Teilmenge.
+    Vorhersagegewinn -1.100e-06 nats/Zählung; Zufallstest p = 0.5200; p (Holm-korrigiert) = 0.8700; Trennschärfe 1.00; Streuung beta = 8.8e+04
+
+[++] ferientag: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Vorhersagegewinn +2.977e-05 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0300; Trennschärfe 1.00; Streuung beta = 8.8e+04
+
+
+Hilfsfrist: hat sich der Anteil wirklich geändert?
+==================================================
+
+[++] 2018 -> 2019, insgesamt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 54.6% -> 56.4% (+1.8 Prozentpunkte)
+    Die Änderung ist eine Verbesserung.
+
+[++] 2018 -> 2019, Schicht aussenstadt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 49.8% -> 50.9% (+1.1 Prozentpunkte)
+    Die Änderung ist eine Verbesserung. Die Änderung betrifft diese Schicht deutlich anders als die übrigen Fälle.
+
+[++] 2018 -> 2019, Schicht grosse_flaeche: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 49.5% -> 50.8% (+1.2 Prozentpunkte)
+    Die Änderung ist eine Verbesserung. Die Änderung betrifft diese Schicht deutlich anders als die übrigen Fälle.
+
+[++] 2018 -> 2019, Schicht weite_anfahrt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 48.1% -> 49.5% (+1.5 Prozentpunkte)
+    Die Änderung ist eine Verbesserung.
+
+[++] 2019 -> 2020, insgesamt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 56.4% -> 53.3% (-3.1 Prozentpunkte)
+    Die Änderung ist eine Verschlechterung.
+
+[++] 2019 -> 2020, Schicht aussenstadt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 50.9% -> 47.2% (-3.7 Prozentpunkte)
+    Die Änderung ist eine Verschlechterung. Die Änderung betrifft diese Schicht deutlich anders als die übrigen Fälle.
+
+[++] 2019 -> 2020, Schicht grosse_flaeche: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 50.8% -> 47.6% (-3.2 Prozentpunkte)
+    Die Änderung ist eine Verschlechterung.
+
+[++] 2019 -> 2020, Schicht weite_anfahrt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 49.5% -> 46.1% (-3.4 Prozentpunkte)
+    Die Änderung ist eine Verschlechterung.
+
+[++] 2020 -> 2021, insgesamt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 53.3% -> 49.6% (-3.6 Prozentpunkte)
+    Die Änderung ist eine Verschlechterung.
+
+[++] 2020 -> 2021, Schicht aussenstadt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 47.2% -> 43.9% (-3.3 Prozentpunkte)
+    Die Änderung ist eine Verschlechterung. Die Änderung betrifft diese Schicht deutlich anders als die übrigen Fälle.
+
+[++] 2020 -> 2021, Schicht grosse_flaeche: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 47.6% -> 44.0% (-3.6 Prozentpunkte)
+    Die Änderung ist eine Verschlechterung.
+
+[++] 2020 -> 2021, Schicht weite_anfahrt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 46.1% -> 42.2% (-3.9 Prozentpunkte)
+    Die Änderung ist eine Verschlechterung.
+
+[++] 2021 -> 2022, insgesamt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 49.6% -> 43.8% (-5.8 Prozentpunkte)
+    Die Änderung ist eine Verschlechterung.
+
+[++] 2021 -> 2022, Schicht aussenstadt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 43.9% -> 38.9% (-5.0 Prozentpunkte)
+    Die Änderung ist eine Verschlechterung. Die Änderung betrifft diese Schicht deutlich anders als die übrigen Fälle.
+
+[++] 2021 -> 2022, Schicht grosse_flaeche: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 44.0% -> 38.8% (-5.2 Prozentpunkte)
+    Die Änderung ist eine Verschlechterung. Die Änderung betrifft diese Schicht deutlich anders als die übrigen Fälle.
+
+[++] 2021 -> 2022, Schicht weite_anfahrt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 42.2% -> 37.0% (-5.2 Prozentpunkte)
+    Die Änderung ist eine Verschlechterung. Die Änderung betrifft diese Schicht deutlich anders als die übrigen Fälle.
+
+[++] 2022 -> 2023, insgesamt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 43.8% -> 46.3% (+2.4 Prozentpunkte)
+    Die Änderung ist eine Verbesserung.
+
+[++] 2022 -> 2023, Schicht aussenstadt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 38.9% -> 41.2% (+2.3 Prozentpunkte)
+    Die Änderung ist eine Verbesserung.
+
+[++] 2022 -> 2023, Schicht grosse_flaeche: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 38.8% -> 41.0% (+2.2 Prozentpunkte)
+    Die Änderung ist eine Verbesserung.
+
+[++] 2022 -> 2023, Schicht weite_anfahrt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 37.0% -> 39.4% (+2.3 Prozentpunkte)
+    Die Änderung ist eine Verbesserung.
+
+[++] 2023 -> 2024, insgesamt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 46.3% -> 45.4% (-0.8 Prozentpunkte)
+    Die Änderung ist eine Verschlechterung.
+
+[++] 2023 -> 2024, Schicht aussenstadt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 41.2% -> 40.0% (-1.2 Prozentpunkte)
+    Die Änderung ist eine Verschlechterung. Die Änderung betrifft diese Schicht deutlich anders als die übrigen Fälle.
+
+[++] 2023 -> 2024, Schicht grosse_flaeche: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 41.0% -> 40.1% (-0.9 Prozentpunkte)
+    Die Änderung ist eine Verschlechterung.
+
+[--] 2023 -> 2024, Schicht weite_anfahrt: sicher nicht vorhanden
+    Der Anteil hat sich nicht um die gesetzte Mindestgröße geändert – und eine solche Änderung wäre aufgefallen.
+    Ziel erreicht: 39.4% -> 38.6% (-0.8 Prozentpunkte)
+
+[++] 2024 -> 2025, insgesamt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 45.4% -> 58.2% (+12.8 Prozentpunkte)
+    Die Änderung ist eine Verbesserung.
+
+[++] 2024 -> 2025, Schicht aussenstadt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 40.0% -> 52.6% (+12.6 Prozentpunkte)
+    Die Änderung ist eine Verbesserung.
+
+[++] 2024 -> 2025, Schicht grosse_flaeche: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 40.1% -> 52.9% (+12.9 Prozentpunkte)
+    Die Änderung ist eine Verbesserung.
+
+[++] 2024 -> 2025, Schicht weite_anfahrt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 38.6% -> 51.7% (+13.1 Prozentpunkte)
+    Die Änderung ist eine Verbesserung.
+
+[++] 2025 -> 2026, insgesamt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 58.2% -> 65.2% (+7.0 Prozentpunkte)
+    Die Änderung ist eine Verbesserung.
+
+[++] 2025 -> 2026, Schicht aussenstadt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 52.6% -> 59.9% (+7.2 Prozentpunkte)
+    Die Änderung ist eine Verbesserung.
+
+[++] 2025 -> 2026, Schicht grosse_flaeche: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 52.9% -> 59.5% (+6.6 Prozentpunkte)
+    Die Änderung ist eine Verbesserung.
+
+[++] 2025 -> 2026, Schicht weite_anfahrt: nachweisbar
+    Der Anteil hat sich zwischen den beiden Jahren nachweislich geändert.
+    Ziel erreicht: 51.7% -> 58.8% (+7.1 Prozentpunkte)
+    Die Änderung ist eine Verbesserung.
+
+[++] aussenstadt (2018): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 49.7% innerhalb, 63.9% außerhalb der Schicht (-14.2 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] grosse_flaeche (2018): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 49.4% innerhalb, 59.7% außerhalb der Schicht (-10.3 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] weite_anfahrt (2018): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 48.0% innerhalb, 61.2% außerhalb der Schicht (-13.2 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] aussenstadt (2019): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 50.9% innerhalb, 67.0% außerhalb der Schicht (-16.1 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] grosse_flaeche (2019): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 50.8% innerhalb, 62.1% außerhalb der Schicht (-11.3 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] weite_anfahrt (2019): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 49.5% innerhalb, 63.3% außerhalb der Schicht (-13.8 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] aussenstadt (2020): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 47.2% innerhalb, 64.9% außerhalb der Schicht (-17.6 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] grosse_flaeche (2020): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 47.6% innerhalb, 59.0% außerhalb der Schicht (-11.4 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] weite_anfahrt (2020): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 46.1% innerhalb, 60.4% außerhalb der Schicht (-14.3 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] aussenstadt (2021): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 43.9% innerhalb, 60.6% außerhalb der Schicht (-16.6 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] grosse_flaeche (2021): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 44.0% innerhalb, 55.3% außerhalb der Schicht (-11.2 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] weite_anfahrt (2021): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 42.2% innerhalb, 57.1% außerhalb der Schicht (-14.8 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] aussenstadt (2022): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 38.9% innerhalb, 53.2% außerhalb der Schicht (-14.3 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] grosse_flaeche (2022): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 38.8% innerhalb, 48.8% außerhalb der Schicht (-10.0 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] weite_anfahrt (2022): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 37.0% innerhalb, 50.6% außerhalb der Schicht (-13.6 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] aussenstadt (2023): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 41.2% innerhalb, 56.0% außerhalb der Schicht (-14.8 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] grosse_flaeche (2023): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 41.0% innerhalb, 51.5% außerhalb der Schicht (-10.5 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] weite_anfahrt (2023): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 39.4% innerhalb, 53.1% außerhalb der Schicht (-13.8 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] aussenstadt (2024): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 40.0% innerhalb, 55.7% außerhalb der Schicht (-15.7 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] grosse_flaeche (2024): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 40.1% innerhalb, 50.7% außerhalb der Schicht (-10.7 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] weite_anfahrt (2024): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 38.6% innerhalb, 52.3% außerhalb der Schicht (-13.7 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] aussenstadt (2025): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 52.6% innerhalb, 68.8% außerhalb der Schicht (-16.1 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] grosse_flaeche (2025): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 52.9% innerhalb, 63.4% außerhalb der Schicht (-10.5 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] weite_anfahrt (2025): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 51.7% innerhalb, 64.7% außerhalb der Schicht (-13.0 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] aussenstadt (2026): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 59.9% innerhalb, 75.4% außerhalb der Schicht (-15.6 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] grosse_flaeche (2026): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 59.5% innerhalb, 70.9% außerhalb der Schicht (-11.4 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+[++] weite_anfahrt (2026): nachweisbar
+    Dieser Teil der Stadt wird vom Modell zuverlässig schlechter (oder besser) gestellt: der Unterschied hält dem Zufallstest stand und zeigt sich auf zurückgehaltenen Fällen.
+    Ziel erreicht: 58.8% innerhalb, 71.6% außerhalb der Schicht (-12.9 Prozentpunkte)
+    Innerhalb dieser Schicht wird das Ziel seltener erreicht. Es gibt nur einen Durchgang je Version, also keine Wiederholungsprüfung.
+
+Datenlage (Teil A)
+------------------
+SEASON: 72 Einheiten aus 12 Bezirken, 1.062.621 Einsätze gezählt, 1389 am 29. Februar verworfen
+Streuung zwischen zwei Jahren derselben Einheit: beta = 935.4 (95 %: 448.3 … 2807, 36 Paare). Zwei Jahre streuen nachweislich stärker als reiner Zählzufall.
+Auflösung der Tagesachse – 100% der Zählungen: keine Breite erreicht die Schwelle, 50% der Zählungen: keine Breite erreicht die Schwelle, 25% der Zählungen: keine Breite erreicht die Schwelle, 10% der Zählungen: keine Breite erreicht die Schwelle
+
+Kann der Zufallstest die Hypothese überhaupt bewegen?
+-----------------------------------------------------
+- hitzetag unter POSITIONS: 29% der Schichten sind beweglich, 51% der Einheiten unterscheiden sich
+- hoechsttemperatur unter POSITIONS: 100% der Schichten sind beweglich, 51% der Einheiten unterscheiden sich
+- niederschlag_mm unter POSITIONS: 100% der Schichten sind beweglich, 51% der Einheiten unterscheiden sich
+- jahreswechsel unter POSITIONS: 17% der Schichten sind beweglich, 0% der Einheiten unterscheiden sich
+- feiertag unter POSITIONS: 54% der Schichten sind beweglich, 51% der Einheiten unterscheiden sich
+- ferientag unter POSITIONS: 79% der Schichten sind beweglich, 51% der Einheiten unterscheiden sich
+
+Das Wetter kommt aus einer Station, ist also in einem Jahr für alle Bezirke dasselbe: zwischen Einheiten desselben Jahres gibt es nichts zu vertauschen, innerhalb eines Monats dagegen sehr wohl. Deshalb wird jede Hypothese dieses Use Case gegen den geschichteten POSITIONS-Zufallstest geprüft.
+
+Datenlage (Teil B: Hilfsfrist)
+------------------------------
+542 Planungsräume, 3.012.766 Einsätze mit gemessener Hilfsfrist in 9 Jahren
+- 2018: 56.8% der gemessenen Einsätze erreichen das Zeitziel (190.451 von 335.051)
+- 2019: 58.6% der gemessenen Einsätze erreichen das Zeitziel (202.510 von 345.429)
+- 2020: 55.3% der gemessenen Einsätze erreichen das Zeitziel (170.949 von 309.176)
+- 2021: 51.8% der gemessenen Einsätze erreichen das Zeitziel (171.211 von 330.491)
+- 2022: 45.7% der gemessenen Einsätze erreichen das Zeitziel (171.587 von 375.761)
+- 2023: 47.8% der gemessenen Einsätze erreichen das Zeitziel (185.034 von 386.706)
+- 2024: 47.3% der gemessenen Einsätze erreichen das Zeitziel (196.136 von 414.638)
+- 2025: 60.1% der gemessenen Einsätze erreichen das Zeitziel (174.627 von 290.464)
+- 2026: 67.3% der gemessenen Einsätze erreichen das Zeitziel (151.483 von 225.050)
+- Achtung: Die Zahl der gemessenen Einsätze ändert sich von 2019 auf 2020 um -10 % – ein Vergleich der Anteile vergleicht damit keine gleiche Grundgesamtheit
+- Achtung: Die Zahl der gemessenen Einsätze ändert sich von 2021 auf 2022 um +14 % – ein Vergleich der Anteile vergleicht damit keine gleiche Grundgesamtheit
+- Achtung: Die Zahl der gemessenen Einsätze ändert sich von 2024 auf 2025 um -30 % – ein Vergleich der Anteile vergleicht damit keine gleiche Grundgesamtheit
+- Achtung: Die Zahl der gemessenen Einsätze ändert sich von 2025 auf 2026 um -23 % – ein Vergleich der Anteile vergleicht damit keine gleiche Grundgesamtheit
+
+Hinweise und Quellen
+--------------------
+- Einheiten sind Bezirk x Jahr x Einsatzart; die Folds halten ganze Bezirke zurück
+- 1389 Einsätze am 29. Februar sind nicht Teil der Achse, damit jedes Jahr dieselben 365 Positionen hat
+- Wetter: Deutscher Wetterdienst (DWD), Climate Data Center, Station Berlin-Tempelhof (00433); frei nutzbar mit Quellenangabe
+- Schulferien: OpenHolidays API (openholidaysapi.org), amtlicher Ferienkalender der Länder
+- grosse_flaeche: über dem Median von 0,81 km²
+- weite_anfahrt: weiter als 1070 m Luftlinie zur nächsten Wache (102 Standorte)
+- Ein Datensatz je Einsatz mit gemessener Hilfsfrist; die veröffentlichten Zahlen gemessen/erreicht sind genau die hinreichende Statistik dafür
+
+Begriffe
+--------
+- Einheit: das, worin gezählt wird (Zählstelle und Woche, Bezirk und Jahr)
+- Position: wo innerhalb der Einheit gezählt wird (Stunde, Tag, Altersjahr)
+- Wiederholung: eine zweite, unabhängige Messung derselben Einheit
+- Teilmessung: zwei Hälften derselben Messung, keine Wiederholung
+- Vorhersagegewinn: wie viel besser die Hypothese zurückgehaltene Zählungen vorhersagt, in nats je Zählung
+- Zufallstest: dieselbe Rechnung mit absichtlich vertauschter Hypothese
+- Schichten: innerhalb welcher Gruppen der Zufallstest vertauschen darf
+- Trennschärfe: die Chance, einen Effekt dieser Größe zu finden, wenn es ihn gibt
+- Streuung: wie stark sich zwei Wiederholungen über den reinen Zählzufall hinaus unterscheiden
+- Ausdünnung: dieselbe Rechnung mit künstlich weniger Zählungen
+- kleinster nachweisbarer Effekt: alles Kleinere bliebe in diesen Daten unsichtbar
+- Einheit hier (Teil A): ein Bezirk in einem Jahr für eine Einsatzart
+- Position hier (Teil A): einer der 365 Kalendertage (ohne 29. Februar)
+- Schichten hier (Teil A): nur Tage desselben Monats derselben Einheit
+- Fall hier (Teil B): einer der 542 Planungsräume
+- Version hier (Teil B): ein Jahr der veröffentlichten Hilfsfristzahlen
+- Zeitziel: die Hilfsfrist – die Zeit vom Einsatzbeginn bis zum Eintreffen des ersten Fahrzeugs, zuzüglich zwei Minuten für Notruf und Disposition

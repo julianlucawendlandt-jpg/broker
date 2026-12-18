@@ -1,0 +1,47 @@
+pass	task	hypothese	status	grund
+POSITIONS/monat	T1		RAN	
+POSITIONS/monat	T2		RAN	
+POSITIONS/monat	T3		RAN	
+POSITIONS/monat	T8		SKIPPED	NO_CROSS_PAIR
+POSITIONS/monat	T4	hitzetag	RAN	
+POSITIONS/monat	T4	hoechsttemperatur	RAN	
+POSITIONS/monat	T4	niederschlag_mm	RAN	
+POSITIONS/monat	T4	jahreswechsel	RAN	
+POSITIONS/monat	T4	feiertag	RAN	
+POSITIONS/monat	T4	ferientag	RAN	
+POSITIONS/monat	T5	hitzetag	RAN	
+POSITIONS/monat	T5	hoechsttemperatur	RAN	
+POSITIONS/monat	T5	niederschlag_mm	RAN	
+POSITIONS/monat	T5	jahreswechsel	RAN	
+POSITIONS/monat	T5	feiertag	RAN	
+POSITIONS/monat	T5	ferientag	RAN	
+POSITIONS/monat	T6	hitzetag	SKIPPED	NOT_APPLICABLE
+POSITIONS/monat	T6	hoechsttemperatur	SKIPPED	NOT_APPLICABLE
+POSITIONS/monat	T6	niederschlag_mm	SKIPPED	NOT_APPLICABLE
+POSITIONS/monat	T6	jahreswechsel	SKIPPED	NOT_APPLICABLE
+POSITIONS/monat	T6	feiertag	SKIPPED	NOT_APPLICABLE
+POSITIONS/monat	T6	ferientag	SKIPPED	NOT_APPLICABLE
+POSITIONS/monat	T7	hitzetag	RAN	
+POSITIONS/monat	T7	hoechsttemperatur	RAN	
+POSITIONS/monat	T7	niederschlag_mm	RAN	
+POSITIONS/monat	T7	jahreswechsel	RAN	
+POSITIONS/monat	T7	feiertag	RAN	
+POSITIONS/monat	T7	ferientag	RAN	
+POSITIONS/monat	T9	hitzetag	SKIPPED	NO_MECHANISTIC_MODEL
+POSITIONS/monat	T9	hoechsttemperatur	SKIPPED	NO_MECHANISTIC_MODEL
+POSITIONS/monat	T9	niederschlag_mm	SKIPPED	NO_MECHANISTIC_MODEL
+POSITIONS/monat	T9	jahreswechsel	SKIPPED	NO_MECHANISTIC_MODEL
+POSITIONS/monat	T9	feiertag	SKIPPED	NO_MECHANISTIC_MODEL
+POSITIONS/monat	T9	ferientag	SKIPPED	NO_MECHANISTIC_MODEL
+POSITIONS/monat	T10	hitzetag	RAN	
+POSITIONS/monat	T10	hoechsttemperatur	RAN	
+POSITIONS/monat	T10	niederschlag_mm	RAN	
+POSITIONS/monat	T10	jahreswechsel	RAN	
+POSITIONS/monat	T10	feiertag	RAN	
+POSITIONS/monat	T10	ferientag	RAN	
+POSITIONS/monat	T11	hitzetag	SKIPPED	NOT_APPLICABLE
+POSITIONS/monat	T11	hoechsttemperatur	SKIPPED	NOT_APPLICABLE
+POSITIONS/monat	T11	niederschlag_mm	SKIPPED	NOT_APPLICABLE
+POSITIONS/monat	T11	jahreswechsel	SKIPPED	NOT_APPLICABLE
+POSITIONS/monat	T11	feiertag	SKIPPED	NOT_APPLICABLE
+POSITIONS/monat	T11	ferientag	SKIPPED	NOT_APPLICABLE

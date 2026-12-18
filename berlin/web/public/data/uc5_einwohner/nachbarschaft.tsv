@@ -1,0 +1,13 @@
+ebene	bezeichnung	einheiten	bezirke	einwohner	hypothese	verdict	ampel	vorhersagegewinn	p	trennschaerfe	grund
+6	Bezirksregion	537	12	3913532	bandbreite	RECOVERABLE	nachweisbar	0.02147556632895085	0.005	1.0	
+6	Bezirksregion	537	12	3913532	fremdprofil	RECOVERABLE	nachweisbar	0.043768243969381275	0.025	1.0	
+6	Bezirksregion	537	12	3913532	fremdprofil_im_bezirk	ABSENT_AT_ADEQUATE_POWER	sicher nicht vorhanden	0.06296734190283008	0.76	1.0	
+6	Bezirksregion	537	12	3913532	nachbarprofil	RECOVERABLE	nachweisbar	0.08802021385780318	0.005	1.0	
+4	Prognoseraum	537	12	3913532	bandbreite	RECOVERABLE	nachweisbar	0.02147556632895085	0.005	1.0	
+4	Prognoseraum	537	12	3913532	fremdprofil	RECOVERABLE	nachweisbar	0.04708713689958476	0.01	1.0	
+4	Prognoseraum	537	12	3913532	fremdprofil_im_bezirk	ABSENT_AT_ADEQUATE_POWER	sicher nicht vorhanden	0.06819398053935725	0.835	1.0	
+4	Prognoseraum	537	12	3913532	nachbarprofil	RECOVERABLE	nachweisbar	0.0901329795253438	0.005	1.0	
+2	Bezirk	537	12	3913532	bandbreite	RECOVERABLE	nachweisbar	0.02147556632895085	0.005	1.0	
+2	Bezirk	537	12	3913532	fremdprofil	ABSENT_AT_ADEQUATE_POWER	sicher nicht vorhanden	0.052809335573482774	0.06	1.0	
+2	Bezirk	537	12	3913532	fremdprofil_im_bezirk	ABSENT_AT_ADEQUATE_POWER	sicher nicht vorhanden	0.0814882109677874	0.055	1.0	
+2	Bezirk	537	12	3913532	nachbarprofil	ABSENT_AT_ADEQUATE_POWER	sicher nicht vorhanden	0.07984885278047081	1.0	1.0	

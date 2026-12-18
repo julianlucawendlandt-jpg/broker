@@ -1,0 +1,25 @@
+segment_id	name	bezirk	richtungen	erste_daten	status
+100024661	Jannowitzbrücke	Mitte	lft+rgt	2015-04-01	active
+100032152	Invalidenstraße	Mitte	lft+rgt	2015-06-01	active
+100032154	Frankfurter Allee	Friedrichshain-Kreuzberg	lft+rgt	2016-06-01	active
+100032155	Berliner Straße	Pankow	lft+rgt	2016-05-01	active
+100032159	Schwedter Steg	Pankow	lft+rgt	2012-03-01	active
+100032161	Klosterstraße	Spandau	lft+rgt	2016-05-01	active
+100032163	Breitenbachplatz	Steglitz-Zehlendorf	lft+rgt	2016-05-01	active
+100032165	Monumentenstraße	Tempelhof-Schöneberg	lft+rgt	2015-05-01	active
+100032169	Markstraße	Reinickendorf	lft+rgt	2015-05-01	active
+100032236	Maybachufer	Neukölln	lft+rgt	2016-05-01	active
+100032237	Kaisersteg	Treptow-Köpenick	lft+rgt	2016-05-01	active
+100033035	Paul- und Paula-Uferweg	Lichtenberg	lft+rgt	2015-06-01	active
+100033037	Alberichstraße	Marzahn-Hellersdorf	lft+rgt	2015-07-01	active
+100033038	Yorckstraße	Tempelhof-Schöneberg	lft+rgt	2015-04-01	active
+100033039	Prinzregentenstraße	Charlottenburg-Wilmersdorf	lft+rgt	2015-04-01	active
+100064714	Mariendorfer Damm	Tempelhof-Schöneberg	lft+rgt	2015-05-01	active
+300019040	Straße des 17. Juni	Charlottenburg-Wilmersdorf	lft+rgt	2021-07-27	active
+300021644	Karl-Marx-Allee	Mitte	lft	2021-12-16	active
+300023827	Oberbaumbrücke	Friedrichshain-Kreuzberg	lft+rgt	2015-06-01	active
+300027843	Senefelderplatz	Pankow	lft	2022-10-06	active
+300037797	Nordufer	Mitte	lft+rgt	2023-10-16	active
+300037798	Nonnendammallee	Spandau	lft+rgt	2023-11-22	active
+300041564	Strausberger Platz	Mitte	lft	2024-04-22	active
+300041566	Schönhauser Allee	Pankow	lft	2024-04-22	active

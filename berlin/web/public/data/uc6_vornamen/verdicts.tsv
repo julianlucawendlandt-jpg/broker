@@ -1,0 +1,4 @@
+hypothese	verdict	symbol	ampel	grund	hinweise	vorhersagegewinn	p	p_holm	trennschaerfe
+vorjahresprofil	RECOVERABLE	++	nachweisbar			0.01112104647364905	0.005	0.01	1.0
+fremdprofil	ABSENT_AT_ADEQUATE_POWER	--	sicher nicht vorhanden		TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT	-7.527324026087579e-05	0.6	0.6	1.0
+selten_x_vorjahresprofil	RECOVERABLE	++	nachweisbar		TRANSFER_IMPRECISE	0.00038789193840451725	0.005	0.005	1.0

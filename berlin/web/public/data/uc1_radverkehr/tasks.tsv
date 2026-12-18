@@ -1,0 +1,37 @@
+pass	task	hypothese	status	grund
+POSITIONS/stunde_des_tages	T1		RAN	
+POSITIONS/stunde_des_tages	T2		RAN	
+POSITIONS/stunde_des_tages	T3		RAN	
+POSITIONS/stunde_des_tages	T8		SKIPPED	NO_CROSS_PAIR
+POSITIONS/stunde_des_tages	T4	regen	RAN	
+POSITIONS/stunde_des_tages	T4	feiertag	RAN	
+POSITIONS/stunde_des_tages	T5	regen	RAN	
+POSITIONS/stunde_des_tages	T5	feiertag	RAN	
+POSITIONS/stunde_des_tages	T6	regen	SKIPPED	NOT_APPLICABLE
+POSITIONS/stunde_des_tages	T6	feiertag	SKIPPED	NOT_APPLICABLE
+POSITIONS/stunde_des_tages	T7	regen	RAN	
+POSITIONS/stunde_des_tages	T7	feiertag	RAN	
+POSITIONS/stunde_des_tages	T9	regen	SKIPPED	NO_MECHANISTIC_MODEL
+POSITIONS/stunde_des_tages	T9	feiertag	SKIPPED	NO_MECHANISTIC_MODEL
+POSITIONS/stunde_des_tages	T10	regen	RAN	
+POSITIONS/stunde_des_tages	T10	feiertag	RAN	
+POSITIONS/stunde_des_tages	T11	regen	SKIPPED	NOT_APPLICABLE
+POSITIONS/stunde_des_tages	T11	feiertag	SKIPPED	NOT_APPLICABLE
+UNITS/ohne Schichten	T1		RAN	
+UNITS/ohne Schichten	T2		RAN	
+UNITS/ohne Schichten	T3		RAN	
+UNITS/ohne Schichten	T8		SKIPPED	NO_CROSS_PAIR
+UNITS/ohne Schichten	T4	dunkelheit	RAN	
+UNITS/ohne Schichten	T4	ferientag	RAN	
+UNITS/ohne Schichten	T5	dunkelheit	RAN	
+UNITS/ohne Schichten	T5	ferientag	RAN	
+UNITS/ohne Schichten	T6	dunkelheit	SKIPPED	NOT_APPLICABLE
+UNITS/ohne Schichten	T6	ferientag	SKIPPED	NOT_APPLICABLE
+UNITS/ohne Schichten	T7	dunkelheit	RAN	
+UNITS/ohne Schichten	T7	ferientag	RAN	
+UNITS/ohne Schichten	T9	dunkelheit	SKIPPED	NO_MECHANISTIC_MODEL
+UNITS/ohne Schichten	T9	ferientag	SKIPPED	NO_MECHANISTIC_MODEL
+UNITS/ohne Schichten	T10	dunkelheit	RAN	
+UNITS/ohne Schichten	T10	ferientag	RAN	
+UNITS/ohne Schichten	T11	dunkelheit	SKIPPED	NOT_APPLICABLE
+UNITS/ohne Schichten	T11	ferientag	SKIPPED	NOT_APPLICABLE

@@ -1,0 +1,74 @@
+Wann werden Fahrräder gestohlen? – Berlin 2025/2026
+===================================================
+
+[++] nacht: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Vorhersagegewinn +1.651e-02 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0050; Trennschärfe 0.65; Streuung beta = 165
+
+[--] dunkel_anteil: sicher nicht vorhanden
+    Der vermutete Effekt kommt in diesen Daten nicht vor – und die Datenmenge hätte gereicht, um ihn zu finden, wenn es ihn gäbe.
+    Vorhersagegewinn +3.993e-03 nats/Zählung; Zufallstest p = 1.0000; p (Holm-korrigiert) = 1.0000; Trennschärfe 1.00; Streuung beta = 165
+
+[--] dunkelheit: sicher nicht vorhanden
+    Der vermutete Effekt kommt in diesen Daten nicht vor – und die Datenmenge hätte gereicht, um ihn zu finden, wenn es ihn gäbe.
+    Hinweis: Der Schätzbereich des Vorhersagegewinns schließt die Null ein.
+    Vorhersagegewinn +1.929e-03 nats/Zählung; Zufallstest p = 1.0000; p (Holm-korrigiert) = 1.0000; Trennschärfe 0.90; Streuung beta = 165
+
+[--] daemmerung: sicher nicht vorhanden
+    Der vermutete Effekt kommt in diesen Daten nicht vor – und die Datenmenge hätte gereicht, um ihn zu finden, wenn es ihn gäbe.
+    Hinweis: Der Schätzbereich des Vorhersagegewinns schließt die Null ein.
+    Hinweis: Der Effekt zeigt sich nicht in jeder zurückgehaltenen Teilmenge.
+    Vorhersagegewinn -3.110e-04 nats/Zählung; Zufallstest p = 0.8300; p (Holm-korrigiert) = 1.0000; Trennschärfe 1.00; Streuung beta = 165
+
+Datenlage
+---------
+31.837 Diebstähle aus 33667 Zeilen, Tatzeit 2025-01-01 bis 2026-12-14
+MONTHS: 167 Einheiten aus 10 Bezirken, 8.249 Diebstähle mit Tatzeit bis 2 h genau (25.9%), 23.496 zu unscharf
+Meiste Taten um 18:00 Uhr (638), wenigste um 05:00 Uhr (35).
+Streuung zwischen den beiden Jahren derselben Einheit: beta = 526 (95 %: 216.5 … inf, 68 Paare). Zwei Jahre streuen nicht stärker als reiner Zählzufall.
+Auflösung der Stundenachse – 100% der Zählungen: keine Breite erreicht die Schwelle, 50% der Zählungen: keine Breite erreicht die Schwelle, 25% der Zählungen: keine Breite erreicht die Schwelle, 10% der Zählungen: keine Breite erreicht die Schwelle
+
+Kann der Zufallstest die Hypothese überhaupt bewegen?
+-----------------------------------------------------
+- dunkel_anteil unter UNITS: maßgebliche Beweglichkeit 93% (100% innerhalb der Einheiten, 93% zwischen ihnen)
+- dunkelheit unter UNITS: maßgebliche Beweglichkeit 90% (100% innerhalb der Einheiten, 90% zwischen ihnen)
+- daemmerung unter UNITS: maßgebliche Beweglichkeit 93% (100% innerhalb der Einheiten, 93% zwischen ihnen)
+- nacht unter POSITIONS: maßgebliche Beweglichkeit 100% (100% innerhalb der Einheiten, 0% zwischen ihnen)
+
+`nacht` ist in jeder Einheit dasselbe Array und wird deshalb innerhalb eines Monats vertauscht (POSITIONS). `dunkelheit` wandert über das Jahr und wird deshalb zwischen ganzen Monaten vertauscht (UNITS): jedes vertauschte Array sagt weiterhin "nachts ist es dunkel", zerstört wird nur die Ausrichtung auf diesen Monat.
+
+Hängt der Befund daran, wie genau die Tatzeit bekannt ist?
+----------------------------------------------------------
+- Tatzeitraum bis 0 h (3.501 Taten, 56 Einheiten): daemmerung UNDERPOWERED, dunkel_anteil UNDERPOWERED, dunkelheit UNDERPOWERED, nacht UNDERPOWERED
+- Tatzeitraum bis 1 h (5.928 Taten, 118 Einheiten): daemmerung ABSENT_AT_ADEQUATE_POWER, dunkel_anteil ABSENT_AT_ADEQUATE_POWER, dunkelheit ABSENT_AT_ADEQUATE_POWER, nacht RECOVERABLE
+- Tatzeitraum bis 2 h (8.249 Taten, 167 Einheiten): daemmerung ABSENT_AT_ADEQUATE_POWER, dunkel_anteil ABSENT_AT_ADEQUATE_POWER, dunkelheit ABSENT_AT_ADEQUATE_POWER, nacht RECOVERABLE
+- Tatzeitraum bis 6 h (13.471 Taten, 223 Einheiten): daemmerung ABSENT_AT_ADEQUATE_POWER, dunkel_anteil ABSENT_AT_ADEQUATE_POWER, dunkelheit ABSENT_AT_ADEQUATE_POWER, nacht RECOVERABLE
+- Tatzeitraum bis 12 h (20.019 Taten, 256 Einheiten): daemmerung ABSENT_AT_ADEQUATE_POWER, dunkel_anteil ABSENT_AT_ADEQUATE_POWER, dunkelheit ABSENT_AT_ADEQUATE_POWER, nacht RECOVERABLE
+- Tatzeitraum bis 24 h (26.855 Taten, 264 Einheiten): daemmerung ABSENT_AT_ADEQUATE_POWER, dunkel_anteil ABSENT_AT_ADEQUATE_POWER, dunkelheit ABSENT_AT_ADEQUATE_POWER, nacht ABSENT_AT_ADEQUATE_POWER
+- Tatzeitraum bis 72 h (31.462 Taten, 268 Einheiten): daemmerung ABSENT_AT_ADEQUATE_POWER, dunkel_anteil ABSENT_AT_ADEQUATE_POWER, dunkelheit ABSENT_AT_ADEQUATE_POWER, nacht RECOVERABLE
+
+Ein Befund, der von der schärfsten bis zur unschärfsten Stufe hält, ist eine Aussage über die Stadt. Einer, der erst mit den unscharfen Akten auftaucht, ist eine Aussage über die Akten.
+
+Hinweise und Quellen
+--------------------
+- Gezählt werden nur Diebstähle, deren Tatzeitraum höchstens 2 Stunden breit ist (25.9% der Fälle); die übrigen werden gezählt und verworfen, nicht über ihren Zeitraum verteilt
+- Taten nach dem 2026-11-30 bleiben außen vor: die Datei ist tagesaktuell, die letzten 14 Tage füllen sich noch
+- Sonnenauf- und -untergang sowie Dunkelheit: berechnet (NOAA-Algorithmus), keine externe Quelle
+
+Begriffe
+--------
+- Einheit: das, worin gezählt wird (Zählstelle und Woche, Bezirk und Jahr)
+- Position: wo innerhalb der Einheit gezählt wird (Stunde, Tag, Altersjahr)
+- Wiederholung: eine zweite, unabhängige Messung derselben Einheit
+- Teilmessung: zwei Hälften derselben Messung, keine Wiederholung
+- Vorhersagegewinn: wie viel besser die Hypothese zurückgehaltene Zählungen vorhersagt, in nats je Zählung
+- Zufallstest: dieselbe Rechnung mit absichtlich vertauschter Hypothese
+- Schichten: innerhalb welcher Gruppen der Zufallstest vertauschen darf
+- Trennschärfe: die Chance, einen Effekt dieser Größe zu finden, wenn es ihn gibt
+- Streuung: wie stark sich zwei Wiederholungen über den reinen Zählzufall hinaus unterscheiden
+- Ausdünnung: dieselbe Rechnung mit künstlich weniger Zählungen
+- kleinster nachweisbarer Effekt: alles Kleinere bliebe in diesen Daten unsichtbar
+- Einheit hier: ein Bezirk in einem Kalendermonat
+- Position hier: eine der 24 Stunden des Tages
+- Tatzeitraum: die Zeitspanne, in der die Tat stattgefunden haben muss – nur ein schmaler Zeitraum legt die Stunde fest
+- Schärfe: wie breit ein Tatzeitraum höchstens sein darf, damit die Tat mitgezählt wird

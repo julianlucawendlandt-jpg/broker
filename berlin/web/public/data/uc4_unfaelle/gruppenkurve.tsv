@@ -1,0 +1,21 @@
+gruppe	bezeichnung	gezaehlt	vergleichsgruppe	anteil_gruppe	einheiten	bezirke	hypothese	verdict	ampel	vorhersagegewinn	p	trennschaerfe	grund
+rad	Unfälle mit Fahrradbeteiligung	37948	62598	0.37741929067292584	781	12	daemmerung_anteil	RECOVERABLE	nachweisbar	0.00016082426797453837	0.005	1.0	
+rad	Unfälle mit Fahrradbeteiligung	37948	62598	0.37741929067292584	781	12	dunkel_anteil	RECOVERABLE	nachweisbar	0.018256755246342404	0.005	1.0	
+rad	Unfälle mit Fahrradbeteiligung	37948	62598	0.37741929067292584	781	12	nachtstunden	RECOVERABLE	nachweisbar	0.01625563350645929	0.005	0.6	
+rad	Unfälle mit Fahrradbeteiligung	37948	62598	0.37741929067292584	781	12	polizei_dunkelheit	UNDERPOWERED	zu wenig Daten	0.000369853412276491	1.0	0.45	
+fuss	Unfälle mit Fußgängerbeteiligung	13745	86801	0.13670359835299267	115	10	daemmerung_anteil	ABSENT_AT_ADEQUATE_POWER	sicher nicht vorhanden	-0.00021236744812662685	0.81	0.8	
+fuss	Unfälle mit Fußgängerbeteiligung	13745	86801	0.13670359835299267	115	10	dunkel_anteil	RECOVERABLE	nachweisbar	0.0032443027925653247	0.005	0.85	
+fuss	Unfälle mit Fußgängerbeteiligung	13745	86801	0.13670359835299267	115	10	nachtstunden	RECOVERABLE	nachweisbar	0.008914070024297937	0.005	0.6	
+fuss	Unfälle mit Fußgängerbeteiligung	13745	86801	0.13670359835299267	115	10	polizei_dunkelheit	UNDERPOWERED	zu wenig Daten	0.0013780168085524517	0.38	0.05	
+krad	Unfälle mit Kraftradbeteiligung	15266	85280	0.15183100272512084	240	11	daemmerung_anteil	ABSENT_AT_ADEQUATE_POWER	sicher nicht vorhanden	4.313587382215645e-05	0.125	0.85	
+krad	Unfälle mit Kraftradbeteiligung	15266	85280	0.15183100272512084	240	11	dunkel_anteil	ABSENT_AT_ADEQUATE_POWER	sicher nicht vorhanden	0.010947156247660458	0.1	1.0	
+krad	Unfälle mit Kraftradbeteiligung	15266	85280	0.15183100272512084	240	11	nachtstunden	RECOVERABLE	nachweisbar	0.013028568612747612	0.005	0.8	
+krad	Unfälle mit Kraftradbeteiligung	15266	85280	0.15183100272512084	240	11	polizei_dunkelheit	UNDERPOWERED	zu wenig Daten	0.0009836152993766196	0.89	0.2	
+schwer	Unfälle mit Getöteten oder Schwerverletzten	14709	85837	0.14629124977622182	144	11	daemmerung_anteil	RECOVERABLE	nachweisbar	0.0016874497684317442	0.01	0.9	
+schwer	Unfälle mit Getöteten oder Schwerverletzten	14709	85837	0.14629124977622182	144	11	dunkel_anteil	UNDERPOWERED	zu wenig Daten	0.003573644857158372	0.16	0.75	
+schwer	Unfälle mit Getöteten oder Schwerverletzten	14709	85837	0.14629124977622182	144	11	nachtstunden	UNDERPOWERED	zu wenig Daten	-0.0003247034413057845	0.71	0.7	
+schwer	Unfälle mit Getöteten oder Schwerverletzten	14709	85837	0.14629124977622182	144	11	polizei_dunkelheit	RECOVERABLE	nachweisbar	0.0007457489821176608	0.045	0.05	
+alle	alle Unfälle mit Personenschaden	100546	0	1.0	1151	12	daemmerung_anteil	RECOVERABLE	nachweisbar	0.000369646704265083	0.005	1.0	
+alle	alle Unfälle mit Personenschaden	100546	0	1.0	1151	12	dunkel_anteil	ABSENT_AT_ADEQUATE_POWER	sicher nicht vorhanden	0.00711790571817387	1.0	1.0	
+alle	alle Unfälle mit Personenschaden	100546	0	1.0	1151	12	nachtstunden	RECOVERABLE	nachweisbar	0.016180747506059388	0.005	0.9	
+alle	alle Unfälle mit Personenschaden	100546	0	1.0	1151	12	polizei_dunkelheit	NOT_EVALUATED	nicht geprüft				ohne Vergleichsgruppe wäre die Lichtangabe eine Funktion der gezählten Unfälle selbst

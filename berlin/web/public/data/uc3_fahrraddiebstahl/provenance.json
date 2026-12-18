@@ -1,0 +1,764 @@
+{
+  "core": {
+    "core_version": "0.1.0",
+    "dataset": "924d02a4a718b12aeef6e3eea1fbf667",
+    "spec": "da860294ac7dfe625322d2fe87542e15"
+  },
+  "files": [
+    {
+      "bytes": 117296,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-16T07:39:32+00:00",
+      "manual": false,
+      "name": "afs_ewr_l21_202512E_matrix.csv",
+      "sha256": "ce1ed8d1e31c4c2064a0ed9322d2d78432fa8e928cfeabce106d81a724901c43",
+      "url": "https://download.statistik-berlin-brandenburg.de/c9771e49e9b212b3/f6a9c1df6163/EWR_L21_202512E_Matrix.csv"
+    },
+    {
+      "bytes": 77291379,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T19:19:51+00:00",
+      "manual": false,
+      "name": "bf_mission_data_2024.csv",
+      "sha256": "cc0f3f28e184d5e6064038f984f6e3b1cb0e2a68bc91f3264da4c522672c0837",
+      "url": "https://raw.githubusercontent.com/Berliner-Feuerwehr/BF-Open-Data/main/Datasets/Mission_Data/mission_data_set_open_data_2024.csv"
+    },
+    {
+      "bytes": 81589552,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T19:20:01+00:00",
+      "manual": false,
+      "name": "bf_mission_data_2025.csv",
+      "sha256": "20f2befdd9f0d13e267dcd62481c91bc189344285117d636070f27d8beb64b4f",
+      "url": "https://raw.githubusercontent.com/Berliner-Feuerwehr/BF-Open-Data/main/Datasets/Mission_Data/mission_data_set_open_data_2025.csv"
+    },
+    {
+      "bytes": 121565,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T19:29:40+00:00",
+      "manual": false,
+      "name": "bf_planning_rooms_2018.csv",
+      "sha256": "daa91e416833e1208785719cdfc704d126969329d468c2e0cd675f0417a3733d",
+      "url": "https://raw.githubusercontent.com/Berliner-Feuerwehr/BF-Open-Data/main/Datasets/Regional_Data/2018/BFw_planning_room_data_2018.csv"
+    },
+    {
+      "bytes": 121297,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T19:29:40+00:00",
+      "manual": false,
+      "name": "bf_planning_rooms_2019.csv",
+      "sha256": "6f0f21dbecad2288bc38b81daf1d7f3944d853e5c565f9ab5504295d12188105",
+      "url": "https://raw.githubusercontent.com/Berliner-Feuerwehr/BF-Open-Data/main/Datasets/Regional_Data/2019/BFw_planning_room_data_2019.csv"
+    },
+    {
+      "bytes": 121412,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T19:29:41+00:00",
+      "manual": false,
+      "name": "bf_planning_rooms_2020.csv",
+      "sha256": "70a83a7099294245646c035cc670798195169f24b9146d027c7094168442a7d2",
+      "url": "https://raw.githubusercontent.com/Berliner-Feuerwehr/BF-Open-Data/main/Datasets/Regional_Data/2020/BFw_planning_room_data_2020.csv"
+    },
+    {
+      "bytes": 122342,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T19:29:41+00:00",
+      "manual": false,
+      "name": "bf_planning_rooms_2021.csv",
+      "sha256": "66a6d1dd15d32bb238282d51bb07c64fc2e40e83de056c4cd82c7cd01002f274",
+      "url": "https://raw.githubusercontent.com/Berliner-Feuerwehr/BF-Open-Data/main/Datasets/Regional_Data/2021/BFw_planning_room_data_2021.csv"
+    },
+    {
+      "bytes": 122114,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T19:29:41+00:00",
+      "manual": false,
+      "name": "bf_planning_rooms_2022.csv",
+      "sha256": "d85ee21a90d006ec6650c24ff4c746aa94ce17df7afde9d90215c116f85edf09",
+      "url": "https://raw.githubusercontent.com/Berliner-Feuerwehr/BF-Open-Data/main/Datasets/Regional_Data/2022/BFw_planning_room_data_2022.csv"
+    },
+    {
+      "bytes": 121560,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T19:29:42+00:00",
+      "manual": false,
+      "name": "bf_planning_rooms_2023.csv",
+      "sha256": "5071235f6889fe5e3de88cb45ad2139d72ef009c910751e6174c8c15f6c64eed",
+      "url": "https://raw.githubusercontent.com/Berliner-Feuerwehr/BF-Open-Data/main/Datasets/Regional_Data/2023/BFw_planning_room_data_2023.csv"
+    },
+    {
+      "bytes": 121098,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T19:19:59+00:00",
+      "manual": false,
+      "name": "bf_planning_rooms_2024.csv",
+      "sha256": "10bc754163ff93e091a2868ef89504ba3f182d2eea33b2079800795d0f7762c9",
+      "url": "https://raw.githubusercontent.com/Berliner-Feuerwehr/BF-Open-Data/main/Datasets/Regional_Data/2024/BFw_planning_room_data_2024.csv"
+    },
+    {
+      "bytes": 119738,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T19:20:10+00:00",
+      "manual": false,
+      "name": "bf_planning_rooms_2025.csv",
+      "sha256": "02050ae147bceac867092cc4705010de4f17dcb8b647605cc53bd6d9c211e995",
+      "url": "https://raw.githubusercontent.com/Berliner-Feuerwehr/BF-Open-Data/main/Datasets/Regional_Data/2025/BFw_planning_room_data_2025.csv"
+    },
+    {
+      "bytes": 119380,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T19:29:42+00:00",
+      "manual": false,
+      "name": "bf_planning_rooms_2026.csv",
+      "sha256": "c819d0d601281946ea7a90c139fdb6dd5efad3fbda9459f502064ab3a81a170e",
+      "url": "https://raw.githubusercontent.com/Berliner-Feuerwehr/BF-Open-Data/main/Datasets/Regional_Data/2026/BFw_planning_room_data_2026.csv"
+    },
+    {
+      "bytes": 198319,
+      "content_type": "text/html",
+      "fetched_at": "2026-12-15T18:35:30+00:00",
+      "manual": false,
+      "name": "dwd/index_daily_kl_historical.html",
+      "sha256": "8415d3038381a390c69d84cce0c1a0ec55e4f8300e2b15a1038b5c2e7a62630a",
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/daily/kl/historical/"
+    },
+    {
+      "bytes": 233519,
+      "content_type": "text/html",
+      "fetched_at": "2026-12-15T18:35:10+00:00",
+      "manual": false,
+      "name": "dwd/index_hourly_precipitation_historical.html",
+      "sha256": "45821507ab3e30e3199aec718b26ffb5a98bec77f6705608f889b7a3859a7f00",
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/precipitation/historical/"
+    },
+    {
+      "bytes": 769232,
+      "content_type": "application/zip",
+      "fetched_at": "2026-12-15T18:35:10+00:00",
+      "manual": false,
+      "name": "dwd/stundenwerte_RR_00433_19950901_20251231_hist.zip",
+      "sha256": "22c6bcdc7f6379a7298580c679c127c6cb77d4ec4b8a1bee6d2557edd05b18fe",
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/precipitation/historical/stundenwerte_RR_00433_19950901_20251231_hist.zip"
+    },
+    {
+      "bytes": 46810,
+      "content_type": "application/zip",
+      "fetched_at": "2026-12-15T18:35:29+00:00",
+      "manual": false,
+      "name": "dwd/stundenwerte_RR_00433_akt.zip",
+      "sha256": "970401382e3d2115b4ebd7bb0bc0982dfc8e52ebe0967682433bcada170462c1",
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/precipitation/recent/stundenwerte_RR_00433_akt.zip"
+    },
+    {
+      "bytes": 703922,
+      "content_type": "application/zip",
+      "fetched_at": "2026-12-15T18:35:31+00:00",
+      "manual": false,
+      "name": "dwd/tageswerte_KL_00433_19480101_20251231_hist.zip",
+      "sha256": "33b26c7013fd3f592291f7544197c25b3cea88d1cfd33d07d015e2fbb0271785",
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/daily/kl/historical/tageswerte_KL_00433_19480101_20251231_hist.zip"
+    },
+    {
+      "bytes": 41825,
+      "content_type": "application/zip",
+      "fetched_at": "2026-12-15T18:35:33+00:00",
+      "manual": false,
+      "name": "dwd/tageswerte_KL_00433_akt.zip",
+      "sha256": "411148b8cc395f9a07feb6683bf63cdb1cc02c6b4ad8161e6c7af1bf53194d76",
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/daily/kl/recent/tageswerte_KL_00433_akt.zip"
+    },
+    {
+      "bytes": 2282,
+      "content_type": "application/json; charset=utf-8",
+      "fetched_at": "2026-12-15T18:50:03+00:00",
+      "manual": false,
+      "name": "openholidays/school_DE-BE_2024.json",
+      "sha256": "b8ce5d46483eb17e0672561506d82daf3a9b7e7203b632fb4f81f73608c8f202",
+      "url": "https://openholidaysapi.org/SchoolHolidays?countryIsoCode=DE&subdivisionCode=DE-BE&languageIsoCode=DE&validFrom=2024-01-01&validTo=2024-12-31"
+    },
+    {
+      "bytes": 2279,
+      "content_type": "application/json; charset=utf-8",
+      "fetched_at": "2026-12-15T18:50:04+00:00",
+      "manual": false,
+      "name": "openholidays/school_DE-BE_2025.json",
+      "sha256": "f48c288a509911d5d5eb7eaf0ae68fe2f89977952fe33dafa5cd42afe6d2ad59",
+      "url": "https://openholidaysapi.org/SchoolHolidays?countryIsoCode=DE&subdivisionCode=DE-BE&languageIsoCode=DE&validFrom=2025-01-01&validTo=2025-12-31"
+    },
+    {
+      "bytes": 4456458,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T19:39:36+00:00",
+      "manual": false,
+      "name": "polizei_fahrraddiebstahl.csv",
+      "sha256": "e4123617749fc3e7837384e416f703f9bc3c6bf7e54be69f232b7ce086210887",
+      "url": "https://www.polizei-berlin.eu/Fahrraddiebstahl/Fahrraddiebstahl.csv"
+    },
+    {
+      "bytes": 606267,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:45:11+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100024661.csv.gz",
+      "sha256": "7afce8ad0d5ac9a0de64ed8fdb34cce0ba5412a4eeacef089803908ac0756892",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100024661.csv.gz"
+    },
+    {
+      "bytes": 551315,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:16+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100032152.csv.gz",
+      "sha256": "34982045bcf8fafda6ed0baa9ed5bd712d3736320807df5317fd7a0b2bb5bef5",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100032152.csv.gz"
+    },
+    {
+      "bytes": 511706,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:17+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100032154.csv.gz",
+      "sha256": "097bb273dc9cc0ff94ea578c001cdd46bef39862c9d7051663157e66262c320b",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100032154.csv.gz"
+    },
+    {
+      "bytes": 540146,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:18+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100032155.csv.gz",
+      "sha256": "c8cd64170e0610af657c92996c0813a24833a98b24591edf2a61761fbe53d3c7",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100032155.csv.gz"
+    },
+    {
+      "bytes": 521115,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:19+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100032159.csv.gz",
+      "sha256": "9ea45bf47dcabd3241857e16226218931eb4628656f690f66658145c68a927bf",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100032159.csv.gz"
+    },
+    {
+      "bytes": 453200,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:20+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100032161.csv.gz",
+      "sha256": "f8e7d49f93fd25c7dd47696785a499b5657a2b5d5163005e359839b554cb21f2",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100032161.csv.gz"
+    },
+    {
+      "bytes": 470970,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:21+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100032163.csv.gz",
+      "sha256": "e9507202a77333d69ccf7a4d37a7c33f407c8450ed8eef91e81873a39b93b4dc",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100032163.csv.gz"
+    },
+    {
+      "bytes": 512511,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:23+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100032165.csv.gz",
+      "sha256": "3f59150bd4c761fb839a37473a8412e7abfc7f65b5429870d061391c7e47f0a6",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100032165.csv.gz"
+    },
+    {
+      "bytes": 471399,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:24+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100032169.csv.gz",
+      "sha256": "fba18e7941d41edaff315b7a7e90d48847cd5339465da30cf37ebdd1a58ec67c",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100032169.csv.gz"
+    },
+    {
+      "bytes": 527520,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:25+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100032236.csv.gz",
+      "sha256": "38cb27b921ff0de45323c54db55b4a0c10503cebf4c8894047657236ed36c27e",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100032236.csv.gz"
+    },
+    {
+      "bytes": 446870,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:26+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100032237.csv.gz",
+      "sha256": "789413c264331a6b06a760bd58ca594780c3beb230779214a4f007eae9c628ac",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100032237.csv.gz"
+    },
+    {
+      "bytes": 533255,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:27+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100033035.csv.gz",
+      "sha256": "49be7eb27e362e7472cd455f41666058d9bc425004e9d75197f6d70f4d2c1dfe",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100033035.csv.gz"
+    },
+    {
+      "bytes": 424676,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:28+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100033037.csv.gz",
+      "sha256": "290759d74e0fb516d1539ec2671e9f0e338a255d79051ad6c0edfc4450a2cd87",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100033037.csv.gz"
+    },
+    {
+      "bytes": 577719,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:29+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100033038.csv.gz",
+      "sha256": "9ccbbc695548fdb394613b5a21a517ccd2c0377fee957aebaaef18defa3026b5",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100033038.csv.gz"
+    },
+    {
+      "bytes": 493915,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:30+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100033039.csv.gz",
+      "sha256": "dc5e56de7671e7adcfc7e6c98dd3d75da6269122508ff2501a935503abd9f7d3",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100033039.csv.gz"
+    },
+    {
+      "bytes": 438618,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:31+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_100064714.csv.gz",
+      "sha256": "630cc18566b6af9cc7f01b556ae01a87390bab43c5f15a6fa29ca2972c5dbb28",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_100064714.csv.gz"
+    },
+    {
+      "bytes": 260883,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:32+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_300019040.csv.gz",
+      "sha256": "ed9faed1b2009a662f68bbe63a042579cdc501549e5bb4ad2de6f514de5a2b3d",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_300019040.csv.gz"
+    },
+    {
+      "bytes": 174590,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:45:33+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_300021644.csv.gz",
+      "sha256": "c9d786594bef0e4142e846d583d314710e6413f44353b84e10e09023c7f0b2d0",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_300021644.csv.gz"
+    },
+    {
+      "bytes": 463052,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:33+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_300023827.csv.gz",
+      "sha256": "98c811eebe8feeee4abc2c8476fc271188d2738a390b8028026e264308911146",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_300023827.csv.gz"
+    },
+    {
+      "bytes": 147844,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:34+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_300027843.csv.gz",
+      "sha256": "9d87dcd1fac04eee61ce7b10a207115df2b94831f23e5600445c74a4895106ad",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_300027843.csv.gz"
+    },
+    {
+      "bytes": 109320,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:35+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_300037797.csv.gz",
+      "sha256": "6be93a7c4326534573e76c622e9c72f583ea544f75df600e1ec9b0bec56a126f",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_300037797.csv.gz"
+    },
+    {
+      "bytes": 121983,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:36+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_300037798.csv.gz",
+      "sha256": "8c1849ffc3470bf58531bdca50312e025d042d7c2a0ff061184e494d57be03ff",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_300037798.csv.gz"
+    },
+    {
+      "bytes": 94169,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:36+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_300041564.csv.gz",
+      "sha256": "f9c84a2f4dafb0538e07d329db6cb842ad555f2fdfee36120161dd8eb8a8e082",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_300041564.csv.gz"
+    },
+    {
+      "bytes": 92855,
+      "content_type": "text/csv",
+      "fetched_at": "2026-12-15T18:47:37+00:00",
+      "manual": false,
+      "name": "radverkehr/bzm_ecocounter_300041566.csv.gz",
+      "sha256": "81f94ac577d90b7f394b4b7bd1106daedbb926e34851389e46fd3390f444f451",
+      "url": "https://berlin-zaehlt.de/csv/segments/bzm_ecocounter_300041566.csv.gz"
+    },
+    {
+      "bytes": 45959,
+      "content_type": "application/geo+json",
+      "fetched_at": "2026-12-15T18:45:10+00:00",
+      "manual": false,
+      "name": "radverkehr/ecocounter_segments.geojson",
+      "sha256": "08cb9a8af0482ca0e2c5996ef664090669cc78ba528b84d9e56831c19cb63234",
+      "url": "https://berlin-zaehlt.de/csv/bzm_ecocounter_segments.geojson"
+    },
+    {
+      "bytes": 7038039,
+      "content_type": "application/zip",
+      "fetched_at": "2026-12-15T20:40:01+00:00",
+      "manual": false,
+      "name": "unfallatlas_2016.zip",
+      "sha256": "5336be3583444ebede3aeb84641a34c54dbccf8e014f9a3db42f6e651795a6bf",
+      "url": "https://www.opengeodata.nrw.de/produkte/transport_verkehr/unfallatlas/Unfallorte2016_EPSG25832_CSV.zip"
+    },
+    {
+      "bytes": 8195026,
+      "content_type": "application/zip",
+      "fetched_at": "2026-12-15T20:40:25+00:00",
+      "manual": false,
+      "name": "unfallatlas_2017.zip",
+      "sha256": "af59e3015ead031b59bbf0ff791546f6ab683fff40d2d70817c3e15963e89dd6",
+      "url": "https://www.opengeodata.nrw.de/produkte/transport_verkehr/unfallatlas/Unfallorte2017_EPSG25832_CSV.zip"
+    },
+    {
+      "bytes": 7699086,
+      "content_type": "application/zip",
+      "fetched_at": "2026-12-15T20:40:44+00:00",
+      "manual": false,
+      "name": "unfallatlas_2018.zip",
+      "sha256": "b6a3bb133aa177759b1685f2fdf610f3c2960bb1c3381c38eb15e67d05b0eed6",
+      "url": "https://www.opengeodata.nrw.de/produkte/transport_verkehr/unfallatlas/Unfallorte2018_EPSG25832_CSV.zip"
+    },
+    {
+      "bytes": 13050514,
+      "content_type": "application/zip",
+      "fetched_at": "2026-12-15T20:40:47+00:00",
+      "manual": false,
+      "name": "unfallatlas_2019.zip",
+      "sha256": "d70e253eac41a15608ba0a4a452dd7825d7e2e2d254edb61c37f650a274abcf7",
+      "url": "https://www.opengeodata.nrw.de/produkte/transport_verkehr/unfallatlas/Unfallorte2019_EPSG25832_CSV.zip"
+    },
+    {
+      "bytes": 12612904,
+      "content_type": "application/zip",
+      "fetched_at": "2026-12-15T23:36:22+00:00",
+      "manual": false,
+      "name": "unfallatlas_2020.zip",
+      "sha256": "cc7133694fbe144d3e26fc724bea1e266a4f933ba85dcc410ac94aa1205e8f88",
+      "url": "https://www.opengeodata.nrw.de/produkte/transport_verkehr/unfallatlas/Unfallorte2020_EPSG25832_CSV.zip"
+    },
+    {
+      "bytes": 12496020,
+      "content_type": "application/zip",
+      "fetched_at": "2026-12-15T23:36:23+00:00",
+      "manual": false,
+      "name": "unfallatlas_2021.zip",
+      "sha256": "7133b8a0bb34e6b4b86db8b1bb3f5df801898b9dc4826bd94e46b4fccffde879",
+      "url": "https://www.opengeodata.nrw.de/produkte/transport_verkehr/unfallatlas/Unfallorte2021_EPSG25832_CSV.zip"
+    },
+    {
+      "bytes": 13303418,
+      "content_type": "application/zip",
+      "fetched_at": "2026-12-15T23:36:24+00:00",
+      "manual": false,
+      "name": "unfallatlas_2022.zip",
+      "sha256": "7f47e432db4d570a168152264178316974c87c51411338dcb95d0f664c298219",
+      "url": "https://www.opengeodata.nrw.de/produkte/transport_verkehr/unfallatlas/Unfallorte2022_EPSG25832_CSV.zip"
+    },
+    {
+      "bytes": 12702950,
+      "content_type": "application/zip",
+      "fetched_at": "2026-12-15T20:30:42+00:00",
+      "manual": false,
+      "name": "unfallatlas_2023.zip",
+      "sha256": "e8c7dccf343284f42c2bf3b8c5a23d62fe440f557082b17b7c0c788cc3b5bc65",
+      "url": "https://www.opengeodata.nrw.de/produkte/transport_verkehr/unfallatlas/Unfallorte2023_EPSG25832_CSV.zip"
+    },
+    {
+      "bytes": 12681950,
+      "content_type": "application/zip",
+      "fetched_at": "2026-12-15T23:36:25+00:00",
+      "manual": false,
+      "name": "unfallatlas_2024.zip",
+      "sha256": "4a321fbde7cac6344a6ee1f8926ceb2a585b2adb3bcf301ad4fb85bb9abb4813",
+      "url": "https://www.opengeodata.nrw.de/produkte/transport_verkehr/unfallatlas/Unfallorte2024_EPSG25832_CSV.zip"
+    },
+    {
+      "bytes": 12598619,
+      "content_type": "application/zip",
+      "fetched_at": "2026-12-15T23:36:26+00:00",
+      "manual": false,
+      "name": "unfallatlas_2025.zip",
+      "sha256": "f4b11dba79abaa8d14dd780a5e7f4e504454946f784d2236ef79607e2ec58dac",
+      "url": "https://www.opengeodata.nrw.de/produkte/transport_verkehr/unfallatlas/Unfallorte2025_EPSG25832_CSV.zip"
+    },
+    {
+      "bytes": 405394,
+      "content_type": "application/pdf",
+      "fetched_at": "2026-12-15T20:35:57+00:00",
+      "manual": false,
+      "name": "unfallatlas_beschreibung.pdf",
+      "sha256": "3afe9d303e8c508bd5ff6f0be313eda38abeaaedf889ee5c0c8e468e3011c519",
+      "url": "https://www.opengeodata.nrw.de/produkte/transport_verkehr/unfallatlas/DSB_Unfallatlas.pdf"
+    },
+    {
+      "bytes": 3738,
+      "content_type": "application/json; charset=utf-8",
+      "fetched_at": "2026-12-15T20:39:41+00:00",
+      "manual": false,
+      "name": "unfallatlas_index.json",
+      "sha256": "8c25c268f419befcc77fabd8c15ce7ed5bfe91b86de5f8353d8068e26f7edda3",
+      "url": "https://www.opengeodata.nrw.de/produkte/transport_verkehr/unfallatlas/"
+    },
+    {
+      "bytes": 505469,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T20:21:56+00:00",
+      "manual": false,
+      "name": "vornamen_2016.json",
+      "sha256": "82a87ec377b3b4026bcb03d45b69bc6ded2413edc2b93144dee3359c5406db5b",
+      "url": "https://raw.githubusercontent.com/berlin/haeufige-vornamen-berlin/main/data/2016/all_names.json"
+    },
+    {
+      "bytes": 758200,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T20:21:56+00:00",
+      "manual": false,
+      "name": "vornamen_2017.json",
+      "sha256": "16e36a25a2ec9ae835d8920d07d61ac94f57afb879287f06b3880e208aa28858",
+      "url": "https://raw.githubusercontent.com/berlin/haeufige-vornamen-berlin/main/data/2017/all_names.json"
+    },
+    {
+      "bytes": 765238,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T20:22:14+00:00",
+      "manual": false,
+      "name": "vornamen_2018.json",
+      "sha256": "08debb6df5baeae8cf54fd6c45e97e0676ebdd5921805019ad4089a8743123a3",
+      "url": "https://raw.githubusercontent.com/berlin/haeufige-vornamen-berlin/main/data/2018/all_names.json"
+    },
+    {
+      "bytes": 751929,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T20:22:14+00:00",
+      "manual": false,
+      "name": "vornamen_2019.json",
+      "sha256": "405bf40c4775d5ffc05fd47c701e760133a74318b366d79cd7f3fd3620da15a8",
+      "url": "https://raw.githubusercontent.com/berlin/haeufige-vornamen-berlin/main/data/2019/all_names.json"
+    },
+    {
+      "bytes": 746321,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T20:22:14+00:00",
+      "manual": false,
+      "name": "vornamen_2020.json",
+      "sha256": "adfe945e83ae7a8c9365022e7ce454c6a1ff07d15c63b13d476250a9a8207a68",
+      "url": "https://raw.githubusercontent.com/berlin/haeufige-vornamen-berlin/main/data/2020/all_names.json"
+    },
+    {
+      "bytes": 742398,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T20:22:15+00:00",
+      "manual": false,
+      "name": "vornamen_2021.json",
+      "sha256": "495579485a34e70dc3cd5f4143a93f767c97ea4ac18546a6f9e505e5bbbaa2c2",
+      "url": "https://raw.githubusercontent.com/berlin/haeufige-vornamen-berlin/main/data/2021/all_names.json"
+    },
+    {
+      "bytes": 720270,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T20:14:55+00:00",
+      "manual": false,
+      "name": "vornamen_2022.json",
+      "sha256": "9e014cb5e64d26b2d75aa6286e0a80ecdc4d128b3d6809d64a086193706c156b",
+      "url": "https://raw.githubusercontent.com/berlin/haeufige-vornamen-berlin/main/data/2022/all_names.json"
+    },
+    {
+      "bytes": 680784,
+      "content_type": "text/plain; charset=utf-8",
+      "fetched_at": "2026-12-15T20:14:56+00:00",
+      "manual": false,
+      "name": "vornamen_2023.json",
+      "sha256": "327431daf6854268dce647fb6cdea6fe6f994dd67c60e95ba8b691c43dd44480",
+      "url": "https://raw.githubusercontent.com/berlin/haeufige-vornamen-berlin/main/data/2023/all_names.json"
+    },
+    {
+      "bytes": 5266861,
+      "content_type": "application/json;charset=UTF-8",
+      "fetched_at": "2026-12-15T18:36:19+00:00",
+      "manual": false,
+      "name": "wfs/lor_2021_a_lor_plr_2021.geojson",
+      "sha256": "7778e217a8fbcd7496c6124558a194aeb359078c95d385fc03884a7270a7ff77",
+      "url": "https://gdi.berlin.de/services/wfs/lor_2021?service=WFS&version=2.0.0&request=GetFeature&typenames=lor_2021:a_lor_plr_2021&outputFormat=application/json"
+    },
+    {
+      "bytes": 212025,
+      "content_type": "application/json;charset=UTF-8",
+      "fetched_at": "2026-12-15T18:36:21+00:00",
+      "manual": false,
+      "name": "wfs/us_feuerwehr_GovernmentalService.geojson",
+      "sha256": "d9749964347de6e8ed2a7e549ff83c1d4fb280790623d46aa823a5137911f880",
+      "url": "https://gdi.berlin.de/services/wfs/us_feuerwehr?service=WFS&version=2.0.0&request=GetFeature&typenames=us_feuerwehr:GovernmentalService&outputFormat=application/json"
+    }
+  ],
+  "notes": [
+    "Gezählt werden nur Diebstähle, deren Tatzeitraum höchstens 2 Stunden breit ist (25.9% der Fälle); die übrigen werden gezählt und verworfen, nicht über ihren Zeitraum verteilt",
+    "Taten nach dem 2026-11-30 bleiben außen vor: die Datei ist tagesaktuell, die letzten 14 Tage füllen sich noch",
+    "Sonnenauf- und -untergang sowie Dunkelheit: berechnet (NOAA-Algorithmus), keine externe Quelle"
+  ],
+  "settings": {
+    "alpha": 0.05,
+    "aufbau": {
+      "anderer_bezirk": 0,
+      "anderes_jahr": 0,
+      "anteil_scharf": 0.2591010459528222,
+      "bezirke": 10,
+      "diebstaehle_gelesen": 31837,
+      "einheiten": 167,
+      "entwurf": "MONTHS",
+      "gezaehlt": 8249,
+      "hinweise": [
+        "Gezählt werden nur Diebstähle, deren Tatzeitraum höchstens 2 Stunden breit ist (25.9% der Fälle); die übrigen werden gezählt und verworfen, nicht über ihren Zeitraum verteilt",
+        "Taten nach dem 2026-11-30 bleiben außen vor: die Datei ist tagesaktuell, die letzten 14 Tage füllen sich noch"
+      ],
+      "karenztage": 14,
+      "max_stunden": 2,
+      "stichtag": "2026-11-30",
+      "zu_frisch": 92,
+      "zu_unscharf": 23496,
+      "zuordnung": {
+        "assigned": 8249,
+        "offered": 8249,
+        "outside_axis": 0,
+        "unknown_replicate": 0,
+        "unknown_unit": 0
+      }
+    },
+    "aufbau_jahresvergleich": {
+      "anderer_bezirk": 0,
+      "anderes_jahr": 0,
+      "anteil_scharf": 0.2591010459528222,
+      "bezirke": 9,
+      "diebstaehle_gelesen": 31837,
+      "einheiten": 68,
+      "entwurf": "YEARS",
+      "gezaehlt": 8249,
+      "hinweise": [
+        "Gezählt werden nur Diebstähle, deren Tatzeitraum höchstens 2 Stunden breit ist (25.9% der Fälle); die übrigen werden gezählt und verworfen, nicht über ihren Zeitraum verteilt",
+        "Taten nach dem 2026-11-30 bleiben außen vor: die Datei ist tagesaktuell, die letzten 14 Tage füllen sich noch",
+        "Einheiten sind Bezirk x Monatsnummer; jedes Jahr ist eine Wiederholung desselben Monats, deshalb trägt keine Einheit ein Kalendermerkmal"
+      ],
+      "karenztage": 14,
+      "max_stunden": 2,
+      "stichtag": "2026-11-30",
+      "zu_frisch": 92,
+      "zu_unscharf": 23496,
+      "zuordnung": {
+        "assigned": 8249,
+        "offered": 8249,
+        "outside_axis": 0,
+        "unknown_replicate": 0,
+        "unknown_unit": 0
+      }
+    },
+    "cache": "C:\\Users\\Luca\\Documents\\statistical\\berlin\\cache",
+    "cutoff_days": 14,
+    "districts": null,
+    "hypotheses": [
+      "dunkel_anteil",
+      "dunkelheit",
+      "daemmerung",
+      "nacht"
+    ],
+    "lesen": {
+      "andere_tat": 1628,
+      "diebstaehle": 31837,
+      "erfasst_bis": "2026-12-14",
+      "ohne_tatzeit": 0,
+      "tatzeit_bis": "2026-12-14",
+      "tatzeit_verdreht": 0,
+      "tatzeit_von": "2025-01-01",
+      "unbekannter_lor": 0,
+      "versuch": 202,
+      "zeilen": 33667
+    },
+    "max_hours": 2,
+    "merkmale": {
+      "einheiten": 167,
+      "entfallen": {},
+      "hinweise": [
+        "Sonnenauf- und -untergang sowie Dunkelheit: berechnet (NOAA-Algorithmus), keine externe Quelle"
+      ],
+      "hypothesen": [
+        "dunkel_anteil",
+        "dunkelheit",
+        "daemmerung",
+        "nacht"
+      ],
+      "kovariaten": [
+        "tagesabschnitt"
+      ],
+      "schichten": []
+    },
+    "min_total": 20,
+    "n_folds": 5,
+    "n_perm": 199,
+    "n_sim": 20,
+    "out": "C:\\Users\\Luca\\Documents\\statistical\\berlin\\out\\uc3_fahrraddiebstahl",
+    "passes": {
+      "pass_POSITIONS": {
+        "core_version": "0.1.0",
+        "dataset": "924d02a4a718b12aeef6e3eea1fbf667",
+        "spec": "838d446f407ffdceb4b94c6c7e264722"
+      },
+      "pass_UNITS": {
+        "core_version": "0.1.0",
+        "dataset": "924d02a4a718b12aeef6e3eea1fbf667",
+        "spec": "da860294ac7dfe625322d2fe87542e15"
+      }
+    },
+    "power_target": 0.8,
+    "quick": false,
+    "quiet": false,
+    "seed": 20261215,
+    "sharpness_widths": [
+      0,
+      1,
+      2,
+      6,
+      12,
+      24,
+      72
+    ],
+    "skip_sharpness": false,
+    "years": null
+  },
+  "sources": {
+    "datensatz": "Fahrraddiebstahl in Berlin (Planungsraumebene, tagesaktuell)",
+    "datensatzbeschreibung": "https://www.berlin.de/polizei/_assets/dienststellen/lka/datensatzbeschreibung.pdf",
+    "katalog": "https://daten.berlin.de/datensaetze/fahrraddiebstahl-in-berlin",
+    "lizenz": "CC BY",
+    "original": "https://www.polizei-berlin.eu/Fahrraddiebstahl/Fahrraddiebstahl.csv",
+    "quellenvermerk": "Fahrraddiebstahl in Berlin: Polizei Berlin, Landeskriminalamt St 14, Creative Commons Namensnennung 4.0 (CC BY), https://daten.berlin.de/datensaetze/fahrraddiebstahl-in-berlin; Daten unverändert übernommen und für die Auswertung zu Stundenprofilen je Bezirk und Monat zusammengefasst.",
+    "zeitraum": "2025-01-01 bis 2026-12-14"
+  },
+  "use_case": "uc3_fahrraddiebstahl",
+  "written_at": "2026-12-16T08:57:07+00:00"
+}

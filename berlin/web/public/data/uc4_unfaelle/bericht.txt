@@ -1,0 +1,83 @@
+Unfallstunden in Berlin 2018–2025: Unfälle mit Fahrradbeteiligung
+=================================================================
+
+[++] nachtstunden: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Vorhersagegewinn +1.626e-02 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0050; Trennschärfe 0.60; Streuung beta = 197
+
+[++] dunkel_anteil: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Vorhersagegewinn +1.826e-02 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0100; Trennschärfe 1.00; Streuung beta = 197
+
+[++] daemmerung_anteil: nachweisbar
+    Der vermutete Effekt ist in diesen Daten nachweisbar: er zeigt sich auf zurückgehaltenen Daten und hält dem Zufallstest stand.
+    Hinweis: Der Schätzbereich des Vorhersagegewinns schließt die Null ein.
+    Vorhersagegewinn +1.608e-04 nats/Zählung; Zufallstest p = 0.0050; p (Holm-korrigiert) = 0.0100; Trennschärfe 1.00; Streuung beta = 197
+
+[?] polizei_dunkelheit: zu wenig Daten
+    Diese Daten reichen nicht aus, um den Effekt zu belegen oder auszuschließen. Das ist keine Aussage über die Stadt, sondern über die Datenmenge.
+    Hinweis: Der Schätzbereich des Vorhersagegewinns schließt die Null ein.
+    Vorhersagegewinn +3.699e-04 nats/Zählung; Zufallstest p = 1.0000; p (Holm-korrigiert) = 1.0000; Trennschärfe 0.45; Streuung beta = 313
+
+Datenlage
+---------
+100.546 Berliner Unfälle mit Personenschaden aus 2.024.124 Zeilen (2018/2019/2020/2021/2022/2023/2024/2025)
+MONATE 2018/2019/2020/2021/2022/2023/2024/2025: 781 Einheiten aus 12 Bezirken, 37.948 Unfälle mit Fahrradbeteiligung (37.7%), verglichen mit 62.598 übrigen
+Meiste gezählte Unfälle um 15:00 Uhr (2928); den höchsten Anteil an allen Unfällen der Stunde hat die Gruppe um 08:00 Uhr (52.6%).
+Streuung zwischen den Jahrgängen derselben Einheit: beta = 4096 (95 %: 891.9 … inf, 1876 Paare). Die Jahrgänge streuen nicht stärker als reiner Zählzufall.
+Auflösung der Stundenachse – 100% der Zählungen: keine Breite erreicht die Schwelle, 50% der Zählungen: keine Breite erreicht die Schwelle, 25% der Zählungen: keine Breite erreicht die Schwelle, 10% der Zählungen: keine Breite erreicht die Schwelle
+
+Kann der Zufallstest die Hypothese überhaupt bewegen?
+-----------------------------------------------------
+- dunkel_anteil unter UNITS: maßgebliche Beweglichkeit 96% (100% innerhalb der Einheiten, 96% zwischen ihnen)
+- daemmerung_anteil unter UNITS: maßgebliche Beweglichkeit 96% (100% innerhalb der Einheiten, 96% zwischen ihnen)
+- nachtstunden unter POSITIONS: maßgebliche Beweglichkeit 100% (100% innerhalb der Einheiten, 0% zwischen ihnen)
+- polizei_dunkelheit unter UNITS: maßgebliche Beweglichkeit 96% (100% innerhalb der Einheiten, 96% zwischen ihnen)
+
+`nachtstunden` ist in jeder Einheit dasselbe Array und wird deshalb innerhalb eines Monats vertauscht (POSITIONS). `dunkel_anteil` wandert über das Jahr und wird deshalb zwischen ganzen Bezirksmonaten vertauscht (UNITS): jedes vertauschte Array sagt weiterhin "nachts ist es dunkel", zerstört wird nur die Ausrichtung auf diesen Monat.
+
+Dieselbe Frage, zwei zurückgehaltene Mengen
+-------------------------------------------
+- daemmerung_anteil: zurückgehaltene Bezirke RECOVERABLE, zurückgehaltene Jahrgänge UNDERPOWERED
+- dunkel_anteil: zurückgehaltene Bezirke RECOVERABLE, zurückgehaltene Jahrgänge RECOVERABLE
+- nachtstunden: zurückgehaltene Bezirke RECOVERABLE, zurückgehaltene Jahrgänge RECOVERABLE
+- polizei_dunkelheit: zurückgehaltene Bezirke UNDERPOWERED, zurückgehaltene Jahrgänge UNDERPOWERED
+
+JAHRE 2018/2019/2020/2021/2022/2023/2024/2025: 67 Einheiten aus 10 Bezirken, 37.948 Unfälle mit Fahrradbeteiligung (37.7%), verglichen mit 62.598 übrigen
+
+Im MONATE-Entwurf ist jeder Bezirksmonat eine eigene Einheit und das Zurückgehaltene sind Bezirke, die die Anpassung nie gesehen hat. Im JAHRE-Entwurf ist jeder Jahrgang eine Wiederholung desselben Bezirksmonats und das Zurückgehaltene sind Jahrgänge. Ein Befund, der beide Male hält, hängt weder am Bezirk noch am Jahrgang.
+
+Wen trifft es im Dunkeln – über den Verkehr hinaus, der ohnehin da war?
+-----------------------------------------------------------------------
+- Unfälle mit Fahrradbeteiligung (37948 Unfälle, 781 Einheiten, 37.7% aller gelesenen): daemmerung_anteil RECOVERABLE, dunkel_anteil RECOVERABLE, nachtstunden RECOVERABLE, polizei_dunkelheit UNDERPOWERED
+- Unfälle mit Fußgängerbeteiligung (13745 Unfälle, 115 Einheiten, 13.7% aller gelesenen): daemmerung_anteil ABSENT_AT_ADEQUATE_POWER, dunkel_anteil RECOVERABLE, nachtstunden RECOVERABLE, polizei_dunkelheit UNDERPOWERED
+- Unfälle mit Kraftradbeteiligung (15266 Unfälle, 240 Einheiten, 15.2% aller gelesenen): daemmerung_anteil ABSENT_AT_ADEQUATE_POWER, dunkel_anteil ABSENT_AT_ADEQUATE_POWER, nachtstunden RECOVERABLE, polizei_dunkelheit UNDERPOWERED
+- Unfälle mit Getöteten oder Schwerverletzten (14709 Unfälle, 144 Einheiten, 14.6% aller gelesenen): daemmerung_anteil RECOVERABLE, dunkel_anteil UNDERPOWERED, nachtstunden UNDERPOWERED, polizei_dunkelheit RECOVERABLE
+- alle Unfälle mit Personenschaden (100546 Unfälle, 1151 Einheiten, 100.0% aller gelesenen): daemmerung_anteil RECOVERABLE, dunkel_anteil ABSENT_AT_ADEQUATE_POWER, nachtstunden RECOVERABLE
+
+Jede Gruppe wird gegen die Unfälle gezählt, zu denen sie nicht gehört. Ein `++` heißt deshalb nicht "in dieser Gruppe passiert nachts viel", sondern: die Dunkelheit sagt vorher, wo im Tag die Unfälle dieser Gruppe liegen – über das Stundenprofil aller übrigen Unfälle hinaus. Die Gruppe `alle` hat keine Vergleichsgruppe und steht deshalb für die Frage, die ein Dashboard stellt.
+
+Hinweise und Quellen
+--------------------
+- Der Unfallatlas enthält keinen Tag des Monats; Dunkelheit wird deshalb als Mittel über die Tage des Monats gerechnet, nicht für einen einzelnen Tag
+- Gezählt werden Unfälle mit Fahrradbeteiligung (37.7% aller gelesenen Unfälle); die übrigen 62.598 gehen nicht als Zählung ein, sondern als Expositionskovariate vergleichsprofil
+- Sonnenauf- und -untergang sowie Dunkelheit: berechnet (NOAA-Algorithmus), gemittelt über die Tage des Monats
+- Unfallatlas (Punktgenaue Daten zu Straßenverkehrsunfällen in Deutschland): Statistische Ämter des Bundes und der Länder, Datenlizenz Deutschland – Namensnennung – Version 2.0 (dl-de/by-2-0), https://unfallatlas.statistikportal.de/; Daten unverändert übernommen, auf Berlin (ULAND 11) gefiltert und zu Stundenprofilen je Bezirk und Monat zusammengefasst.
+
+Begriffe
+--------
+- Einheit: das, worin gezählt wird (Zählstelle und Woche, Bezirk und Jahr)
+- Position: wo innerhalb der Einheit gezählt wird (Stunde, Tag, Altersjahr)
+- Wiederholung: eine zweite, unabhängige Messung derselben Einheit
+- Teilmessung: zwei Hälften derselben Messung, keine Wiederholung
+- Vorhersagegewinn: wie viel besser die Hypothese zurückgehaltene Zählungen vorhersagt, in nats je Zählung
+- Zufallstest: dieselbe Rechnung mit absichtlich vertauschter Hypothese
+- Schichten: innerhalb welcher Gruppen der Zufallstest vertauschen darf
+- Trennschärfe: die Chance, einen Effekt dieser Größe zu finden, wenn es ihn gibt
+- Streuung: wie stark sich zwei Wiederholungen über den reinen Zählzufall hinaus unterscheiden
+- Ausdünnung: dieselbe Rechnung mit künstlich weniger Zählungen
+- kleinster nachweisbarer Effekt: alles Kleinere bliebe in diesen Daten unsichtbar
+- Einheit hier: ein Bezirk in einem Kalendermonat (MONATE) bzw. ein Bezirk in einer Monatsnummer, einmal je Jahrgang gezählt (JAHRE)
+- Position hier: eine der 24 Stunden des Tages
+- Vergleichsgruppe: alle Unfälle, die nicht zur gezählten Gruppe gehören – ihr Stundenprofil geht als Expositionskovariate ein, nicht als Zählung
+- Expositionskovariate: der Umstand, dass nachmittags mehr passiert, weil nachmittags mehr unterwegs ist – eine Hypothese muss darüber hinaus etwas erklären

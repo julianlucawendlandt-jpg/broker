@@ -1,0 +1,101 @@
+{
+  "kopiert_am": "2026-12-16T11:03:08.635Z",
+  "faelle": [
+    {
+      "use_case": "uc1_radverkehr",
+      "files": [
+        "aufloesung.tsv",
+        "bericht.txt",
+        "beweglichkeit.tsv",
+        "frontier.tsv",
+        "prognose.tsv",
+        "provenance.json",
+        "streuung.tsv",
+        "tasks.tsv",
+        "verdicts.tsv",
+        "zaehlstellen.tsv"
+      ]
+    },
+    {
+      "use_case": "uc2_feuerwehr",
+      "files": [
+        "aufloesung.tsv",
+        "bericht.txt",
+        "beweglichkeit.tsv",
+        "einsatzzahlen.tsv",
+        "provenance.json",
+        "streuung.tsv",
+        "tasks.tsv",
+        "verdicts.tsv",
+        "zeitziel_basis.tsv",
+        "zeitziel_befunde.tsv",
+        "zeitziel_schichten.tsv",
+        "zeitziel_vergleiche.tsv",
+        "zeitziel_versionen.tsv"
+      ]
+    },
+    {
+      "use_case": "uc3_fahrraddiebstahl",
+      "files": [
+        "aufloesung.tsv",
+        "bericht.txt",
+        "beweglichkeit.tsv",
+        "provenance.json",
+        "schaerfekurve.tsv",
+        "streuung.tsv",
+        "stundenprofil.tsv",
+        "tasks.tsv",
+        "verdicts.tsv"
+      ]
+    },
+    {
+      "use_case": "uc4_unfaelle",
+      "files": [
+        "aufloesung.tsv",
+        "bericht.txt",
+        "beweglichkeit.tsv",
+        "gruppenkurve.tsv",
+        "lichtvergleich.tsv",
+        "provenance.json",
+        "streuung.tsv",
+        "stundenprofil.tsv",
+        "tasks.tsv",
+        "verdicts.tsv",
+        "verdicts_jahre.tsv"
+      ]
+    },
+    {
+      "use_case": "uc5_einwohner",
+      "files": [
+        "altersprofil.tsv",
+        "aufloesung.tsv",
+        "bericht.txt",
+        "beweglichkeit.tsv",
+        "nachbarschaft.tsv",
+        "provenance.json",
+        "pruefsummen.tsv",
+        "streuung.tsv",
+        "tasks.tsv",
+        "verdicts.tsv",
+        "verdicts_regionen.tsv",
+        "verfuegbarkeit.tsv"
+      ]
+    },
+    {
+      "use_case": "uc6_vornamen",
+      "files": [
+        "aufloesung.tsv",
+        "bericht.txt",
+        "beweglichkeit.tsv",
+        "namen.tsv",
+        "provenance.json",
+        "standesaemter.tsv",
+        "streuung.tsv",
+        "tasks.tsv",
+        "verdicts.tsv",
+        "zensur.tsv",
+        "zensurszenarien.tsv"
+      ]
+    }
+  ]
+}

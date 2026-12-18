@@ -1,0 +1,5 @@
+hypothese	null	beweglichkeit_in_schichten	beweglichkeit_in_einheiten	beweglichkeit_zwischen_einheiten	massgeblich	testbar
+bandbreite	POSITIONS	0.0	1.0	0.0	1.0	TRUE
+nachbarprofil	UNITS	0.0	1.0	1.0	1.0	TRUE
+fremdprofil	UNITS	0.0	1.0	1.0	1.0	TRUE
+fremdprofil_im_bezirk	UNITS	0.0	1.0	0.9981343283582089	0.9981343283582089	TRUE

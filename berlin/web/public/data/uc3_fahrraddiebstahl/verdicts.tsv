@@ -1,0 +1,5 @@
+hypothese	verdict	symbol	ampel	grund	hinweise	vorhersagegewinn	p	p_holm	trennschaerfe
+dunkel_anteil	ABSENT_AT_ADEQUATE_POWER	--	sicher nicht vorhanden			0.003992903109837367	1.0	1.0	1.0
+dunkelheit	ABSENT_AT_ADEQUATE_POWER	--	sicher nicht vorhanden		TRANSFER_IMPRECISE	0.0019294549402750173	1.0	1.0	0.9
+daemmerung	ABSENT_AT_ADEQUATE_POWER	--	sicher nicht vorhanden		TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT	-0.00031096606168054666	0.83	1.0	1.0
+nacht	RECOVERABLE	++	nachweisbar			0.016514063761704806	0.005	0.005	0.65

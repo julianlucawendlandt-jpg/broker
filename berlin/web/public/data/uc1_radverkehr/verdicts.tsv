@@ -1,0 +1,5 @@
+hypothese	verdict	symbol	ampel	grund	hinweise	vorhersagegewinn	p	p_holm	trennschaerfe
+regen	RECOVERABLE	++	nachweisbar			0.0022301814959579174	0.005	0.01	1.0
+dunkelheit	RECOVERABLE	++	nachweisbar			0.00022119850330831772	0.005	0.01	1.0
+feiertag	RECOVERABLE	++	nachweisbar			0.0019391449948322557	0.005	0.01	1.0
+ferientag	RECOVERABLE	++	nachweisbar			0.0003691184097082871	0.005	0.01	1.0

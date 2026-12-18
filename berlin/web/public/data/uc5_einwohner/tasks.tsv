@@ -1,0 +1,73 @@
+entwurf	pass	task	hypothese	status	grund
+RAEUME	POSITIONS/ohne Schichten/grobe_altersklasse	T1		RAN	
+RAEUME	POSITIONS/ohne Schichten/grobe_altersklasse	T2		RAN	
+RAEUME	POSITIONS/ohne Schichten/grobe_altersklasse	T3		RAN	
+RAEUME	POSITIONS/ohne Schichten/grobe_altersklasse	T8		SKIPPED	NO_CROSS_PAIR
+RAEUME	POSITIONS/ohne Schichten/grobe_altersklasse	T4	bandbreite	RAN	
+RAEUME	POSITIONS/ohne Schichten/grobe_altersklasse	T5	bandbreite	RAN	
+RAEUME	POSITIONS/ohne Schichten/grobe_altersklasse	T6	bandbreite	SKIPPED	NOT_APPLICABLE
+RAEUME	POSITIONS/ohne Schichten/grobe_altersklasse	T7	bandbreite	RAN	
+RAEUME	POSITIONS/ohne Schichten/grobe_altersklasse	T9	bandbreite	SKIPPED	NO_MECHANISTIC_MODEL
+RAEUME	POSITIONS/ohne Schichten/grobe_altersklasse	T10	bandbreite	RAN	
+RAEUME	POSITIONS/ohne Schichten/grobe_altersklasse	T11	bandbreite	SKIPPED	NOT_APPLICABLE
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T1		RAN	
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T2		RAN	
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T3		RAN	
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T8		SKIPPED	NO_CROSS_PAIR
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T4	nachbarprofil	RAN	
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T4	fremdprofil	RAN	
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T4	fremdprofil_im_bezirk	RAN	
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T5	nachbarprofil	RAN	
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T5	fremdprofil	RAN	
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T5	fremdprofil_im_bezirk	RAN	
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T6	nachbarprofil	SKIPPED	NOT_APPLICABLE
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T6	fremdprofil	SKIPPED	NOT_APPLICABLE
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T6	fremdprofil_im_bezirk	SKIPPED	NOT_APPLICABLE
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T7	nachbarprofil	RAN	
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T7	fremdprofil	RAN	
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T7	fremdprofil_im_bezirk	RAN	
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T9	nachbarprofil	SKIPPED	NO_MECHANISTIC_MODEL
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T9	fremdprofil	SKIPPED	NO_MECHANISTIC_MODEL
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T9	fremdprofil_im_bezirk	SKIPPED	NO_MECHANISTIC_MODEL
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T10	nachbarprofil	RAN	
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T10	fremdprofil	RAN	
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T10	fremdprofil_im_bezirk	RAN	
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T11	nachbarprofil	SKIPPED	NOT_APPLICABLE
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T11	fremdprofil	SKIPPED	NOT_APPLICABLE
+RAEUME	UNITS/ohne Schichten/grobe_altersklasse	T11	fremdprofil_im_bezirk	SKIPPED	NOT_APPLICABLE
+REGIONEN	POSITIONS/ohne Schichten/grobe_altersklasse	T1		RAN	
+REGIONEN	POSITIONS/ohne Schichten/grobe_altersklasse	T2		RAN	
+REGIONEN	POSITIONS/ohne Schichten/grobe_altersklasse	T3		RAN	
+REGIONEN	POSITIONS/ohne Schichten/grobe_altersklasse	T8		RAN	
+REGIONEN	POSITIONS/ohne Schichten/grobe_altersklasse	T4	bandbreite	RAN	
+REGIONEN	POSITIONS/ohne Schichten/grobe_altersklasse	T5	bandbreite	RAN	
+REGIONEN	POSITIONS/ohne Schichten/grobe_altersklasse	T6	bandbreite	RAN	
+REGIONEN	POSITIONS/ohne Schichten/grobe_altersklasse	T7	bandbreite	RAN	
+REGIONEN	POSITIONS/ohne Schichten/grobe_altersklasse	T9	bandbreite	SKIPPED	NO_MECHANISTIC_MODEL
+REGIONEN	POSITIONS/ohne Schichten/grobe_altersklasse	T10	bandbreite	RAN	
+REGIONEN	POSITIONS/ohne Schichten/grobe_altersklasse	T11	bandbreite	SKIPPED	RECOVERABLE
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T1		RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T2		RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T3		RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T8		RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T4	nachbarprofil	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T4	fremdprofil	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T4	fremdprofil_im_bezirk	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T5	nachbarprofil	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T5	fremdprofil	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T5	fremdprofil_im_bezirk	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T6	nachbarprofil	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T6	fremdprofil	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T6	fremdprofil_im_bezirk	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T7	nachbarprofil	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T7	fremdprofil	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T7	fremdprofil_im_bezirk	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T9	nachbarprofil	SKIPPED	NO_MECHANISTIC_MODEL
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T9	fremdprofil	SKIPPED	NO_MECHANISTIC_MODEL
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T9	fremdprofil_im_bezirk	SKIPPED	NO_MECHANISTIC_MODEL
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T10	nachbarprofil	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T10	fremdprofil	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T10	fremdprofil_im_bezirk	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T11	nachbarprofil	SKIPPED	RECOVERABLE
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T11	fremdprofil	RAN	
+REGIONEN	UNITS/ohne Schichten/grobe_altersklasse	T11	fremdprofil_im_bezirk	RAN	

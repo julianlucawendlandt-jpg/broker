@@ -1,0 +1,30 @@
+pass	task	hypothese	status	grund
+UNITS/ohne Schichten/standesamtanteil	T1		RAN	
+UNITS/ohne Schichten/standesamtanteil	T2		RAN	
+UNITS/ohne Schichten/standesamtanteil	T3		RAN	
+UNITS/ohne Schichten/standesamtanteil	T8		SKIPPED	NO_CROSS_PAIR
+UNITS/ohne Schichten/standesamtanteil	T4	vorjahresprofil	RAN	
+UNITS/ohne Schichten/standesamtanteil	T4	fremdprofil	RAN	
+UNITS/ohne Schichten/standesamtanteil	T5	vorjahresprofil	RAN	
+UNITS/ohne Schichten/standesamtanteil	T5	fremdprofil	RAN	
+UNITS/ohne Schichten/standesamtanteil	T6	vorjahresprofil	SKIPPED	NOT_APPLICABLE
+UNITS/ohne Schichten/standesamtanteil	T6	fremdprofil	SKIPPED	NOT_APPLICABLE
+UNITS/ohne Schichten/standesamtanteil	T7	vorjahresprofil	RAN	
+UNITS/ohne Schichten/standesamtanteil	T7	fremdprofil	RAN	
+UNITS/ohne Schichten/standesamtanteil	T9	vorjahresprofil	SKIPPED	NO_MECHANISTIC_MODEL
+UNITS/ohne Schichten/standesamtanteil	T9	fremdprofil	SKIPPED	NO_MECHANISTIC_MODEL
+UNITS/ohne Schichten/standesamtanteil	T10	vorjahresprofil	RAN	
+UNITS/ohne Schichten/standesamtanteil	T10	fremdprofil	RAN	
+UNITS/ohne Schichten/standesamtanteil	T11	vorjahresprofil	SKIPPED	NOT_APPLICABLE
+UNITS/ohne Schichten/standesamtanteil	T11	fremdprofil	SKIPPED	NOT_APPLICABLE
+UNITS/ohne Schichten/standesamtanteil+vorjahresprofil	T1		RAN	
+UNITS/ohne Schichten/standesamtanteil+vorjahresprofil	T2		RAN	
+UNITS/ohne Schichten/standesamtanteil+vorjahresprofil	T3		RAN	
+UNITS/ohne Schichten/standesamtanteil+vorjahresprofil	T8		SKIPPED	NO_CROSS_PAIR
+UNITS/ohne Schichten/standesamtanteil+vorjahresprofil	T4	selten_x_vorjahresprofil	RAN	
+UNITS/ohne Schichten/standesamtanteil+vorjahresprofil	T5	selten_x_vorjahresprofil	RAN	
+UNITS/ohne Schichten/standesamtanteil+vorjahresprofil	T6	selten_x_vorjahresprofil	SKIPPED	NOT_APPLICABLE
+UNITS/ohne Schichten/standesamtanteil+vorjahresprofil	T7	selten_x_vorjahresprofil	RAN	
+UNITS/ohne Schichten/standesamtanteil+vorjahresprofil	T9	selten_x_vorjahresprofil	SKIPPED	NO_MECHANISTIC_MODEL
+UNITS/ohne Schichten/standesamtanteil+vorjahresprofil	T10	selten_x_vorjahresprofil	RAN	
+UNITS/ohne Schichten/standesamtanteil+vorjahresprofil	T11	selten_x_vorjahresprofil	SKIPPED	NOT_APPLICABLE

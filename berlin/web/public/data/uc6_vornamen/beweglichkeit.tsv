@@ -1,0 +1,4 @@
+hypothese	null	beweglichkeit_in_schichten	beweglichkeit_in_einheiten	beweglichkeit_zwischen_einheiten	massgeblich	testbar
+vorjahresprofil	UNITS	0.0	1.0	1.0	1.0	TRUE
+fremdprofil	UNITS	0.0	1.0	1.0	1.0	TRUE
+selten_x_vorjahresprofil	UNITS	0.0	1.0	1.0	1.0	TRUE

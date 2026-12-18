@@ -1,0 +1,5 @@
+hypothese	verdict	symbol	ampel	grund	hinweise	vorhersagegewinn	p	p_holm	trennschaerfe
+bandbreite	RECOVERABLE	++	nachweisbar			0.021524606201827435	0.005	0.005	1.0
+nachbarprofil	RECOVERABLE	++	nachweisbar			0.08759927014076849	0.005	0.015	1.0
+fremdprofil	ABSENT_AT_ADEQUATE_POWER	--	sicher nicht vorhanden			0.04478718394692905	0.49	0.49	1.0
+fremdprofil_im_bezirk	ABSENT_AT_ADEQUATE_POWER	--	sicher nicht vorhanden			0.070517620407743	0.08	0.16	1.0

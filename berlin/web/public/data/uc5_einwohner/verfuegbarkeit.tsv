@@ -1,0 +1,3 @@
+url	status	content_type	liefert	befund
+https://www.statistik-berlin-brandenburg.de/opendata/EWR_L21_202512E_Matrix.csv	200	text/html	HTML	der Link ist als CSV katalogisiert, liefert aber eine Webseite
+https://download.statistik-berlin-brandenburg.de/c9771e49e9b212b3/f6a9c1df6163/EWR_L21_202512E_Matrix.csv	200	text/csv	CSV	der Link liefert die Datei

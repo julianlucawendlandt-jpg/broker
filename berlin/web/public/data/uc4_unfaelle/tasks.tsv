@@ -1,0 +1,81 @@
+entwurf	pass	task	hypothese	status	grund
+MONATE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T1		RAN	
+MONATE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T2		RAN	
+MONATE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T3		RAN	
+MONATE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T8		SKIPPED	NO_CROSS_PAIR
+MONATE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T4	nachtstunden	RAN	
+MONATE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T5	nachtstunden	RAN	
+MONATE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T6	nachtstunden	SKIPPED	NOT_APPLICABLE
+MONATE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T7	nachtstunden	RAN	
+MONATE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T9	nachtstunden	SKIPPED	NO_MECHANISTIC_MODEL
+MONATE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T10	nachtstunden	RAN	
+MONATE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T11	nachtstunden	SKIPPED	NOT_APPLICABLE
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T1		RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T2		RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T3		RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T8		SKIPPED	NO_CROSS_PAIR
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T4	dunkel_anteil	RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T4	daemmerung_anteil	RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T5	dunkel_anteil	RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T5	daemmerung_anteil	RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T6	dunkel_anteil	SKIPPED	NOT_APPLICABLE
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T6	daemmerung_anteil	SKIPPED	NOT_APPLICABLE
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T7	dunkel_anteil	RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T7	daemmerung_anteil	RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T9	dunkel_anteil	SKIPPED	NO_MECHANISTIC_MODEL
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T9	daemmerung_anteil	SKIPPED	NO_MECHANISTIC_MODEL
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T10	dunkel_anteil	RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T10	daemmerung_anteil	RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T11	dunkel_anteil	SKIPPED	NOT_APPLICABLE
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T11	daemmerung_anteil	SKIPPED	NOT_APPLICABLE
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T1		RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T2		RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T3		RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T8		SKIPPED	NO_CROSS_PAIR
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T4	polizei_dunkelheit	RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T5	polizei_dunkelheit	RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T6	polizei_dunkelheit	SKIPPED	NOT_APPLICABLE
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T7	polizei_dunkelheit	RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T9	polizei_dunkelheit	SKIPPED	NO_MECHANISTIC_MODEL
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T10	polizei_dunkelheit	RAN	
+MONATE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T11	polizei_dunkelheit	SKIPPED	NOT_APPLICABLE
+JAHRE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T1		RAN	
+JAHRE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T2		RAN	
+JAHRE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T3		RAN	
+JAHRE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T8		RAN	
+JAHRE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T4	nachtstunden	RAN	
+JAHRE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T5	nachtstunden	RAN	
+JAHRE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T6	nachtstunden	RAN	
+JAHRE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T7	nachtstunden	RAN	
+JAHRE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T9	nachtstunden	SKIPPED	NO_MECHANISTIC_MODEL
+JAHRE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T10	nachtstunden	RAN	
+JAHRE	POSITIONS/ohne Schichten/tagesabschnitt+vergleichsprofil	T11	nachtstunden	SKIPPED	RECOVERABLE
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T1		RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T2		RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T3		RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T8		RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T4	dunkel_anteil	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T4	daemmerung_anteil	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T5	dunkel_anteil	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T5	daemmerung_anteil	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T6	dunkel_anteil	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T6	daemmerung_anteil	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T7	dunkel_anteil	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T7	daemmerung_anteil	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T9	dunkel_anteil	SKIPPED	NO_MECHANISTIC_MODEL
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T9	daemmerung_anteil	SKIPPED	NO_MECHANISTIC_MODEL
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T10	dunkel_anteil	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T10	daemmerung_anteil	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T11	dunkel_anteil	SKIPPED	RECOVERABLE
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil	T11	daemmerung_anteil	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T1		RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T2		RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T3		RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T8		RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T4	polizei_dunkelheit	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T5	polizei_dunkelheit	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T6	polizei_dunkelheit	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T7	polizei_dunkelheit	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T9	polizei_dunkelheit	SKIPPED	NO_MECHANISTIC_MODEL
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T10	polizei_dunkelheit	RAN	
+JAHRE	UNITS/ohne Schichten/tagesabschnitt+vergleichsprofil+dunkel_anteil	T11	polizei_dunkelheit	RAN	

@@ -1,0 +1,7 @@
+hypothese	verdict	symbol	ampel	grund	hinweise	vorhersagegewinn	p	p_holm	trennschaerfe
+hitzetag	RECOVERABLE	++	nachweisbar			0.00013904541417136557	0.005	0.03	1.0
+hoechsttemperatur	RECOVERABLE	++	nachweisbar			0.0004522867227701964	0.005	0.03	1.0
+niederschlag_mm	ABSENT_AT_ADEQUATE_POWER	--	sicher nicht vorhanden		TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT	-3.5780199819816874e-07	0.435	0.87	1.0
+jahreswechsel	RECOVERABLE	++	nachweisbar			0.00029032004289163485	0.005	0.03	1.0
+feiertag	ABSENT_AT_ADEQUATE_POWER	--	sicher nicht vorhanden		TRANSFER_IMPRECISE;TRANSFER_INCONSISTENT	-1.09954042515344e-06	0.52	0.87	1.0
+ferientag	RECOVERABLE	++	nachweisbar			2.976631546942848e-05	0.005	0.03	1.0
