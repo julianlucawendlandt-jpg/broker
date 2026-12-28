@@ -1,3 +1,0 @@
-{
-  "adapter.yaml": "# A new stored adapter (spec_version 2): how count files are read and what a unit is.\n# Features live in feature specs; logic/*.star files may hold drop-rule hooks.\nspec_version: 2\nname: tiny_assay\nversion: 0.1.0\ndescription: Describe the assay.\nunit: one unit\npositions: the positions of a unit, in order\n\ninputs:\n  counts:\n    format: csv\n    layout: wide\n    unit_field: key\n    unit_column: unit\n    position_columns: digits\n\nunits:\n  id: {hash: {of: key, purpose: id}}\n  group: {hash_buckets: {of: key, purpose: group, n: 20}}\n  length: n_positions\n  anchor: 0\n\n# the feature spec a dataset uses when its manifest names none:\n# default_features: {name: tiny_assay_default, version: 1.0.0}\n"
-}
