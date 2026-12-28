@@ -1,0 +1,601 @@
+{
+  "consumption": {
+    "fraction": 0.8,
+    "n_units": 116,
+    "steps": 3,
+    "stop": "CAP"
+  },
+  "counts_tensor": {
+    "digest": "95eb9351a69f2344a925894ec235344e",
+    "reads": 10376438864,
+    "replicate_ids": [
+      "half_a",
+      "half_b"
+    ],
+    "replicate_source": "regenerated from vcclib.splits.stratified_halves under the Phase 1 seed path; Phase 1 persisted scores but not split assignments",
+    "shape": [
+      2,
+      145,
+      18080
+    ]
+  },
+  "diagnostics": {
+    "embedding": "no embedding supplied",
+    "gene_sets": "/data/vcc2025/annotations/genesets/Human_GO_AllPathways_noPFOCR_with_GO_iea_November_01_2026_symbol.gmt",
+    "n_bins": 18080,
+    "n_cluster": 0,
+    "n_duplicate_groupings": 47,
+    "n_factor": 24,
+    "n_geneset": 164,
+    "n_hand": 11,
+    "n_proposed": 654,
+    "n_returned": 200,
+    "n_scored": 607,
+    "n_set_duplicates": 1887,
+    "n_subgroup": 466,
+    "n_units": 116,
+    "n_unnameable": 0,
+    "seconds": 5.277
+  },
+  "environment": {
+    "cpu_count": 8,
+    "git_commit": "unknown",
+    "machine": "x86_64",
+    "packages": {
+      "anndata": "0.13.5",
+      "cell-eval": "0.8.2",
+      "h5py": "3.16.0",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "polars": "2.2.0",
+      "scanpy": "1.12.6",
+      "scipy": "1.18.1"
+    },
+    "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3"
+  },
+  "layout": {
+    "alphabet": "ACGT",
+    "barcode": {
+      "alphabet": "ACGT",
+      "start": 0,
+      "width": 4
+    },
+    "digest": "9d2f5aff0f0932270fe9e79c6fd0f10a",
+    "fields": [
+      {
+        "cut_points": [
+          -2.847294001,
+          -2.255040292,
+          -1.608459055
+        ],
+        "group_sizes": [
+          37,
+          36,
+          36,
+          36
+        ],
+        "kind": "quantile",
+        "level_labels": [
+          "q1",
+          "q2",
+          "q3",
+          "q4"
+        ],
+        "levels": 4,
+        "name": "knockdown_efficacy",
+        "note": "",
+        "start": 4,
+        "width": 3
+      },
+      {
+        "cut_points": [
+          1.253802039,
+          1.797286448,
+          2.324420193
+        ],
+        "group_sizes": [
+          37,
+          36,
+          36,
+          36
+        ],
+        "kind": "quantile",
+        "level_labels": [
+          "q1",
+          "q2",
+          "q3",
+          "q4"
+        ],
+        "levels": 4,
+        "name": "target_basal_expression",
+        "note": "",
+        "start": 7,
+        "width": 3
+      },
+      {
+        "cut_points": [
+          0.13456619184534624,
+          0.22014684424283093,
+          0.2837325636327601
+        ],
+        "group_sizes": [
+          37,
+          36,
+          36,
+          36
+        ],
+        "kind": "quantile",
+        "level_labels": [
+          "q1",
+          "q2",
+          "q3",
+          "q4"
+        ],
+        "levels": 4,
+        "name": "target_basal_dispersion",
+        "note": "",
+        "start": 10,
+        "width": 3
+      },
+      {
+        "cut_points": [
+          0.9158371751886002,
+          0.9850953478625314,
+          0.9980092204526404
+        ],
+        "group_sizes": [
+          37,
+          36,
+          36,
+          36
+        ],
+        "kind": "quantile",
+        "level_labels": [
+          "q1",
+          "q2",
+          "q3",
+          "q4"
+        ],
+        "levels": 4,
+        "name": "target_detection_rate",
+        "note": "",
+        "start": 13,
+        "width": 3
+      },
+      {
+        "cut_points": [
+          638.0,
+          1059.0,
+          1756.0
+        ],
+        "group_sizes": [
+          37,
+          36,
+          36,
+          36
+        ],
+        "kind": "quantile",
+        "level_labels": [
+          "q1",
+          "q2",
+          "q3",
+          "q4"
+        ],
+        "levels": 4,
+        "name": "cells_per_perturbation",
+        "note": "",
+        "start": 16,
+        "width": 3
+      },
+      {
+        "cut_points": [
+          52537.0,
+          53997.0,
+          54945.0
+        ],
+        "group_sizes": [
+          37,
+          36,
+          36,
+          36
+        ],
+        "kind": "quantile",
+        "level_labels": [
+          "q1",
+          "q2",
+          "q3",
+          "q4"
+        ],
+        "levels": 4,
+        "name": "median_depth",
+        "note": "",
+        "start": 19,
+        "width": 3
+      },
+      {
+        "cut_points": [
+          3.096282843,
+          4.409331744,
+          7.68513189
+        ],
+        "group_sizes": [
+          37,
+          36,
+          36,
+          36
+        ],
+        "kind": "quantile",
+        "level_labels": [
+          "q1",
+          "q2",
+          "q3",
+          "q4"
+        ],
+        "levels": 4,
+        "name": "effect_magnitude",
+        "note": "",
+        "start": 22,
+        "width": 3
+      },
+      {
+        "cut_points": [],
+        "group_sizes": [
+          124,
+          21
+        ],
+        "kind": "binary",
+        "level_labels": [
+          "false",
+          "true"
+        ],
+        "levels": 2,
+        "name": "transcription_factor",
+        "note": "",
+        "start": 25,
+        "width": 1
+      },
+      {
+        "cut_points": [
+          0.0,
+          1.0,
+          5.0
+        ],
+        "group_sizes": [
+          60,
+          15,
+          35,
+          35
+        ],
+        "kind": "quantile",
+        "level_labels": [
+          "q1",
+          "q2",
+          "q3",
+          "q4"
+        ],
+        "levels": 4,
+        "name": "protein_complex",
+        "note": "",
+        "start": 26,
+        "width": 3
+      },
+      {
+        "cut_points": [
+          14.0762,
+          34.1936,
+          55.9748
+        ],
+        "group_sizes": [
+          37,
+          36,
+          36,
+          36
+        ],
+        "kind": "quantile",
+        "level_labels": [
+          "q1",
+          "q2",
+          "q3",
+          "q4"
+        ],
+        "levels": 4,
+        "name": "paralog_presence",
+        "note": "",
+        "start": 29,
+        "width": 3
+      },
+      {
+        "cut_points": [
+          0.0
+        ],
+        "group_sizes": [
+          120,
+          25
+        ],
+        "kind": "quantile",
+        "level_labels": [
+          "q1",
+          "q2"
+        ],
+        "levels": 2,
+        "name": "regulatory_out_degree",
+        "note": "",
+        "start": 32,
+        "width": 1
+      }
+    ],
+    "notes": [
+      "dominant_batch: one level only after the support rule, not encoded"
+    ],
+    "width": 33
+  },
+  "mapping": "perturbations",
+  "min_subsample_units": 30,
+  "module": {
+    "name": "vcc_signal",
+    "params": {
+      "component_bands": 4,
+      "factor_genes": 2000,
+      "min_support": 10,
+      "n_components": 6,
+      "subgroup_beam": 24,
+      "subgroup_depth": 3
+    },
+    "version": "0.1.0"
+  },
+  "pre_registered": {
+    "attributes": [
+      {
+        "description": "log2 fold change of the target gene's own expression against the controls; how well the reagent worked",
+        "kind": "quantile",
+        "name": "knockdown_efficacy",
+        "quantiles": 4,
+        "scale_reference": false,
+        "source": "knockdown_log2_fold_change"
+      },
+      {
+        "description": "the target gene's mean normalised expression in the control cells",
+        "kind": "quantile",
+        "name": "target_basal_expression",
+        "quantiles": 4,
+        "scale_reference": false,
+        "source": "basal_expression"
+      },
+      {
+        "description": "the target gene's dispersion across control cells, variance over mean of the normalised counts",
+        "kind": "quantile",
+        "name": "target_basal_dispersion",
+        "quantiles": 4,
+        "scale_reference": false,
+        "source": "derived:basal_dispersion"
+      },
+      {
+        "description": "the share of control cells in which the target gene is detected at all",
+        "kind": "quantile",
+        "name": "target_detection_rate",
+        "quantiles": 4,
+        "scale_reference": false,
+        "source": "derived:basal_detection_rate"
+      },
+      {
+        "description": "how many cells carry this perturbation; a measurement property, not a biological one, and the first thing a gain must be checked against",
+        "kind": "quantile",
+        "name": "cells_per_perturbation",
+        "quantiles": 4,
+        "scale_reference": false,
+        "source": "n_cells"
+      },
+      {
+        "description": "the median total UMI count of this perturbation's cells",
+        "kind": "quantile",
+        "name": "median_depth",
+        "quantiles": 4,
+        "scale_reference": false,
+        "source": "median_total_umi"
+      },
+      {
+        "description": "the batch holding most of this perturbation's cells, rare batches collapsed together",
+        "kind": "categorical",
+        "name": "dominant_batch",
+        "quantiles": 4,
+        "scale_reference": false,
+        "source": "derived:dominant_batch"
+      },
+      {
+        "description": "the L2 norm of the perturbation's delta against the control profile",
+        "kind": "quantile",
+        "name": "effect_magnitude",
+        "quantiles": 4,
+        "scale_reference": true,
+        "source": "effect_l2"
+      },
+      {
+        "description": "whether the gene is a sequence-specific DNA-binding transcription factor. The census is curated across many cell types at once, so it says nothing about whether the factor is active in H1 embryonic stem cells",
+        "kind": "binary",
+        "name": "transcription_factor",
+        "quantiles": 4,
+        "scale_reference": false,
+        "source": "annotation:tf_census"
+      },
+      {
+        "description": "how many annotated protein complexes the gene is a subunit of, zero included. Complex catalogues are assembled largely from HeLa and HEK293 pull-downs",
+        "kind": "quantile",
+        "name": "protein_complex",
+        "quantiles": 4,
+        "scale_reference": false,
+        "source": "annotation:corum"
+      },
+      {
+        "description": "the percentage identity of the gene's closest paralogue, zero when it has none. Paralogy is a property of the genome rather than of a cell line, so this is the one annotated attribute whose source carries no cell-type mismatch",
+        "kind": "quantile",
+        "name": "paralog_presence",
+        "quantiles": 4,
+        "scale_reference": false,
+        "source": "annotation:paralogs"
+      },
+      {
+        "description": "how many distinct genes the gene is recorded as regulating, zero included. Literature-curated rather than inferred, which softens but does not remove the circularity of scoring a perturbation screen against a regulatory network",
+        "kind": "quantile",
+        "name": "regulatory_out_degree",
+        "quantiles": 4,
+        "scale_reference": false,
+        "source": "annotation:trrust"
+      }
+    ],
+    "digest": "24c8dd6b121baab469d0557efc3eefe6",
+    "gated": {
+      "gene_embedding_cluster": {
+        "needs": "a pretrained per-gene embedding, clustered",
+        "provenance": "an embedding trained on expression data encodes basal expression, which `target_basal_expression` already tests; the redundancy filter is what separates the two"
+      },
+      "pluripotency_network": {
+        "needs": "membership of the core pluripotency network",
+        "provenance": "this is the one annotation whose usual source is matched to H1, so it is the most valuable of the gated set"
+      },
+      "stem_cell_essentiality": {
+        "needs": "an essentiality score for the target in H1",
+        "provenance": "published essentiality is measured in cancer lines; using it for H1 is a known mismatch and must be flagged wherever it appears"
+      }
+    }
+  },
+  "run_id": "r_7c9f8cd76af9",
+  "scheme": {
+    "cap": 0.8,
+    "redundancy_rho": 0.9,
+    "saturation_tol": 0.05,
+    "schedule": [
+      0.2,
+      0.4,
+      0.6,
+      0.8
+    ],
+    "seed": 20251219,
+    "strength": {
+      "b": 50,
+      "method": "stability",
+      "subsample": 0.8,
+      "threshold": 0.8
+    },
+    "type": "adaptive"
+  },
+  "stop": "CAP",
+  "units_consumed": [
+    "ACVR1B",
+    "AKT2",
+    "ANTXR1",
+    "ARID1A",
+    "ATP1B1",
+    "ATP6V0B",
+    "BIRC2",
+    "C1QBP",
+    "CALM3",
+    "CAMSAP2",
+    "CASP2",
+    "CASP3",
+    "CAST",
+    "CDCA2",
+    "CENPO",
+    "CHMP3",
+    "CLDN6",
+    "CLDN7",
+    "DAXX",
+    "DHCR24",
+    "DLG5",
+    "DNMT1",
+    "DZIP3",
+    "EID2",
+    "EIF4B",
+    "EPB41L2",
+    "EPHB4",
+    "ETV4",
+    "EWSR1",
+    "FDPS",
+    "GSK3B",
+    "HIRA",
+    "HMGB2",
+    "HMGN1",
+    "HSBP1",
+    "IDE",
+    "IGF2R",
+    "IKBKG",
+    "INSIG1",
+    "IRF3",
+    "KAT2A",
+    "KDM2B",
+    "KDR",
+    "KIF1B",
+    "KIF20A",
+    "KLF10",
+    "LAD1",
+    "LRPPRC",
+    "MAPKAPK2",
+    "MAST2",
+    "MAU2",
+    "MBTPS1",
+    "MED12",
+    "MED13L",
+    "MED24",
+    "METTL14",
+    "METTL17",
+    "METTL3",
+    "NCK2",
+    "NDUFB4",
+    "NISCH",
+    "NRAS",
+    "NREP",
+    "OXCT1",
+    "PAGR1",
+    "PBX1",
+    "PHF10",
+    "PMEL",
+    "PMS1",
+    "POLB",
+    "PRCP",
+    "PRDM14",
+    "PRR12",
+    "PTPN1",
+    "RAB3B",
+    "RNF2",
+    "SALL4",
+    "SEC62",
+    "SHPRH",
+    "SIN3B",
+    "SIX4",
+    "SLC25A3",
+    "SLC39A6",
+    "SMARCA4",
+    "SMARCA5",
+    "SNCA",
+    "SOX2",
+    "SRC",
+    "SSBP1",
+    "STAG2",
+    "STAT1",
+    "STAT6",
+    "STX4",
+    "SUPT4H1",
+    "TADA1",
+    "TAF13",
+    "TARBP2",
+    "TAZ",
+    "TCF3",
+    "TET1",
+    "TFAM",
+    "TMBIM6",
+    "TMSB10",
+    "TMSB4X",
+    "TRAM2",
+    "TRAPPC6A",
+    "TSC22D4",
+    "UBE3C",
+    "USP22",
+    "WFS1",
+    "WSB2",
+    "ZNF286A",
+    "ZNF426",
+    "ZNF562",
+    "ZNF593",
+    "ZNF714"
+  ]
+}

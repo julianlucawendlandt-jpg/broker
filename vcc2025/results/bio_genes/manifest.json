@@ -1,0 +1,135 @@
+{
+  "digest": "dbbac81ce195eb8b98ced5f41a4c9f72",
+  "environment": {
+    "cpu_count": 8,
+    "git_commit": "unknown",
+    "machine": "x86_64",
+    "packages": {
+      "anndata": "0.13.5",
+      "cell-eval": "0.8.2",
+      "h5py": "3.16.0",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "polars": "2.2.0",
+      "scanpy": "1.12.6",
+      "scipy": "1.18.1"
+    },
+    "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3"
+  },
+  "inputs": {
+    "annotation_paralog_presence": {
+      "bytes": 324009103,
+      "mtime": 1797781658,
+      "path": "/data/vcc2025/annotations/biomart/ensembl116_paralogs.tsv",
+      "sha256": null
+    },
+    "annotation_protein_complex": {
+      "bytes": 419381,
+      "mtime": 1797781640,
+      "path": "/data/vcc2025/annotations/corum/humanComplexes_clean.tsv",
+      "sha256": null
+    },
+    "annotation_regulatory_out_degree": {
+      "bytes": 297659,
+      "mtime": 1797781641,
+      "path": "/data/vcc2025/annotations/trrust/trrust_rawdata.human.tsv",
+      "sha256": null
+    },
+    "annotation_transcription_factor": {
+      "bytes": 2107299,
+      "mtime": 1797781638,
+      "path": "/data/vcc2025/annotations/tf/DatabaseExtract_v_1.01.csv",
+      "sha256": null
+    },
+    "cell_index": {
+      "bytes": 3387511,
+      "mtime": 1797634212,
+      "path": "/data/vcc2025/out/phase0/cell_index.npz",
+      "sha256": "1f116c4edb88f0c43d7e63192c1ced457c635480ca6056289977f89a1764c074"
+    },
+    "gene_sets": {
+      "bytes": 14794653,
+      "mtime": 1797781637,
+      "path": "/data/vcc2025/annotations/genesets/Human_GO_AllPathways_noPFOCR_with_GO_iea_November_01_2026_symbol.gmt",
+      "sha256": "aff8d475cf4db3d8e5bf522fcffbdb703b83a49e9f4c470d8a29b291c65cc854"
+    }
+  },
+  "notes": [
+    "replicate source: regenerated from vcclib.splits.stratified_halves under the Phase 1 seed path; Phase 1 persisted scores but not split assignments",
+    "2042 of 18080 genes hold fewer than 145 pooled reads or are absent from the control statistics, and are not units",
+    "symbols canonicalised through /data/vcc2025/annotations/biomart/ensembl116_gene_id_symbol.tsv + /data/vcc2025/annotations/biomart/ensembl116_gene_synonyms.tsv (97087 aliases); 73 of 18080 unit symbols are unknown to it and were used as given",
+    "transcription_factor: 1639 factors in the census, 1583 of 18080 units",
+    "protein_complex: 5148 genes in complexes, 4844 of 18080 units are a subunit of at least one",
+    "paralog_presence: 19256 genes with a paralogue, 14289 of 18080 units",
+    "regulatory_out_degree: 793 regulators in the network, 782 of 18080 units regulate at least one gene",
+    "annotation restricted to the 16038 units kept",
+    "gene sets: 14985 distinct from /data/vcc2025/annotations/genesets/Human_GO_AllPathways_noPFOCR_with_GO_iea_November_01_2026_symbol.gmt, 1887 folded away as duplicate membership, covering 14860 units",
+    "embedding-cluster family: no embedding supplied, so it proposed nothing",
+    "run r_4deb2f177649 stopped CAP after 4 executed steps at fraction 0.8",
+    "stability is measured over 10265 units per subsample, above run_discovery's own floor of 1000; the mechanism is operating inside its design range and the floor was not overridden",
+    "65 proposals named more than 4096 units and could not be encoded as a barcode set, so they never became candidates and have no row; the barcode encoding cannot name a group larger than a kmer_set's 4096-k-mer cap"
+  ],
+  "outputs": {
+    "counts_tensor": {
+      "bytes": 11020515,
+      "mtime": 1797720198,
+      "path": "/data/vcc2025/out/signal/counts_tensor.npz",
+      "sha256": "e8d61c2dba85bfadbb44c9c9f3b78de9d0c11833b028001155a8167ff014bd5d"
+    },
+    "counts_tensor_basal": {
+      "bytes": 434178,
+      "mtime": 1797720198,
+      "path": "/data/vcc2025/out/signal/counts_tensor_basal.npz",
+      "sha256": "65176036db3b9344c17c6afd99f2af6fd7c6bdf7805d86d1203752a3b61352ea"
+    },
+    "provenance.json": {
+      "bytes": 181275,
+      "mtime": 1797788741,
+      "path": "/data/vcc2025/out/bio_genes/provenance.json",
+      "sha256": "ecaa29aa7edbd7059c4dc06b787298a1caf5322d42aabc2bcb5e3d527daf684d"
+    },
+    "signal.tsv": {
+      "bytes": 93029,
+      "mtime": 1797788740,
+      "path": "/data/vcc2025/out/bio_genes/signal.tsv",
+      "sha256": "f8089b795046fda4d315fa9929022a63eee6d910af233b6afc866812762ffa24"
+    }
+  },
+  "parameters": {
+    "controls_as_unit": false,
+    "mapping": "genes",
+    "max_candidates": 200,
+    "max_seconds_per_call": 600.0,
+    "min_gene_reads": 145,
+    "min_subsample_units": 1000,
+    "min_subsample_units_default": 1000,
+    "min_support": 10,
+    "module": {
+      "name": "vcc_signal",
+      "version": "0.1.0"
+    },
+    "module_params": {
+      "component_bands": 5,
+      "factor_genes": 2000,
+      "min_support": 10,
+      "n_components": 6,
+      "subgroup_beam": 24,
+      "subgroup_depth": 3
+    },
+    "n_units": 145,
+    "pre_registered_digest": "24c8dd6b121baab469d0557efc3eefe6",
+    "quantiles": 4,
+    "replicate": 0,
+    "root_seed": 20251218,
+    "scheme_seed": 20251219
+  },
+  "phase": "signal",
+  "root_seed": 20251218,
+  "timings": {
+    "discovery": 4581.926,
+    "encode": 0.654,
+    "inputs": 13.876,
+    "report": 355.973
+  }
+}

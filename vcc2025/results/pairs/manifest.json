@@ -1,0 +1,88 @@
+{
+  "digest": "e986965cd51ed786f5fee9a9abd17839",
+  "environment": {
+    "cpu_count": 8,
+    "git_commit": "unknown",
+    "machine": "x86_64",
+    "packages": {
+      "anndata": "0.13.5",
+      "cell-eval": "0.8.2",
+      "h5py": "3.16.0",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "polars": "2.2.0",
+      "scanpy": "1.12.6",
+      "scipy": "1.18.1"
+    },
+    "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3"
+  },
+  "inputs": {
+    "gencode": {
+      "bytes": 124527720,
+      "mtime": 1797795070,
+      "path": "/data/vcc2025/annotations/gencode.v50.annotation.gtf.gz",
+      "sha256": null
+    }
+  },
+  "notes": [
+    "protein complexes: 5258 complexes, 179 large enough to score at min_marked 5",
+    "regulation: 793 regulators with targets among the units",
+    "paralogy: 4 identity cut-offs",
+    "genome position: 77118 genes located from /data/vcc2025/annotations/gencode.v50.annotation.gtf.gz",
+    "gene sets: 14985 in the library, 5527 large enough to score; this is the exhaustive axis",
+    "baseline co-expression from 38176 control cells, which are in neither replicate half, so these have seen nothing of the response",
+    "discovered blocks: 1349 distinct blocks from 240 seeds per shape on replicate half A, 60 scored on half B alone"
+  ],
+  "outputs": {
+    "coexpression": {
+      "bytes": 9653018,
+      "mtime": 1797795367,
+      "path": "/data/vcc2025/out/coexpression.npz",
+      "sha256": "0d4892906409e5681e65bfc30fb65e3b768aebc0747cd7b3292cf5728259b27a"
+    },
+    "counts_tensor": {
+      "bytes": 11020515,
+      "mtime": 1797720198,
+      "path": "/data/vcc2025/out/signal/counts_tensor.npz",
+      "sha256": "e8d61c2dba85bfadbb44c9c9f3b78de9d0c11833b028001155a8167ff014bd5d"
+    },
+    "pairs": {
+      "bytes": 2768292,
+      "mtime": 1797796175,
+      "path": "/data/vcc2025/out/pairs/pairs.tsv",
+      "sha256": "8c7fb853ea3f0758df423cd02bc9ac9038075db44898f348f04d0f2022df8a93"
+    },
+    "provenance": {
+      "bytes": 1793,
+      "mtime": 1797796175,
+      "path": "/data/vcc2025/out/pairs/provenance.json",
+      "sha256": "3f5c9fc6ffa886c99993042651b54d0c5ede0cca7ca5ca27839c9579ab43c1c9"
+    }
+  },
+  "parameters": {
+    "annotations": "/data/vcc2025/annotations",
+    "block_limit": 60,
+    "block_seeds": 240,
+    "coexpression": "/data/vcc2025/out/coexpression.npz",
+    "gencode": "/data/vcc2025/annotations/gencode.v50.annotation.gtf.gz",
+    "max_sets": 0,
+    "min_marked": 5,
+    "modules": 24,
+    "null_draws": 50,
+    "null_top": 1500,
+    "out": "/data/vcc2025/out/pairs",
+    "phase0": "/data/vcc2025/out/phase0",
+    "root_seed": 20251219,
+    "source": "",
+    "tensor": "/data/vcc2025/out/signal/counts_tensor.npz"
+  },
+  "phase": "pairs",
+  "root_seed": 20251219,
+  "timings": {
+    "features": 157.385,
+    "inputs": 0.689,
+    "score": 121.845,
+    "write": 0.21
+  }
+}
